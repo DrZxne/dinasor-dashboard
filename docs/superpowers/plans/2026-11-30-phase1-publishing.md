@@ -152,6 +152,7 @@
 
 - [ ] **Step 1: Failing tests:** `publishes due post to all targets`; `boot after long downtime` (posts 30 min late → published, 3 h late → missed, never published twice when run twice); `retries 3 times then fails`; `partial when one platform fails`; `reconnect stops retries`.
 - Pass `idempotencyKey: `${postId}:${platform}`` in every `PublishJob` (Zernio dedupes on it). X publisher's `onToken` must `saveAccount` the rotated tokens; pass `clientId/clientSecret` from config.
+- **Snapchat (2026-11-30):** Zernio can't connect Snapchat yet (Snap hasn't approved Zernio's app: `403 PLATFORM_BETA_RESTRICTED`, no date). Without a Snapchat publisher, its targets become `manual` (a "needs you" task); the post's status ignores manual targets. Task 11 adds "Share to Snapchat" (Web Share API with the file) and "Done, posted" (marks the target published, logged in Activity).
 - [ ] **Step 2–4:** FAIL → implement (single-flight guard so overlapping ticks never double-publish: mark target `publishing` inside a transaction before calling out) → PASS. **Step 5:** Commit `feat: scheduler with catch-up and retries`.
 
 ### Task 9b: Team: people, roles, activity
@@ -180,7 +181,7 @@
 - Test: `tests/connect.test.ts`
 
 **Interfaces:**
-- OAuth redirect URIs use the private tailnet URL (`https://<pc>.<tailnet>.ts.net:7443/api/connect/<p>/callback`, from `.env` `PRIVATE_BASE_URL`). Instagram: Instagram Login with scopes `instagram_business_basic, instagram_business_content_publish, instagram_business_manage_comments, instagram_business_manage_messages`, exchanging for a long-lived token (refresh every 50 days, scheduled in Task 9's tick). X: OAuth 2.0 PKCE. Zernio: paste the API key, then `GET` accounts and pick the TikTok and Snapchat account IDs.
+- OAuth redirect URIs use the private tailnet URL (`https://<pc>.<tailnet>.ts.net:7443/api/connect/<p>/callback`, from `.env` `PRIVATE_BASE_URL`). Instagram: Instagram Login with scopes `instagram_business_basic, instagram_business_content_publish, instagram_business_manage_comments, instagram_business_manage_messages`, exchanging for a long-lived token (refresh every 50 days, scheduled in Task 9's tick). X: OAuth 2.0 PKCE. Zernio: paste the API key, then `GET /v1/accounts` (id field is `_id`; also `platform`, `username`, `isActive`, `needsReconnection`) and save `{accountId}` as the account token for TikTok (and Snapchat once available). Key goes to `settings.zernio_api_key`; `.env ZERNIO_API_KEY` is the fallback (set on the PC 2026-11-30).
 - `state` is signed with `SESSION_SECRET` and expires in 10 min.
 - Only admins can connect, disconnect or paste keys; each change is logged in Activity. Service keys (Zernio, Anthropic, Slack webhook) are saved in `settings`, not `.env`, so a new admin can replace them from the UI.
 

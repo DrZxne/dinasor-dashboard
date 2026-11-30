@@ -4,7 +4,8 @@ import type { Db } from "./db";
 export type Platform = "instagram" | "x" | "tiktok" | "snapchat";
 export type PostKind = "post" | "story" | "reel" | "video";
 export type PostStatus = "draft" | "approved" | "scheduled" | "publishing" | "published" | "partial" | "failed" | "missed";
-export type TargetStatus = "pending" | "publishing" | "published" | "failed";
+/** manual: no API route right now (Snapchat), so a person posts it from the phone and marks it done. */
+export type TargetStatus = "pending" | "publishing" | "published" | "failed" | "manual";
 export type PublishResult = { ok: true; remoteId: string } | { ok: false; error: string; reconnect?: boolean; retryable: boolean };
 
 export type Target = { platform: Platform; status: TargetStatus; attempts: number; nextAttemptAt: string | null; remoteId: string | null; error: string | null };
@@ -85,4 +86,17 @@ export function saveAccount(db: Db, a: Account): void {
   db.prepare(`INSERT INTO accounts(platform,handle,token_json,status,updated_at) VALUES(?,?,?,?,?)
     ON CONFLICT(platform) DO UPDATE SET handle=excluded.handle, token_json=excluded.token_json, status=excluded.status, updated_at=excluded.updated_at`)
     .run(a.platform, a.handle, JSON.stringify(a.token), a.status, now());
+}
+
+export function getSetting(db: Db, key: string): string | null {
+  return (db.prepare("SELECT value FROM settings WHERE key=?").get(key) as { value: string } | undefined)?.value ?? null;
+}
+
+export function setSetting(db: Db, key: string, value: string | null): void {
+  if (value === null) db.prepare("DELETE FROM settings WHERE key=?").run(key);
+  else db.prepare("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(key, value);
+}
+
+export function setAccountStatus(db: Db, platform: Platform, status: Account["status"]): void {
+  db.prepare("UPDATE accounts SET status=?, updated_at=? WHERE platform=?").run(status, now(), platform);
 }

@@ -27,6 +27,7 @@ One person runs TikTok, Instagram, Snapchat and X for Dinasor, a monthly coffee 
 |---|---|---|---|
 | Product | Own dashboard / Zernio's UI + bot / no-code + Sheets | Own dashboard | Only real all-in-one; branded templates |
 | Platform access | Zernio for all / fully DIY / hybrid | Hybrid: IG + X direct, TikTok + Snap via Zernio | TikTok needs an audit for public posts; Snap is partner-only. Zernio's first 2 accounts are free, so it costs $0 |
+| Snapchat (2026-11-30) | wait / unofficial tools / assisted manual | Assisted manual until Zernio gets Snap's approval | Zernio's Snapchat isn't approved by Snap yet (no date). At post time a "needs you" task opens the phone's share sheet with the media ready; one tap to Snapchat. Switches to automatic when Zernio connects |
 | Hosting | Cloud ($5–25/mo) / owner's PC + Tailscale | PC + Tailscale (owner's choice) | No hosting cost; owner accepts that the PC must stay on |
 
 ## How it works
