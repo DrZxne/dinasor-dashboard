@@ -55,7 +55,7 @@ Internet ──Tailscale Funnel (only /media and /hooks)──► same app
 3. **Composer:** pick a template (6 story formats, post, X image, video cover), write or ask AI, generate a photo, preview per platform, schedule.
 4. **Weekly plan:** every Sunday at 20:00 Claude drafts next week from the 90-day schedule, scripts and last week's results. Approve, edit or regenerate item by item.
 5. **Inbox:** IG comments and DMs, X mentions and DMs, TikTok comments. Filters: needs you / auto-handled / all. Each item has an AI draft and a send button. TikTok DMs and Snapchat get "open in app" buttons.
-6. **Reports:** weekly per-platform numbers, top posts, and Claude's suggestions.
+6. **Overview & reports (owner request):** combined totals across all 4 accounts (followers, views, likes, comments, shares) with trends and per-platform breakdown; a weekly report of what went well, what didn't, top posts, and Claude's suggestions for next week.
 7. **Settings:** connected accounts, voice rules, info sheet (prices, cafés, FAQ), auto-reply rules, posting times, API keys.
 
 ## Replies
@@ -84,6 +84,7 @@ Plan item → caption and on-image text (Claude) → photo (Higgsfield, no text,
 - Claude tags each one (format, hook, topic, café) and keeps a "what works" summary that feeds the weekly plan and future video-idea sessions.
 
 ## Notifications
+- **Slack (owner request):** the weekly report and optional alerts (failed posts, needs-you items) are posted to a chosen Slack channel through a Slack incoming webhook URL entered in Settings. Outbound only, so it works from the PC.
 Needs-you inbox items, failed posts, the PC coming back online with missed items, the daily brief at 09:00, and the weekly plan ready on Sunday.
 
 ## Costs (monthly)
