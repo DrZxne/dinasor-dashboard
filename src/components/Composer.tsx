@@ -127,9 +127,9 @@ export function Composer({ lang, templates, defaultDay, defaultTime, usable }: {
 
         <section className="panel stack">
           <div className="field"><span>{t("visual")}</span>
-            <div className="tabs" role="tablist">
-              {!isVideoKind && <a role="tab" href="#" aria-current={mode === "template" ? "page" : undefined} onClick={(e) => { e.preventDefault(); setMode("template"); setMedia(null); }}>{t("template")}</a>}
-              <a role="tab" href="#" aria-current={mode === "upload" ? "page" : undefined} onClick={(e) => { e.preventDefault(); setMode("upload"); setMedia(null); }}>{t("upload")}</a>
+            <div className="segmented" role="tablist" style={{ ["--n" as string]: isVideoKind ? 1 : 2, ["--i" as string]: isVideoKind || mode === "template" ? 0 : 1, width: "max-content" }}>
+              {!isVideoKind && <button type="button" role="tab" aria-pressed={mode === "template"} onClick={() => { setMode("template"); setMedia(null); }}>{t("template")}</button>}
+              <button type="button" role="tab" aria-pressed={mode === "upload"} onClick={() => { setMode("upload"); setMedia(null); }}>{t("upload")}</button>
             </div>
           </div>
           {mode === "template" ? (

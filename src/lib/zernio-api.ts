@@ -3,10 +3,10 @@
 import { ZERNIO_API } from "../publish/zernio";
 
 export type ZComment = { id: string; message: string; createdTime: string; from?: { id?: string; name?: string; username?: string; isOwner?: boolean }; replies?: ZComment[]; parentId?: string; canReply?: boolean };
-export type ZCommentedPost = { id: string; platform: string; accountId: string; content?: string; permalink?: string; createdTime: string; commentCount?: number };
+export type ZCommentedPost = { id: string; platform: string; accountId: string; content?: string; permalink?: string; picture?: string; createdTime: string; commentCount?: number };
 export type ZConversation = { id: string; platform: string; accountId: string; participantName?: string; participantUsername?: string; lastMessage?: string; updatedTime?: string; url?: string };
 export type ZMessage = { id: string; conversationId: string; message?: string; direction: "incoming" | "outgoing"; senderName?: string; createdAt: string };
-export type ZAnalyticsPost = { _id: string; content?: string; publishedAt?: string; platform: string; platformPostUrl?: string; isExternal?: boolean;
+export type ZAnalyticsPost = { _id: string; content?: string; publishedAt?: string; platform: string; platformPostUrl?: string; isExternal?: boolean; thumbnailUrl?: string; mediaType?: string;
   analytics?: { views?: number; likes?: number; comments?: number; shares?: number; saves?: number; impressions?: number; reach?: number } };
 
 export class ZernioApiError extends Error { constructor(message: string, public status: number) { super(message); } }

@@ -13,11 +13,11 @@ const add = (a: Totals, b: Partial<Totals>): Totals => ({ followers: a.followers
 const day = (d: Date) => d.toISOString().slice(0, 10);
 
 function upsertLibrary(db: Db, posts: ZAnalyticsPost[], now: Date) {
-  const st = db.prepare(`INSERT INTO library(remote_id,platform,published_at,caption,permalink,views,likes,comments,shares,saves,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)
-    ON CONFLICT(remote_id) DO UPDATE SET views=excluded.views, likes=excluded.likes, comments=excluded.comments, shares=excluded.shares, saves=excluded.saves, updated_at=excluded.updated_at, caption=excluded.caption`);
+  const st = db.prepare(`INSERT INTO library(remote_id,platform,published_at,caption,permalink,views,likes,comments,shares,saves,updated_at,thumbnail,media_type) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
+    ON CONFLICT(remote_id) DO UPDATE SET views=excluded.views, likes=excluded.likes, comments=excluded.comments, shares=excluded.shares, saves=excluded.saves, updated_at=excluded.updated_at, caption=excluded.caption, thumbnail=excluded.thumbnail, media_type=excluded.media_type`);
   for (const p of posts) {
     const a = p.analytics ?? {};
-    st.run(p._id, p.platform, p.publishedAt ?? null, p.content ?? "", p.platformPostUrl ?? null, a.views ?? a.impressions ?? 0, a.likes ?? 0, a.comments ?? 0, a.shares ?? 0, a.saves ?? 0, now.toISOString());
+    st.run(p._id, p.platform, p.publishedAt ?? null, p.content ?? "", p.platformPostUrl ?? null, a.views ?? a.impressions ?? 0, a.likes ?? 0, a.comments ?? 0, a.shares ?? 0, a.saves ?? 0, now.toISOString(), p.thumbnailUrl ?? null, p.mediaType ?? null);
   }
 }
 
@@ -100,4 +100,41 @@ export async function weeklyReport(db: Db, ai: Ai | null, weekStart: string, now
 
 export function latestReport(db: Db): { weekStart: string; body: string; createdAt: string } | null {
   return (db.prepare("SELECT week_start weekStart, body, created_at createdAt FROM reports ORDER BY id DESC LIMIT 1").get() as { weekStart: string; body: string; createdAt: string } | undefined) ?? null;
+}
+
+export type Period = 7 | 30 | 365;
+export type PeriodStats = {
+  days: Period; from: string;
+  platforms: (Totals & { platform: Platform; posts: number; followersChange: number | null })[];
+  total: Totals & { posts: number; followersChange: number | null };
+  previous: Totals | null;
+  top: { id: string; platform: string; caption: string; permalink: string | null; thumbnail: string | null; mediaType: string | null; views: number; likes: number; comments: number; shares: number; publishedAt: string | null }[];
+  updated: string | null;
+};
+
+/** Totals for posts published in the last `days`, the period before it (for change), followers now and their change. */
+export function periodStats(db: Db, days: Period, now = new Date()): PeriodStats {
+  const from = new Date(now.getTime() - days * 864e5).toISOString();
+  const prevFrom = new Date(now.getTime() - 2 * days * 864e5).toISOString();
+  const latest = (db.prepare("SELECT MAX(day) d FROM metrics_daily").get() as { d: string | null }).d;
+  const plats = (db.prepare("SELECT DISTINCT platform FROM library UNION SELECT DISTINCT platform FROM metrics_daily").all() as { platform: Platform }[]).map((r) => r.platform);
+  const sumQ = db.prepare("SELECT COUNT(*) posts, COALESCE(SUM(views),0) views, COALESCE(SUM(likes),0) likes, COALESCE(SUM(comments),0) comments, COALESCE(SUM(shares),0) shares FROM library WHERE platform=? AND published_at>=? AND published_at<?");
+  const fol = (p: Platform, d: string | null) => (d ? ((db.prepare("SELECT followers FROM metrics_daily WHERE platform=? AND day<=? ORDER BY day DESC LIMIT 1").get(p, d) as { followers: number } | undefined)?.followers ?? null) : null);
+  const firstDay = (db.prepare("SELECT MIN(day) d FROM metrics_daily").get() as { d: string | null }).d;
+  const order: Platform[] = ["instagram", "tiktok", "x", "snapchat"];
+  const platforms = plats.sort((a, b) => order.indexOf(a) - order.indexOf(b)).map((p) => {
+    const s = sumQ.get(p, from, now.toISOString()) as Totals & { posts: number };
+    const nowF = fol(p, latest) ?? 0;
+    const thenDay = from.slice(0, 10);
+    const thenF = firstDay && firstDay <= thenDay ? fol(p, thenDay) : null;
+    return { platform: p, posts: s.posts, followers: nowF, views: s.views, likes: s.likes, comments: s.comments, shares: s.shares, followersChange: thenF === null ? null : nowF - thenF };
+  });
+  let total: PeriodStats["total"] = { ...ZERO, posts: 0, followersChange: platforms.length ? 0 : null };
+  for (const r of platforms) total = { ...add(total, r), posts: total.posts + r.posts, followersChange: total.followersChange === null || r.followersChange === null ? null : total.followersChange + r.followersChange };
+  const prevRows = plats.map((p) => sumQ.get(p, prevFrom, from) as Totals & { posts: number });
+  const prevPosts = prevRows.reduce((n, r) => n + r.posts, 0);
+  const previous = prevPosts ? prevRows.reduce((t, r) => add(t, r), { ...ZERO }) : null;
+  const top = db.prepare(`SELECT remote_id id, platform, caption, permalink, thumbnail, media_type mediaType, views, likes, comments, shares, published_at publishedAt
+    FROM library WHERE published_at>=? ORDER BY views DESC LIMIT 8`).all(from) as PeriodStats["top"];
+  return { days, from, platforms, total, previous, top, updated: latest };
 }

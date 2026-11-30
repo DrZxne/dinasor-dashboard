@@ -10,14 +10,14 @@ import { factsForAi } from "./facts";
 export type InboxStatus = "new" | "drafted" | "needs_owner" | "sent" | "auto_sent" | "dismissed" | "failed";
 export type InboxItem = {
   id: string; kind: "comment" | "dm"; platform: Platform; accountId: string; postId: string | null; commentId: string | null; conversationId: string | null;
-  author: string | null; authorName: string | null; text: string; postCaption: string | null; permalink: string | null; createdAt: string;
+  author: string | null; authorName: string | null; text: string; postCaption: string | null; postPicture: string | null; permalink: string | null; createdAt: string;
   status: InboxStatus; draft: string | null; action: "auto" | "wait" | null; category: string | null; reason: string | null;
   reply: string | null; repliedBy: string | null; repliedAt: string | null; error: string | null;
 };
 type Row = Record<string, string | null>;
 const toItem = (r: Row): InboxItem => ({
   id: r.id!, kind: r.kind as InboxItem["kind"], platform: r.platform as Platform, accountId: r.account_id!, postId: r.post_id, commentId: r.comment_id, conversationId: r.conversation_id,
-  author: r.author, authorName: r.author_name, text: r.text!, postCaption: r.post_caption, permalink: r.permalink, createdAt: r.created_at!,
+  author: r.author, authorName: r.author_name, text: r.text!, postCaption: r.post_caption, postPicture: r.post_picture, permalink: r.permalink, createdAt: r.created_at!,
   status: r.status as InboxStatus, draft: r.draft, action: r.action as InboxItem["action"], category: r.category, reason: r.reason,
   reply: r.reply, repliedBy: r.replied_by, repliedAt: r.replied_at, error: r.error,
 });
@@ -40,8 +40,8 @@ export function autoSendAllowed(db: Db, now = new Date()): boolean {
 }
 
 function insert(db: Db, i: Omit<InboxItem, "status" | "draft" | "action" | "category" | "reason" | "reply" | "repliedBy" | "repliedAt" | "error">): boolean {
-  const r = db.prepare(`INSERT OR IGNORE INTO inbox(id,kind,platform,account_id,post_id,comment_id,conversation_id,author,author_name,text,post_caption,permalink,created_at)
-    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(i.id, i.kind, i.platform, i.accountId, i.postId, i.commentId, i.conversationId, i.author, i.authorName, i.text, i.postCaption, i.permalink, i.createdAt);
+  const r = db.prepare(`INSERT OR IGNORE INTO inbox(id,kind,platform,account_id,post_id,comment_id,conversation_id,author,author_name,text,post_caption,post_picture,permalink,created_at)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(i.id, i.kind, i.platform, i.accountId, i.postId, i.commentId, i.conversationId, i.author, i.authorName, i.text, i.postCaption, i.postPicture, i.permalink, i.createdAt);
   return Number(r.changes) === 1;
 }
 
@@ -55,11 +55,13 @@ export async function syncInbox(db: Db, z: ZernioApi, ai: Ai | null, now = new D
   for (const acc of zernioAccounts(db)) {
     try {
       for (const post of (await z.commentedPosts(acc.accountId, 8)).filter((p) => (p.commentCount ?? 0) > 0)) {
+        // Refresh the thumbnail on existing items too (platform image links expire).
+        if (post.picture) db.prepare("UPDATE inbox SET post_picture=? WHERE post_id=?").run(post.picture, post.id);
         const flat = (await z.comments(post.id, acc.accountId)).flatMap((c) => [c, ...(c.replies ?? [])]);
         for (const c of flat) {
           if (c.from?.isOwner || !c.message || c.createdTime < since) continue;
           if (insert(db, { id: `${acc.platform}:c:${c.id}`, kind: "comment", platform: acc.platform, accountId: acc.accountId, postId: post.id, commentId: c.id, conversationId: null,
-            author: c.from?.username ?? null, authorName: c.from?.name ?? null, text: c.message, postCaption: post.content ?? null, permalink: post.permalink ?? null, createdAt: c.createdTime })) rep.added++;
+            author: c.from?.username ?? null, authorName: c.from?.name ?? null, text: c.message, postCaption: post.content ?? null, postPicture: post.picture ?? null, permalink: post.permalink ?? null, createdAt: c.createdTime })) rep.added++;
         }
       }
       if (acc.platform === "instagram") {
@@ -69,7 +71,7 @@ export async function syncInbox(db: Db, z: ZernioApi, ai: Ai | null, now = new D
           for (const m of await z.messages(conv.id, acc.accountId)) {
             if (m.direction !== "incoming" || !m.message || m.createdAt < since) continue;
             if (insert(db, { id: `instagram:m:${m.id}`, kind: "dm", platform: "instagram", accountId: acc.accountId, postId: null, commentId: null, conversationId: conv.id,
-              author: conv.participantUsername ?? null, authorName: conv.participantName ?? m.senderName ?? null, text: m.message, postCaption: null, permalink: conv.url ?? null, createdAt: m.createdAt })) rep.added++;
+              author: conv.participantUsername ?? null, authorName: conv.participantName ?? m.senderName ?? null, text: m.message, postCaption: null, postPicture: null, permalink: conv.url ?? null, createdAt: m.createdAt })) rep.added++;
           }
         }
         setSetting(db, key, now.toISOString());

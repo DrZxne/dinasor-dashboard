@@ -38,6 +38,10 @@ const MIGRATIONS = [
    CREATE TABLE plans(id INTEGER PRIMARY KEY AUTOINCREMENT, week_start TEXT NOT NULL, created_at TEXT NOT NULL, items TEXT NOT NULL, note TEXT);
    CREATE TABLE reports(id INTEGER PRIMARY KEY AUTOINCREMENT, week_start TEXT NOT NULL, created_at TEXT NOT NULL, body TEXT NOT NULL);
    CREATE TABLE push_subs(endpoint TEXT PRIMARY KEY, user_id TEXT NOT NULL, sub TEXT NOT NULL, created_at TEXT NOT NULL);`,
+  // 4: thumbnails for inbox context and the library
+  `ALTER TABLE inbox ADD COLUMN post_picture TEXT;
+   ALTER TABLE library ADD COLUMN thumbnail TEXT;
+   ALTER TABLE library ADD COLUMN media_type TEXT;`,
 ];
 
 export function openDb(file: string): Db {

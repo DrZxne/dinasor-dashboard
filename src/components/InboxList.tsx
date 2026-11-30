@@ -13,6 +13,7 @@ function Item({ it, lang, canEdit }: { it: InboxItem; lang: Lang; canEdit: boole
   const [text, setText] = useState(it.reply ?? it.draft ?? "");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [imgOk, setImgOk] = useState(true);
   const done = it.status === "sent" || it.status === "auto_sent" || it.status === "dismissed";
   async function act(action: "send" | "dismiss") {
     setBusy(true); setErr("");
@@ -23,32 +24,48 @@ function Item({ it, lang, canEdit }: { it: InboxItem; lang: Lang; canEdit: boole
     router.refresh();
   }
   const state = it.status === "needs_owner" ? ["failed", t("wait_owner")] : it.status === "drafted" ? ["pending", t("drafted_ai")]
-    : it.status === "failed" ? ["failed", t("failed_label")] : done ? ["published", it.status === "dismissed" ? t("dismiss") : t("sent_label")] : ["", "…"];
+    : it.status === "failed" ? ["failed", t("failed_label")] : done ? ["published", it.status === "dismissed" ? t("dismiss") : t("sent_label")] : null;
+  const when = fmt(lang, it.createdAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
   return (
-    <article className="panel stack" style={{ gap: 10 }}>
-      <div className="row" style={{ padding: 0 }}>
-        <div className="r-main">
-          <span className="plat"><Icon name={it.platform} /></span>
-          <div style={{ minWidth: 0 }}>
-            <b>{it.authorName ?? it.author ?? "—"}</b>{it.author && <span className="muted" dir="ltr"> @{it.author}</span>}
-            <p className="muted" style={{ fontSize: ".82rem" }}>{it.kind === "dm" ? t("dm_label") : `${t("comment_on")} «${(it.postCaption ?? "").slice(0, 50)}»`} · <span className="num">{fmt(lang, it.createdAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })}</span></p>
-          </div>
+    <article className="msg">
+      {it.kind === "comment" ? (
+        <a className="msg-post" href={it.permalink ?? "#"} target="_blank" rel="noreferrer" title={t("open_app")}>
+          <span className="pthumb">{it.postPicture && imgOk ? <img src={it.postPicture} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setImgOk(false)} /> : <Icon name={it.platform} />}</span>
+          <span style={{ minWidth: 0 }}>
+            <span className="pcap" dir="auto">{it.postCaption || "—"}</span>
+            <small><Icon name={it.platform} size="sm" />{PL[it.platform]} · {t("comment_on")}</small>
+          </span>
+          <Icon name="chevron" size="sm" className="flip" />
+        </a>
+      ) : (
+        <a className="msg-post" href={it.permalink ?? "#"} target="_blank" rel="noreferrer">
+          <span className="pthumb" style={{ height: 60, borderRadius: "50%" }}><Icon name="send" /></span>
+          <span><b>{t("dm_label")}</b><small><Icon name={it.platform} size="sm" />{PL[it.platform]}</small></span>
+          <Icon name="chevron" size="sm" className="flip" />
+        </a>
+      )}
+      <div className="msg-body">
+        <div className="who">
+          <span className="avatar">{[...(it.authorName ?? it.author ?? "·")][0]}</span>
+          <span><b>{it.authorName ?? it.author ?? "—"}</b>{it.author && <span className="muted" dir="ltr"> @{it.author}</span>} <span className="muted num">· {when}</span></span>
+          {state && <span className={`chip ${state[0]}`}><span className="dot" />{state[1]}</span>}
         </div>
-        <span className={`chip ${state[0]}`}><span className="dot" />{state[1]}</span>
+        <p className="bubble" dir="auto">{it.text}</p>
+        {done && it.reply && <p className="bubble me" dir="auto">{it.reply}</p>}
+        {canEdit && !done && (
+          <>
+            {it.reason && it.status === "needs_owner" && <p className="why">{it.reason}</p>}
+            <div className="reply-box">
+              <textarea value={text} onChange={(e) => setText(e.target.value)} dir="auto" placeholder={lang === "ar" ? "اكتب ردك…" : "Write a reply…"} />
+              {err && <p className="alert bad" role="alert">{err}</p>}
+              <div className="actions-bar">
+                <button className="btn quiet sm" disabled={busy} onClick={() => act("dismiss")}>{t("dismiss")}</button>
+                <button className="btn primary sm" disabled={busy || !text.trim()} onClick={() => act("send")}><Icon name="send" size="sm" className="flip" />{t("send")}</button>
+              </div>
+            </div>
+          </>
+        )}
       </div>
-      <p style={{ fontSize: "1.02rem" }} dir="auto">{it.text}</p>
-      {it.reason && it.status === "needs_owner" && <p className="muted" style={{ fontSize: ".82rem" }}>{it.reason}</p>}
-      {canEdit && !done ? (
-        <>
-          <textarea className="textarea" style={{ minHeight: 80 }} value={text} onChange={(e) => setText(e.target.value)} dir="auto" placeholder="…" />
-          {err && <p className="alert bad" role="alert">{err}</p>}
-          <div className="actions-bar">
-            <button className="btn primary" disabled={busy || !text.trim()} onClick={() => act("send")}><Icon name="send" size="sm" className="flip" />{t("send")}</button>
-            <button className="btn quiet" disabled={busy} onClick={() => act("dismiss")}>{t("dismiss")}</button>
-            {it.permalink && <a className="btn quiet" href={it.permalink} target="_blank" rel="noreferrer">{t("open_app")}</a>}
-          </div>
-        </>
-      ) : (it.reply && <p className="alert ok" dir="auto">{it.reply}</p>)}
     </article>
   );
 }
@@ -67,8 +84,8 @@ export function InboxList({ items, lang, canEdit }: { items: InboxItem[]; lang: 
     router.refresh();
   }
   return (
-    <div className="stack" style={{ maxWidth: 820 }}>
-      {canEdit && <div className="actions-bar"><button className="btn" onClick={refresh} disabled={busy}><Icon name="refresh" size="sm" />{t("refresh")}</button>{msg && <span className="muted num">{msg}</span>}</div>}
+    <div className="inbox">
+      {canEdit && <div className="actions-bar"><button className="btn" onClick={refresh} disabled={busy}><Icon name="refresh" size="sm" />{busy ? "…" : t("refresh")}</button>{msg && <span className="muted num">{msg}</span>}</div>}
       {items.length === 0 && <div className="clear"><img src="/brand/04-sleepy.png" alt="" /><div><h2>{t("inbox_empty")}</h2></div></div>}
       {items.map((it) => <Item key={it.id} it={it} lang={lang} canEdit={canEdit} />)}
     </div>
