@@ -12,7 +12,7 @@ export async function POST(req: Request) {
   if (u instanceof NextResponse) return u;
   const form = await req.formData().catch(() => null);
   const file = form?.get("file");
-  if (!(file instanceof File)) return NextResponse.json({ error: "no_file" }, { status: 400 });
+  if (!(file instanceof File)) return NextResponse.json({ error: "no_file", message: "The file did not arrive. Try again, or use a file under 300 MB." }, { status: 400 });
   if (!ALLOWED.has(file.type)) return NextResponse.json({ error: "bad_type", message: "Use PNG, JPG, WebP, MP4 or MOV" }, { status: 400 });
   if (file.size > MAX_BYTES) return NextResponse.json({ error: "too_big", message: "Files must be under 300 MB" }, { status: 400 });
   const { db, cfg } = runtime();
