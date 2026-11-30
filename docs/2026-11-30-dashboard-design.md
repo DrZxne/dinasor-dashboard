@@ -75,11 +75,11 @@ Plan item → caption and on-image text (Claude) → photo (Higgsfield, no text,
 
 ## Evergreen rule (no numbers in content)
 - Posts, stories, videos and images never mention prices, discounts or plan numbers, so content still holds up when prices change.
-- Public comment replies don't state prices either; they point to the app. DMs may state the current price from the info sheet (marked "current"). *(Builder's call; owner to confirm.)*
+- Replies never state prices, public or DM; they point to the app.
 - Content checks automatically flag any price or number before approval.
 
 ## Content library and learning
-- Accounts: TikTok @dinasorapp (others to add).
+- Accounts: @dinasorapp on TikTok, Instagram, Snapchat and X.
 - Import Dinasor's past posts and videos with their performance (IG/X APIs, Zernio for TikTok/Snap), going back to at least November 2026.
 - Claude tags each one (format, hook, topic, café) and keeps a "what works" summary that feeds the weekly plan and future video-idea sessions.
 

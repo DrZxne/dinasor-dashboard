@@ -9,7 +9,7 @@
 
 ## Facts
 - Product: monthly subscription → one QR code a day → one free cup at any partner café.
-- Public comments: **no prices**; point to the app or link in bio. DMs: current price from `content/whats-new.md` *(owner to confirm)*.
+- **No prices anywhere, public or DM.** Point to the app or link in bio.
 - Café names, promos and dates come only from `content/whats-new.md`.
 
 ## Auto-reply or wait for owner

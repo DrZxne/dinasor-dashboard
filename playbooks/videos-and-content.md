@@ -15,7 +15,7 @@ No prices, discounts or plan numbers anywhere in content. Promos live only in st
 4. **AI-made:** Higgsfield video (Seedance 2.5) for mood clips, or faceless explainers. Use for B-roll and teasers, not to replace real people.
 
 ## Editing style
-*To be filled in by the owner: app (CapCut?), caption style, music, video length, cuts per second, intro and outro.* Until then: 15–30s, hook in the first 2s, Arabic captions in Readex Pro (yellow highlight word), cover made from the cover template, logo end-card with the mascot.
+Published videos are in the Drive folder "Dinasor": كم لايك، الفائز الثالث، second winner، fav coffee، dinasor opinions، استرجاع القهوة، coffee percentage، كم سهم عندك، plus one Higgsfield clip. Drive gives no transcripts and the files are too large to view here, so learn the editing style from the TikTok import or from screenshots, then write it here. Until then: 15–30s, hook in the first 2s, Arabic captions in Readex Pro (yellow highlight word), cover made from the cover template, logo end-card with the mascot.
 
 ## Cadence (proposal)
 - Stories: daily (from the 90-day schedule; Snapchat gets the same).

@@ -22,10 +22,10 @@ When something new is learned (editing style, what worked, a new rule), update t
 - Dinasor is a **monthly coffee subscription app** in Saudi Arabia. Subscribers get **one QR code per day** for one free cup at any partner café (30 cups per month).
 - Current price is in `content/whats-new.md` (internal only; see the evergreen rule).
 - New partner cafés are added often; promos happen (for example Black Friday 2026).
-- Accounts: TikTok **@dinasorapp**; Instagram, Snapchat and X handles still to add.
+- Accounts: **@dinasorapp** on TikTok, Instagram, Snapchat and X.
 
 ## Hard rules
-- **Evergreen:** never put prices, discounts or plan numbers in posts, stories, videos or images. Public comment replies point to the app. DMs: current price allowed *(owner to confirm)*.
+- **Evergreen:** never put prices, discounts or plan numbers in posts, stories, videos or images. Replies never state prices either, public or DM; always point to the app.
 - Facts (cafés, promos, prices) come only from `content/whats-new.md`. Never invent them.
 - No AI-drawn Arabic text in images: generate photos without text, then set text with the real font in templates.
 - Nothing that risks account bans (no scraping, bots or unofficial APIs).
@@ -43,11 +43,11 @@ When something new is learned (editing style, what worked, a new rule), update t
 - Mascot reference: `assets/brand/mascot-original.png`. Use gpt_image_2_6 with a transparent background for stickers.
 
 ## The dashboard (being planned)
-- Plan: `docs/2026-11-30-dashboard-design.md` (awaiting owner approval).
+- Plan: `docs/2026-11-30-dashboard-design.md` (**approved 2026-11-30**).
 - Runs on the owner's Windows PC (DESKTOP-8LHBIPG) over Tailscale on **its own port (8443 or 10000)**. Never touch the owner's other Tailscale serve or funnel ports.
 - Connections: Instagram and X direct; TikTok and Snapchat via Zernio (free for 2 accounts); Claude API for replies; Higgsfield for images.
 - Owner's Claude subscription can't power the dashboard; there will be an "Ask Claude" button that opens the Dinasor project.
 
 ## Open items
-- Owner: approve the plan; confirm prices in DMs; switch accounts to Business; set up Tailscale on the phone; create Zernio, Meta developer and X developer accounts; Anthropic API key; info sheet (cafés, FAQ).
+- Owner: partner café list; switch accounts to Business; set up Tailscale on the phone; create Zernio, Meta developer and X developer accounts; Anthropic API key; info sheet (cafés, FAQ).
 - Claude: import past posts (since Nov 2026) once accounts are connected, then analyze what works.
