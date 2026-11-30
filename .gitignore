@@ -1,3 +1,7 @@
 .env
 node_modules/
 *.log
+.superpowers/
+.next/
+data/
+next-env.d.ts

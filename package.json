@@ -1,0 +1,28 @@
+{
+  "name": "dinasor-dashboard",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "dev": "tsx server.ts",
+    "build": "next build",
+    "start": "NODE_ENV=production tsx server.ts",
+    "test": "vitest run",
+    "hash-pin": "tsx scripts/hash-pin.ts"
+  },
+  "dependencies": {
+    "next": "15.5.28",
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "zod": "3.25.76",
+    "playwright": "1.63.0",
+    "tsx": "4.23.15"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.1",
+    "@types/react": "19.1.12",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
+  }
+}
