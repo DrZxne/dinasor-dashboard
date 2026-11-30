@@ -4,6 +4,7 @@ import { runtime } from "./runtime";
 import { verifySession, signSession, SESSION_COOKIE, SESSION_DAYS } from "./session";
 import { userFromSession, TeamError, can, type User, type Role } from "./users";
 import { StaleVersionError, EvergreenError } from "./repo";
+import { ConnectError } from "./connect";
 
 /** The signed-in, active person for this request (route handlers and server components). */
 export async function currentUser(): Promise<User | null> {
@@ -36,6 +37,7 @@ const TEAM_STATUS: Record<string, number> = { forbidden: 403, last_admin: 409, n
 export function errorResponse(e: unknown): NextResponse {
   if (e instanceof TeamError) return NextResponse.json({ error: e.code, message: e.message }, { status: TEAM_STATUS[e.code] ?? 400 });
   if (e instanceof StaleVersionError) return NextResponse.json({ error: "stale", message: e.message, byName: e.byName }, { status: 409 });
+  if (e instanceof ConnectError) return NextResponse.json({ error: "connect_failed", message: e.message }, { status: 400 });
   if (e instanceof EvergreenError) return NextResponse.json({ error: "evergreen", message: e.message, issues: e.issues }, { status: 422 });
   throw e;
 }

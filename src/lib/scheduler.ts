@@ -1,11 +1,12 @@
 import type { Db } from "./db";
 import type { Config } from "./config";
-import { dueTargets, getPost, recordAttempt, setPostStatus, setAccountStatus, getAccount, saveAccount, getSetting, type Platform, type PublishResult } from "./repo";
+import { dueTargets, getPost, recordAttempt, setPostStatus, setAccountStatus, getAccount, saveAccount, type Platform, type PublishResult } from "./repo";
 import { getMedia, mediaUrl } from "./media";
 import type { Publisher, PublishJob } from "../publish/types";
 import { createInstagramPublisher } from "../publish/instagram";
 import { createXPublisher, type XToken } from "../publish/x";
 import { createZernioPublisher } from "../publish/zernio";
+import { getCred } from "./connect";
 
 export const LATE_LIMIT_MS = 2 * 3600_000;
 export const RETRY_DELAY_MS = 5 * 60_000;
@@ -101,17 +102,17 @@ export function recoverInterrupted(db: Db): number {
 }
 
 /** Publishers for every connected account. Missing ones make their targets fail with "connect it in Settings". */
-export function buildPublishers(db: Db, cfg: Pick<Config, "xClientId" | "xClientSecret" | "zernioApiKey">, fetchFn: typeof fetch = fetch): Publishers {
+export function buildPublishers(db: Db, cfg: Partial<Config>, fetchFn: typeof fetch = fetch): Publishers {
   const out: Publishers = {};
   const ok = (p: Platform) => { const a = getAccount(db, p); return a?.status === "connected" ? a : null; };
   const ig = ok("instagram");
   if (ig) out.instagram = createInstagramPublisher(ig, fetchFn);
   const x = ok("x");
   if (x) out.x = createXPublisher(x, fetchFn, {
-    clientId: cfg.xClientId, clientSecret: cfg.xClientSecret,
+    clientId: getCred(db, cfg, "x_client_id"), clientSecret: getCred(db, cfg, "x_client_secret"),
     onToken: (t: XToken) => saveAccount(db, { ...x, token: t }),
   });
-  const key = getSetting(db, ZERNIO_KEY_SETTING) ?? cfg.zernioApiKey;
+  const key = getCred(db, cfg, "zernio_api_key");
   for (const p of ["tiktok", "snapchat"] as const) {
     const a = ok(p);
     const accountId = (a?.token as { accountId?: string } | undefined)?.accountId;
