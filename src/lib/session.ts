@@ -11,24 +11,29 @@ async function hmac(secret: string, data: string): Promise<string> {
   return b64u(await crypto.subtle.sign("HMAC", key, enc.encode(data)));
 }
 
-export async function signSession(secret: string, issuedAt: number = Date.now()): Promise<string> {
-  const payload = String(issuedAt);
+export type SessionClaims = { userId: string; epoch: number };
+
+/** Token: `userId.epoch.issuedAt.sig`. The epoch lets the server sign a person out everywhere (checked against the DB). */
+export async function signSession(secret: string, who: SessionClaims, issuedAt: number = Date.now()): Promise<string> {
+  const payload = `${who.userId}.${who.epoch}.${issuedAt}`;
   return `${payload}.${await hmac(secret, payload)}`;
 }
 
-export async function verifySession(secret: string, token: string | undefined, now: number = Date.now()): Promise<boolean> {
-  if (!token) return false;
-  const [payload, sig] = token.split(".");
-  if (!payload || !sig || !/^\d+$/.test(payload)) return false;
-  const expected = await hmac(secret, payload);
-  if (expected.length !== sig.length) return false;
+/** Signature and age only (edge-safe). Route handlers must still check the person is active via `userFromSession`. */
+export async function verifySession(secret: string, token: string | undefined, now: number = Date.now()): Promise<SessionClaims | null> {
+  if (!token) return null;
+  const m = /^([A-Za-z0-9_-]+)\.(\d+)\.(\d+)\.([A-Za-z0-9_-]+)$/.exec(token);
+  if (!m) return null;
+  const [, userId, epoch, issuedAt, sig] = m;
+  const expected = await hmac(secret, `${userId}.${epoch}.${issuedAt}`);
+  if (expected.length !== sig.length) return null;
   let diff = 0; for (let i = 0; i < sig.length; i++) diff |= expected.charCodeAt(i) ^ sig.charCodeAt(i);
-  if (diff !== 0) return false;
-  const age = now - Number(payload);
-  return age >= 0 && age <= SESSION_DAYS * DAY;
+  if (diff !== 0) return null;
+  const age = now - Number(issuedAt);
+  return age >= 0 && age <= SESSION_DAYS * DAY ? { userId, epoch: Number(epoch) } : null;
 }
 
-const PUBLIC = [/^\/media\/[A-Za-z0-9_-]+(\.[a-z0-9]+)?$/, /^\/hooks\/[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*$/, /^\/login$/, /^\/api\/login$/,
+const PUBLIC = [/^\/media\/[A-Za-z0-9_-]+(\.[a-z0-9]+)?$/, /^\/hooks\/[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*$/, /^\/login$/, /^\/api\/login$/, /^\/invite\/[A-Za-z0-9_-]+$/, /^\/api\/invite\/[A-Za-z0-9_-]+$/,
   /^\/manifest\.webmanifest$/, /^\/icons\/[A-Za-z0-9_.-]+$/, /^\/fonts\/[A-Za-z0-9_.-]+$/];
 export function isPublicPath(pathname: string): boolean {
   if (pathname.includes("..")) return false;

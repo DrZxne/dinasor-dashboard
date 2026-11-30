@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { loadConfig, ConfigError } from "@/lib/config";
 
-const base = { PUBLIC_BASE_URL: "https://pc.tail.ts.net:8443", PIN_HASH: "salt:hash", SESSION_SECRET: "x".repeat(32) };
+const base = { PUBLIC_BASE_URL: "https://pc.tail.ts.net:8443", SESSION_SECRET: "x".repeat(32) };
 
 describe("loadConfig", () => {
   it("loads defaults", () => {
@@ -15,7 +15,7 @@ describe("loadConfig", () => {
     catch (e) {
       expect(e).toBeInstanceOf(ConfigError);
       const m = (e as Error).message;
-      for (const k of ["PUBLIC_BASE_URL", "PIN_HASH", "SESSION_SECRET"]) expect(m).toContain(k);
+      for (const k of ["PUBLIC_BASE_URL", "SESSION_SECRET"]) expect(m).toContain(k);
     }
   });
   it("rejects non-https publicBaseUrl", () => {

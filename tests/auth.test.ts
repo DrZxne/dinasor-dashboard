@@ -9,16 +9,17 @@ describe("auth", () => {
     expect(verifyPin("4822", h)).toBe(false);
     expect(verifyPin("4821", "garbage")).toBe(false);
   });
-  it("session expires after 30 days", async () => {
+  it("session carries the user and expires after 30 days", async () => {
     const t0 = Date.UTC(2026, 11, 1);
-    const tok = await signSession(secret, t0);
-    expect(await verifySession(secret, tok, t0 + 29 * 864e5)).toBe(true);
-    expect(await verifySession(secret, tok, t0 + 31 * 864e5)).toBe(false);
-    expect(await verifySession("other".repeat(8), tok, t0)).toBe(false);
-    expect(await verifySession(secret, tok + "x", t0)).toBe(false);
+    const tok = await signSession(secret, { userId: "u_AB-c1", epoch: 3 }, t0);
+    expect(await verifySession(secret, tok, t0 + 29 * 864e5)).toEqual({ userId: "u_AB-c1", epoch: 3 });
+    expect(await verifySession(secret, tok, t0 + 31 * 864e5)).toBeNull();
+    expect(await verifySession("other".repeat(8), tok, t0)).toBeNull();
+    expect(await verifySession(secret, tok + "x", t0)).toBeNull();
+    expect(await verifySession(secret, tok.replace("u_AB-c1", "u_other"), t0)).toBeNull();
   });
   it("public paths only", () => {
-    for (const p of ["/media/abc", "/hooks/x", "/login", "/api/login", "/manifest.webmanifest", "/icons/192.png"]) expect(isPublicPath(p)).toBe(true);
-    for (const p of ["/", "/settings", "/api/posts", "/media/../settings", "/media", "/loginx", "/hooks"]) expect(isPublicPath(p)).toBe(false);
+    for (const p of ["/media/abc", "/hooks/x", "/login", "/api/login", "/manifest.webmanifest", "/icons/192.png", "/invite/AbC-12_x", "/api/invite/AbC-12_x"]) expect(isPublicPath(p)).toBe(true);
+    for (const p of ["/", "/settings", "/api/posts", "/media/../settings", "/media", "/loginx", "/hooks", "/invite", "/invite/a/b", "/api/team"]) expect(isPublicPath(p)).toBe(false);
   });
 });

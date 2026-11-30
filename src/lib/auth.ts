@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-export { signSession, verifySession, isPublicPath, SESSION_COOKIE, SESSION_DAYS } from "./session";
+export { signSession, verifySession, isPublicPath, SESSION_COOKIE, SESSION_DAYS, type SessionClaims } from "./session";
 
 export function hashPin(pin: string): string {
   const salt = crypto.randomBytes(16).toString("hex");

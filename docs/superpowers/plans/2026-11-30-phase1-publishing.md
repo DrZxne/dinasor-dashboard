@@ -163,7 +163,7 @@
 - Test: `tests/users.test.ts`
 
 **Interfaces:**
-- Migration 2: `users(id PK, name UNIQUE COLLATE NOCASE, role 'admin'|'editor'|'viewer', pin_hash NULL until invite accepted, status 'active'|'disabled', session_epoch INT, created_at, created_by)`; `invites(code_hash PK, user_id, expires_at, used_at)`; `activity(id PK, at, user_id, action, subject_type, subject_id, details_json)`; `posts` + `created_by, updated_by, approved_by, version INT DEFAULT 1`.
+- Migration 2: `users(id PK, name UNIQUE COLLATE NOCASE, role admin|editor|viewer, pin_hash, status invited|active|disabled, epoch INT, created_at, created_by)`; `invites(code_hash PK, user_id, expires_at, used_at)`; `activity(id PK, at, user_id, action, subject_type, subject_id, details_json)`; `posts` + `created_by, updated_by, approved_by, version INT DEFAULT 1`.
 - `createUser(db, {name, role}, by): {user, inviteCode}` (24 h, single use, only the hash stored); `acceptInvite(db, code, pin)`; `login(db, name, pin): User | null`; `setRole`, `disableUser` (bumps `session_epoch`), `requireRole(user, min)`; refuses to remove, disable or demote the last active admin.
 - Session token carries `userId.epoch.issuedAt`; middleware still only verifies the signature (edge), and `currentUser(req)` in route handlers checks the DB (active + epoch), so disabling signs out at once.
 - `logActivity(db, userId, action, subject, details)`; called by every mutating route. `updatePost(db, id, patch, version, by)` throws `StaleVersionError(updatedByName)` when the version moved → API answers 409.

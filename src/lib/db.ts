@@ -13,6 +13,17 @@ const MIGRATIONS = [
      next_attempt_at TEXT, remote_id TEXT, error TEXT, PRIMARY KEY(post_id, platform));
    CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
    CREATE INDEX posts_sched ON posts(scheduled_at);`,
+  // 2: team use (people, roles, invites, activity, who-columns on posts)
+  `CREATE TABLE users(id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, role TEXT NOT NULL, pin_hash TEXT,
+     status TEXT NOT NULL, epoch INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, created_by TEXT);
+   CREATE TABLE invites(code_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires_at TEXT NOT NULL, used_at TEXT);
+   CREATE TABLE activity(id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, user_id TEXT, action TEXT NOT NULL,
+     subject_type TEXT, subject_id TEXT, details_json TEXT);
+   CREATE INDEX activity_at ON activity(at);
+   ALTER TABLE posts ADD COLUMN created_by TEXT;
+   ALTER TABLE posts ADD COLUMN updated_by TEXT;
+   ALTER TABLE posts ADD COLUMN approved_by TEXT;
+   ALTER TABLE posts ADD COLUMN version INTEGER NOT NULL DEFAULT 1;`,
 ];
 
 export function openDb(file: string): Db {

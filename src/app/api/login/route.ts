@@ -1,16 +1,18 @@
 import { NextResponse } from "next/server";
 import { runtime } from "@/lib/runtime";
-import { verifyPin, signSession, SESSION_COOKIE, SESSION_DAYS } from "@/lib/auth";
+import { login } from "@/lib/users";
+import { setSessionCookie } from "@/lib/current";
 
-let fails: number[] = [];
+const fails = new Map<string, number[]>(); // per name, so one person's typos never lock out the team
 export async function POST(req: Request) {
-  const { cfg } = runtime();
+  const { db } = runtime();
+  const { name, pin } = (await req.json().catch(() => ({}))) as { name?: string; pin?: string };
+  const key = String(name ?? "").trim().toLowerCase();
   const now = Date.now();
-  fails = fails.filter((t) => now - t < 60_000);
-  if (fails.length >= 5) return NextResponse.json({ error: "too_many_attempts" }, { status: 429 });
-  const { pin } = (await req.json().catch(() => ({}))) as { pin?: string };
-  if (!pin || !verifyPin(String(pin), cfg.pinHash)) { fails.push(now); return NextResponse.json({ error: "wrong_pin" }, { status: 401 }); }
-  const res = NextResponse.json({ ok: true });
-  res.cookies.set(SESSION_COOKIE, await signSession(cfg.sessionSecret), { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: SESSION_DAYS * 86400 });
-  return res;
+  const recent = (fails.get(key) ?? []).filter((t) => now - t < 60_000);
+  if (recent.length >= 5) return NextResponse.json({ error: "too_many_attempts" }, { status: 429 });
+  const u = login(db, String(name ?? ""), String(pin ?? ""));
+  if (!u) { fails.set(key, [...recent, now]); return NextResponse.json({ error: "wrong_login" }, { status: 401 }); }
+  fails.delete(key);
+  return setSessionCookie(NextResponse.json({ ok: true, user: { name: u.name, role: u.role } }), u);
 }
