@@ -156,5 +156,8 @@ describe("buildPublishers", () => {
     expect(Object.keys(buildPublishers(db, {})).sort()).toEqual(["x"]);
     setSetting(db, "zernio_api_key", "sk_1");
     expect(Object.keys(buildPublishers(db, {})).sort()).toEqual(["tiktok", "x"]);
+    saveAccount(db, { platform: "instagram", handle: "d", token: { accountId: "acc_ig", via: "zernio" }, status: "connected" });
+    const pubs = buildPublishers(db, {});
+    expect(pubs.instagram?.platform).toBe("instagram"); // Instagram through Zernio when connected that way
   });
 });

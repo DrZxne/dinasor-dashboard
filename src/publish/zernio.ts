@@ -2,7 +2,8 @@ import type { Publisher, PublishJob, PollOpts } from "./types";
 import { ApiError, failure, defaultSleep } from "./types";
 
 export const ZERNIO_API = "https://zernio.com/api/v1";
-const TIKTOK_MAX = 2200, SPOTLIGHT_MAX = 160;
+const TIKTOK_MAX = 2200, SPOTLIGHT_MAX = 160, IG_MAX = 2200, IG_CAROUSEL_MAX = 20;
+export type ZernioPlatform = "instagram" | "tiktok" | "snapchat";
 const DONE = new Set(["published", "failed", "cancelled"]);
 
 type ZPlatform = { platform?: string; status?: string; platformPostId?: string; errorMessage?: string };
@@ -16,9 +17,9 @@ type ZJson = {
  * TikTok and Snapchat through Zernio. Publishes immediately (`publishNow`), because our scheduler decides when.
  * TikTok consent flags are sent as true: the owner previews and approves every post in the Composer first.
  */
-export function createZernioPublisher(platform: "tiktok" | "snapchat", apiKey: string, accountId: string, fetchFn: typeof fetch = fetch, opts: PollOpts = {}): Publisher {
+export function createZernioPublisher(platform: ZernioPlatform, apiKey: string, accountId: string, fetchFn: typeof fetch = fetch, opts: PollOpts = {}): Publisher {
   const sleep = opts.sleep ?? defaultSleep, pollMs = opts.pollMs ?? 5000, maxWaitMs = opts.maxWaitMs ?? 5 * 60_000;
-  const name = platform === "tiktok" ? "TikTok" : "Snapchat";
+  const name = platform === "tiktok" ? "TikTok" : platform === "instagram" ? "Instagram" : "Snapchat";
 
   async function api(path: string, init: { method?: string; json?: unknown; idempotencyKey?: string } = {}): Promise<{ status: number; json: ZJson }> {
     const headers: Record<string, string> = { authorization: `Bearer ${apiKey}` };
@@ -46,21 +47,30 @@ export function createZernioPublisher(platform: "tiktok" | "snapchat", apiKey: s
       if ([...job.caption].length > SPOTLIGHT_MAX) return `Spotlight caption is ${[...job.caption].length} characters (max ${SPOTLIGHT_MAX})`;
     }
     if (platform === "tiktok" && [...job.caption].length > TIKTOK_MAX) return `TikTok caption is too long (max ${TIKTOK_MAX})`;
+    if (platform === "instagram") {
+      if ([...job.caption].length > IG_MAX) return `Instagram caption is too long (max ${IG_MAX})`;
+      if (job.mediaUrls.length > IG_CAROUSEL_MAX) return `Instagram allows at most ${IG_CAROUSEL_MAX} items`;
+      if ((job.kind === "reel" || job.kind === "video") && !job.mimeTypes[0]?.startsWith("video/")) return "Instagram Reels need a video";
+    }
     return null;
   }
 
   function body(job: PublishJob) {
     const isVideo = job.mimeTypes.some((m) => m.startsWith("video/"));
     const mediaItems = job.mediaUrls.map((url, i) => ({ url, type: job.mimeTypes[i]?.startsWith("video/") ? "video" : job.mimeTypes[i] === "image/gif" ? "gif" : "image" }));
-    const platformSpecificData = platform === "tiktok"
+    // Instagram: feed image/carousel and Reels need no type; a Story is contentType "story" and uses only the first item.
+    const igStory = platform === "instagram" && job.kind === "story";
+    const platformSpecificData = platform === "instagram" ? (igStory ? { contentType: "story" } : undefined)
+      : platform === "tiktok"
       ? { tiktokSettings: {
           privacy_level: "PUBLIC_TO_EVERYONE", allow_comment: true,
           ...(isVideo ? { allow_duet: true, allow_stitch: true } : { media_type: "photo" }),
           content_preview_confirmed: true, express_consent_given: true, draft: false,
         } }
       : { contentType: job.kind === "story" ? "story" : "spotlight" };
-    const story = platform === "snapchat" && job.kind === "story"; // Snapchat stories carry no caption
-    return { ...(story ? {} : { content: job.caption }), mediaItems, platforms: [{ platform, accountId, platformSpecificData }], publishNow: true };
+    const story = (platform === "snapchat" || platform === "instagram") && job.kind === "story"; // stories carry no caption
+    const items = igStory ? mediaItems.slice(0, 1) : mediaItems;
+    return { ...(story ? {} : { content: job.caption }), mediaItems: items, platforms: [{ platform, accountId, ...(platformSpecificData ? { platformSpecificData } : {}) }], publishNow: true };
   }
 
   /** Returns a PublishResult once our platform reaches a final state, or null if still in progress. */

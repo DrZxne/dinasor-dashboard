@@ -16,7 +16,8 @@ export default async function ComposePage() {
   return (
     <Shell ctx={ctx}>
       <div className="page-head"><div><h1>{t("compose_title")}</h1></div></div>
-      <Composer lang={lang} templates={templates} defaultDay={riyadhDay(next)} defaultTime={`${hh}:00`} />
+      <Composer lang={lang} templates={templates} defaultDay={riyadhDay(next)} defaultTime={`${hh}:00`}
+        usable={ctx.lines.filter((l) => l.state === "on" || l.state === "hand").map((l) => l.platform)} />
     </Shell>
   );
 }

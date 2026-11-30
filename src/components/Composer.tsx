@@ -37,12 +37,13 @@ const DEFAULTS: Record<string, Record<string, string>> = {
   "feed-post": { label: "ديناصور", cta: "حمّل تطبيق ديناصور" }, "x-card": { label: "ديناصور" }, "video-cover": { label: "ديناصور" },
 };
 
-export function Composer({ lang, templates, defaultDay, defaultTime }: { lang: Lang; templates: TemplateMeta[]; defaultDay: string; defaultTime: string }) {
+export function Composer({ lang, templates, defaultDay, defaultTime, usable }: { lang: Lang; templates: TemplateMeta[]; defaultDay: string; defaultTime: string; usable: Platform[] }) {
   const t = translator(lang);
   const L = (pair: [string, string]) => (lang === "ar" ? pair[0] : pair[1]);
   const router = useRouter();
   const [kind, setKind] = useState<PostKind>("story");
-  const [platforms, setPlatforms] = useState<Platform[]>(targetsFor("story"));
+  const defaults = (k: PostKind) => targetsFor(k).filter((p) => usable.includes(p));
+  const [platforms, setPlatforms] = useState<Platform[]>(defaults("story"));
   const [mode, setMode] = useState<"template" | "upload">("template");
   const [tplId, setTplId] = useState("story-fact");
   const [fields, setFields] = useState<Record<string, string>>(DEFAULTS["story-fact"]);
@@ -67,7 +68,7 @@ export function Composer({ lang, templates, defaultDay, defaultTime }: { lang: L
   const canApprove = canSave && issues.length === 0 && !xOver && tiktokOk;
 
   function pickKind(k: PostKind) {
-    setKind(k); setPlatforms(targetsFor(k)); setMedia(null); setPhoto(null);
+    setKind(k); setPlatforms(defaults(k)); setMedia(null); setPhoto(null);
     const first = TPL_FOR[k][0]; setTplId(first); setFields(DEFAULTS[first] ?? {});
     setMode(k === "reel" || k === "video" ? "upload" : "template");
   }
@@ -116,8 +117,8 @@ export function Composer({ lang, templates, defaultDay, defaultTime }: { lang: L
           <div className="field"><span>{t("platforms")}</span>
             <div className="pick" role="group">
               {PLATFORMS.map((p) => {
-                const ok = allowed.includes(p);
-                return <button key={p} type="button" aria-pressed={platforms.includes(p)} aria-disabled={!ok} disabled={!ok} onClick={() => toggle(p)}><Icon name={p} size="sm" />{PLABEL[p]}</button>;
+                const ok = allowed.includes(p) && usable.includes(p);
+                return <button key={p} type="button" aria-pressed={platforms.includes(p)} aria-disabled={!ok} disabled={!ok} onClick={() => toggle(p)} title={usable.includes(p) ? undefined : t("not_connected_hint")}><Icon name={p} size="sm" />{PLABEL[p]}</button>;
               })}
             </div>
             {platforms.includes("snapchat") && <small>{t("snap_note")}</small>}

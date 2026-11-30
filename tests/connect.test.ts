@@ -84,10 +84,17 @@ describe("connections", () => {
       { _id: "acc_ig", platform: "instagram", username: "dinasorapp", isActive: true },
     ] }]);
     const r = await connectZernio(db, "sk_good", admin, good.fn);
-    expect(r.connected).toEqual(["tiktok"]);
+    expect(r.connected).toEqual(["instagram", "tiktok"]);
     expect(getSetting(db, "zernio_api_key")).toBe("sk_good");
     expect(getAccount(db, "tiktok")).toMatchObject({ handle: "dinasorapp", status: "connected", token: { accountId: "acc_tt" } });
-    expect(getAccount(db, "instagram")).toBeNull(); // Instagram stays direct, never via Zernio
+    expect(getAccount(db, "instagram")).toMatchObject({ status: "connected", token: { accountId: "acc_ig", via: "zernio" } });
+  });
+
+  it("a direct Instagram login is not overwritten by Zernio", async () => {
+    const { saveAccount } = await import("@/lib/repo");
+    saveAccount(db, { platform: "instagram", handle: "dinasorapp", status: "connected", token: { accessToken: "DIRECT", userId: "1" } });
+    await connectZernio(db, "sk", admin, fakeFetch(() => [200, { accounts: [{ _id: "acc_ig", platform: "instagram", username: "dinasorapp", isActive: true }] }]).fn);
+    expect(getAccount(db, "instagram")!.token).toMatchObject({ accessToken: "DIRECT" });
   });
 
   it("only admins connect or disconnect", async () => {

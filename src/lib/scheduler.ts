@@ -105,14 +105,16 @@ export function recoverInterrupted(db: Db): number {
 export function buildPublishers(db: Db, cfg: Partial<Config>, fetchFn: typeof fetch = fetch): Publishers {
   const out: Publishers = {};
   const ok = (p: Platform) => { const a = getAccount(db, p); return a?.status === "connected" ? a : null; };
+  const key = getCred(db, cfg, "zernio_api_key");
+  const viaZernio = (a: ReturnType<typeof ok>) => (a?.token as { accountId?: string } | undefined)?.accountId;
   const ig = ok("instagram");
-  if (ig) out.instagram = createInstagramPublisher(ig, fetchFn);
+  if (ig && viaZernio(ig) && key) out.instagram = createZernioPublisher("instagram", key, viaZernio(ig)!, fetchFn);
+  else if (ig && (ig.token as { accessToken?: string }).accessToken) out.instagram = createInstagramPublisher(ig, fetchFn);
   const x = ok("x");
   if (x) out.x = createXPublisher(x, fetchFn, {
     clientId: getCred(db, cfg, "x_client_id"), clientSecret: getCred(db, cfg, "x_client_secret"),
     onToken: (t: XToken) => saveAccount(db, { ...x, token: t }),
   });
-  const key = getCred(db, cfg, "zernio_api_key");
   for (const p of ["tiktok", "snapchat"] as const) {
     const a = ok(p);
     const accountId = (a?.token as { accountId?: string } | undefined)?.accountId;

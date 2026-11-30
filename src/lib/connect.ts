@@ -129,11 +129,11 @@ export async function completeX(db: Db, app: XApp, code: string, verifier: strin
   return username ?? "";
 }
 
-/* ---------- Zernio (TikTok; Snapchat once Snap approves Zernio) ---------- */
-const ZERNIO_PLATFORMS: Platform[] = ["tiktok", "snapchat"];
+/* ---------- Zernio: Instagram + TikTok (decision 2026-11-30: no Meta developer app); Snapchat once Snap approves Zernio ---------- */
+const ZERNIO_PLATFORMS: Platform[] = ["instagram", "tiktok", "snapchat"];
 type ZAccount = { _id: string; platform: string; username?: string; displayName?: string; isActive?: boolean; needsReconnection?: boolean };
 
-/** Checks the key against Zernio first; saves it and the TikTok/Snapchat account ids only if that works. */
+/** Checks the key against Zernio first; saves it and the Instagram/TikTok/Snapchat account ids only if that works. */
 export async function connectZernio(db: Db, apiKey: string, by: User, fetchFn: typeof fetch = fetch): Promise<{ connected: Platform[]; missing: Platform[] }> {
   requireRole(by, "admin");
   const j = await json(await fetchFn(`${ZERNIO_API}/accounts`, { headers: { authorization: `Bearer ${apiKey}` } }), "Zernio");
@@ -143,7 +143,9 @@ export async function connectZernio(db: Db, apiKey: string, by: User, fetchFn: t
   for (const p of ZERNIO_PLATFORMS) {
     const a = accounts.find((x) => x.platform === p && x.isActive !== false);
     if (!a) { missing.push(p); continue; }
-    saveAccount(db, { platform: p, handle: a.username ?? a.displayName ?? null, token: { accountId: a._id }, status: a.needsReconnection ? "reconnect_needed" : "connected" });
+    const existing = getAccount(db, p);
+    if (existing && (existing.token as { accessToken?: string }).accessToken && existing.status === "connected") continue; // keep a working direct login
+    saveAccount(db, { platform: p, handle: a.username ?? a.displayName ?? null, token: { accountId: a._id, via: "zernio" }, status: a.needsReconnection ? "reconnect_needed" : "connected" });
     connected.push(p);
   }
   logActivity(db, by.id, "connect.zernio", null, { connected, missing });

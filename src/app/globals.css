@@ -347,3 +347,4 @@ img { max-width: 100%; display: block; }
 .field > *, .stack > *, .rows > *, .compose > * { min-width: 0; }
 .copybox { max-width: 100%; min-width: 0; }
 .main { overflow-x: clip; }
+details.panel > summary { list-style: none; } details.panel > summary::-webkit-details-marker { display: none; } details.panel > summary::before { content: "+"; display: inline-grid; place-items: center; width: 22px; height: 22px; margin-inline-end: 8px; border-radius: 6px; background: var(--chip); } details.panel[open] > summary::before { content: "−"; } details.panel[open] > summary { margin-bottom: 14px; }

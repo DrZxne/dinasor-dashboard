@@ -42,7 +42,7 @@ const ar = {
   ig_app_id: "Instagram App ID", ig_app_secret: "Instagram App Secret", x_client_id: "X Client ID", x_client_secret: "X Client Secret",
   is_set: "محفوظ", not_set: "غير محفوظ", save_keys: "حفظ المفاتيح", redirect_uris: "روابط العودة (للصقها في إعدادات Meta وX)",
   snap_manual_note: "سناب شات غير متاح عبر Zernio حتى توافق Snap. المنشورات تصلك كمهمة لمشاركتها من جوالك.",
-  prefs: "تفضيلاتك", viewer_note: "لديك صلاحية الاطلاع فقط.",
+  prefs: "تفضيلاتك", viewer_note: "لديك صلاحية الاطلاع فقط.", advanced: "متقدم: مفاتيح تطبيقات Meta وX (غير مطلوبة الآن)", x_paused: "متوقف مؤقتًا — يحتاج تطبيق مطوّر من X", not_connected_hint: "غير مربوط بعد",
   err_generic: "حدث خطأ، حاول مرة أخرى", demo_none: "",
 };
 
@@ -90,7 +90,7 @@ const en: Dict = {
   ig_app_id: "Instagram App ID", ig_app_secret: "Instagram App Secret", x_client_id: "X Client ID", x_client_secret: "X Client Secret",
   is_set: "Saved", not_set: "Not saved", save_keys: "Save keys", redirect_uris: "Redirect URLs (paste into the Meta and X app settings)",
   snap_manual_note: "Snapchat isn't available through Zernio until Snap approves it. Posts reach you as a task to share from your phone.",
-  prefs: "Your preferences", viewer_note: "You have view-only access.",
+  prefs: "Your preferences", viewer_note: "You have view-only access.", advanced: "Advanced: Meta and X app keys (not needed now)", x_paused: "Paused — needs an X developer app", not_connected_hint: "Not connected yet",
   err_generic: "Something went wrong, try again", demo_none: "",
 };
 

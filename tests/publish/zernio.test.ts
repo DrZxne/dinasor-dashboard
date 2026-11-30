@@ -105,3 +105,29 @@ describe("zernio publisher", () => {
     expect((r as { error: string }).error).toContain("Video too short");
   });
 });
+
+describe("zernio instagram", () => {
+  const img = { caption: "قهوتك ☕", mediaUrls: ["https://pc/media/i"], mimeTypes: ["image/png"] };
+  it("feed image has no content type", async () => {
+    const f = fakeFetch(() => [201, created("instagram", "published", { platformPostId: "IG1" })]);
+    const r = await createZernioPublisher("instagram", "sk", "acc_ig", f.fn, opts).publish({ kind: "post", ...img });
+    expect(r).toEqual({ ok: true, remoteId: "IG1" });
+    const b = f.calls[0].body as Body;
+    expect(b.platforms).toEqual([{ platform: "instagram", accountId: "acc_ig" }]);
+    expect(b.content).toBe("قهوتك ☕");
+  });
+  it("story posts as contentType story with one item and no caption", async () => {
+    const f = fakeFetch(() => [201, created("instagram", "published")]);
+    await createZernioPublisher("instagram", "sk", "acc_ig", f.fn, opts).publish({ kind: "story", caption: "x", mediaUrls: ["https://pc/a", "https://pc/b"], mimeTypes: ["image/png", "image/png"] });
+    const b = f.calls[0].body as Body;
+    expect(b.platforms[0].platformSpecificData).toEqual({ contentType: "story" });
+    expect(b.mediaItems).toHaveLength(1);
+    expect(b.content).toBeUndefined();
+  });
+  it("reel needs a video", async () => {
+    const f = fakeFetch(() => [201, {}]);
+    const r = await createZernioPublisher("instagram", "sk", "acc_ig", f.fn, opts).publish({ kind: "reel", ...img });
+    expect(r).toMatchObject({ ok: false, retryable: false });
+    expect(f.calls).toHaveLength(0);
+  });
+});
