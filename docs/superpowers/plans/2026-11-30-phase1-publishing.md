@@ -20,6 +20,7 @@
 - Secrets only in `.env` (git-ignored). Media IDs are random 24-char URL-safe strings.
 - Templates use Readex Pro and colors bean `#4A2A20`, sunflower `#FFC425`, milk `#FFF4E3`; sizes story 1080×1920, feed 1080×1350, X 1600×900.
 - UI copy is Arabic (RTL) except technical labels.
+- **Company tool, many users (owner request 2026-11-30):** every action is done by a signed-in person with a role (admin/editor/viewer); see spec *Team use* and Task 9b. Nothing may depend on one person's phone, email or accounts.
 
 ## Review Focus
 1. PC was off for hours, so many posts are overdue at boot → only those ≤ 2 h late publish; the rest become `missed`, none twice (Task 9 test `boot after long downtime`).
@@ -153,6 +154,25 @@
 - Pass `idempotencyKey: `${postId}:${platform}`` in every `PublishJob` (Zernio dedupes on it). X publisher's `onToken` must `saveAccount` the rotated tokens; pass `clientId/clientSecret` from config.
 - [ ] **Step 2–4:** FAIL → implement (single-flight guard so overlapping ticks never double-publish: mark target `publishing` inside a transaction before calling out) → PASS. **Step 5:** Commit `feat: scheduler with catch-up and retries`.
 
+### Task 9b: Team: people, roles, activity
+
+**Files:**
+- Create: `src/lib/users.ts`, `src/lib/activity.ts`, `scripts/add-admin.ts`, `src/app/api/team/route.ts`, `src/app/api/team/[id]/route.ts`, `src/app/api/invite/[code]/route.ts`
+- Modify: `src/lib/db.ts` (migration 2), `src/lib/session.ts` + `src/app/api/login/route.ts` (per-user sessions), `src/lib/config.ts` (drop `PIN_HASH`), `src/lib/repo.ts` (who-columns, version check), `tests/config.test.ts`, `tests/auth.test.ts`
+- Test: `tests/users.test.ts`
+
+**Interfaces:**
+- Migration 2: `users(id PK, name UNIQUE COLLATE NOCASE, role 'admin'|'editor'|'viewer', pin_hash NULL until invite accepted, status 'active'|'disabled', session_epoch INT, created_at, created_by)`; `invites(code_hash PK, user_id, expires_at, used_at)`; `activity(id PK, at, user_id, action, subject_type, subject_id, details_json)`; `posts` + `created_by, updated_by, approved_by, version INT DEFAULT 1`.
+- `createUser(db, {name, role}, by): {user, inviteCode}` (24 h, single use, only the hash stored); `acceptInvite(db, code, pin)`; `login(db, name, pin): User | null`; `setRole`, `disableUser` (bumps `session_epoch`), `requireRole(user, min)`; refuses to remove, disable or demote the last active admin.
+- Session token carries `userId.epoch.issuedAt`; middleware still only verifies the signature (edge), and `currentUser(req)` in route handlers checks the DB (active + epoch), so disabling signs out at once.
+- `logActivity(db, userId, action, subject, details)`; called by every mutating route. `updatePost(db, id, patch, version, by)` throws `StaleVersionError(updatedByName)` when the version moved → API answers 409.
+- `scripts/add-admin.ts` (used by `setup.ps1` and for recovery if every admin loses access): prompts for name + PIN, creates an active admin.
+- Login rate limit is per name (5 per minute).
+
+- [ ] **Step 1: Failing tests:** `invite sets pin once and expires after 24h`; `login by name and pin`; `disabled user's session is rejected`; `viewer cannot approve, editor cannot manage team`; `last admin cannot be removed or demoted`; `approve records approved_by and an activity row`; `stale version update is refused with editor name`.
+- [ ] **Step 2–4:** FAIL → implement → PASS (update the config and auth tests for the removed `PIN_HASH`).
+- [ ] **Step 5:** Commit `feat: team accounts, roles and activity log`.
+
 ### Task 10: Account connections (Settings)
 
 **Files:**
@@ -162,6 +182,7 @@
 **Interfaces:**
 - OAuth redirect URIs use the private tailnet URL (`https://<pc>.<tailnet>.ts.net:7443/api/connect/<p>/callback`, from `.env` `PRIVATE_BASE_URL`). Instagram: Instagram Login with scopes `instagram_business_basic, instagram_business_content_publish, instagram_business_manage_comments, instagram_business_manage_messages`, exchanging for a long-lived token (refresh every 50 days, scheduled in Task 9's tick). X: OAuth 2.0 PKCE. Zernio: paste the API key, then `GET` accounts and pick the TikTok and Snapchat account IDs.
 - `state` is signed with `SESSION_SECRET` and expires in 10 min.
+- Only admins can connect, disconnect or paste keys; each change is logged in Activity. Service keys (Zernio, Anthropic, Slack webhook) are saved in `settings`, not `.env`, so a new admin can replace them from the UI.
 
 - [ ] **Step 1: Failing tests:** `instagram callback rejects bad state`; `instagram callback stores long-lived token and handle`; `x callback stores access+refresh token`; `zernio key saved only when accounts call succeeds`.
 - [ ] **Step 2–4:** FAIL → implement (Settings page lists 4 platforms with status chips: متصل / يحتاج إعادة ربط / غير متصل) → PASS. **Step 5:** Commit `feat: account connections`.
@@ -173,7 +194,9 @@
 - Test: `tests/e2e/compose.spec.ts` (Playwright against `npm run dev` with an in-memory test DB and stub publishers via `TEST_MODE=1`)
 
 **Interfaces:**
-- Consumes: repo, `renderTemplate`, `findEvergreenIssues`.
+- Consumes: repo, `renderTemplate`, `findEvergreenIssues`, `currentUser`, `logActivity`.
+- Team screens: Team (people list with role chips, add person → shows invite link + QR, disable, change role), Invite page (set your PIN), Activity (filterable log), Handoff checklist. Post cards show creator and approver. A 409 on save shows «عدّله <name>، حدّث الصفحة».
+- Viewers see everything read-only (buttons hidden, not just disabled).
 - Composer flow: choose kind and platforms (stories → instagram+snapchat only; X gets feed/video only) → choose template + fields, or upload a file → preview → caption → schedule date/time (Riyadh) → "اعتماد" (approve) disabled while evergreen issues exist (listed inline).
 - TikTok (via Zernio) requires the user to see a preview and give consent before direct posting: the approve step must show the final preview and an explicit confirm. The adapter sends `content_preview_confirmed`/`express_consent_given` only because of this.
 - Calendar: week view default and month view; drag a post to another day → `PATCH /api/posts/:id {scheduled_at}`. Today: today's posts with per-platform status, failed/missed cards with "انشر الآن" (publish now) and "إعادة ربط" (reconnect) actions, and connection health.
@@ -189,8 +212,9 @@
 
 **Interfaces:**
 - Produces: `planTailscale(statusJson: unknown): { privatePort: 7443; funnelPort: 8443|10000; commands: string[] } | { error: string }` in `src/lib/tailscale-plan.ts` (pure; `setup.ps1` calls it via `npx tsx scripts/plan-tailscale.ts`). Picks 8443, or 10000 if 8443 is already in `tailscale serve status --json`; errors if both are taken or 7443 is used by something else. Commands only *add*: `tailscale serve --bg --https=7443 http://127.0.0.1:3100`, `tailscale serve --bg --https=<fp> --set-path=/media http://127.0.0.1:3100/media`, same for `/hooks`, `tailscale funnel --bg --https=<fp> on`. Never `reset`/`off` for ports it doesn't own.
-- `setup.ps1`: checks Node 22 + Tailscale; `npm ci`; `npx playwright install chromium`; creates `.env` from prompts (PIN → `hash-pin`); `powercfg /change standby-timeout-ac 0`; registers Task Scheduler task "Dinasor Dashboard" (at startup, restart on failure); runs the Tailscale plan; prints both URLs. `uninstall.ps1` removes only the task and its own two ports.
-- `docs/SETUP.md`: the owner's one-time steps in order (Business accounts, Tailscale on phone, Meta app, X developer app, Zernio, run setup, connect in Settings, add to Home Screen).
+- `setup.ps1`: checks Node 22 + Tailscale; `npm ci`; `npx playwright install chromium`; creates `.env` from prompts, then runs `scripts/add-admin.ts` for the first admin; `powercfg /change standby-timeout-ac 0`; registers Task Scheduler task "Dinasor Dashboard" (at startup, restart on failure); runs the Tailscale plan; prints both URLs. `uninstall.ps1` removes only the task and its own two ports.
+- `docs/SETUP.md`: the one-time steps in order (Business accounts, Tailscale on phone, Meta app, X developer app, Zernio, run setup, connect in Settings, add to Home Screen). All outside accounts use the company email.
+- `docs/HANDOFF.md` (Arabic + English): adding a teammate (dashboard invite + Tailscale invite), handing the whole thing to a new person (accounts to transfer, two-admins rule), and recovery when no admin can sign in (`npx tsx scripts/add-admin.ts` on the PC).
 
 - [ ] **Step 1: Failing tests:** `uses 8443 when free`; `falls back to 10000 when 8443 is used by another project`; `errors when 8443 and 10000 both taken`; `never emits reset or off commands`.
 - [ ] **Step 2–4:** FAIL → implement → PASS.

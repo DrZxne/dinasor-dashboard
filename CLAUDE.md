@@ -17,6 +17,7 @@ When something new is learned (editing style, what worked, a new rule), update t
 ## The owner
 - Runs all Dinasor social media alone (joined Nov 2026). Is a med student, very busy. Claude is the only teammate: **take the lead, keep replies short and save tokens.**
 - Writes in English; brand content is Arabic (Saudi dialect).
+- Won't always run Dinasor: everything we build is a **company tool** that several employees can use at once and that can be handed to a new person easily. No personal accounts or devices as dependencies; outside accounts use the company email.
 
 ## The product
 - Dinasor is a **monthly coffee subscription app** in Saudi Arabia. Subscribers get **one QR code per day** for one free cup at any partner café (30 cups per month).
@@ -46,6 +47,7 @@ When something new is learned (editing style, what worked, a new rule), update t
 - Plan: `docs/2026-11-30-dashboard-design.md` (**approved 2026-11-30**).
 - Runs on the owner's Windows PC (DESKTOP-8LHBIPG) over Tailscale on **its own ports: private UI 7443, public Funnel 8443 (or 10000) for /media and /hooks only**. Never touch the owner's other Tailscale serve or funnel ports.
 - Connections: Instagram and X direct; TikTok and Snapchat via Zernio (free for 2 accounts); Claude API for replies; Higgsfield for images.
+- Multi-user: own name + PIN per person, roles admin/editor/viewer, activity log, handoff checklist (spec *Team use*, plan Task 9b).
 - Owner's Claude subscription can't power the dashboard; there will be an "Ask Claude" button that opens the Dinasor project.
 
 ## Open items

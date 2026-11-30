@@ -10,9 +10,10 @@ One person runs TikTok, Instagram, Snapchat and X for Dinasor, a monthly coffee 
 - One inbox for comments and DMs, with AI replies in Dinasor's voice.
 - Phone notifications only when something needs a person.
 - About 10–15 min/day plus about 30 min on Sunday.
+- **A company tool, not a personal one (owner request 2026-11-30):** several people can use it at once, and it can be handed to a new employee in minutes. See *Team use*.
 
 ## Non-goals
-- Paid ads, multiple users or roles, influencer CRM.
+- Paid ads, influencer CRM.
 - Inbox for Snapchat, and TikTok DMs in Saudi Arabia (no API exists). These get "open in app" buttons instead.
 
 ## Anti-goals (a failure even if it works)
@@ -43,9 +44,9 @@ Internet ──Tailscale Funnel (only /media and /hooks)──► same app
 - **Own link, never touching other projects:** the PC already serves other projects over Tailscale. Dinasor gets its own ports: the private dashboard link is `https://desktop-8lhbipg.<tailnet>.ts.net:7443`, and a separate public Funnel port, **8443** (or **10000** if taken; the only extra ports Funnel allows), exposes only `/media` and `/hooks`. The setup script reads `tailscale serve status` first, only *adds* handlers for its own port, and never runs `serve reset` or edits other ports. Removing Dinasor removes only its own port.
 - **Access:** `tailscale serve` gives private HTTPS on that port. It installs as an app (PWA) on the phone, with Web Push notifications (iPhone: add to Home Screen).
 - **Public exposure:** Tailscale Funnel exposes only `/media/<random-id>` (Instagram must fetch images from a public link) and `/hooks/<secret>` (Meta webhooks). Everything else stays private to the owner's devices.
-- **Login:** Tailscale already limits access to the owner's devices. The app adds a PIN/passkey on top.
+- **Login:** Tailscale limits access to the company's devices. On top of that, each person signs in with their own name and PIN (see *Team use*).
 - **Always on:** Windows set to never sleep. The app auto-starts at boot (Task Scheduler). After downtime, overdue posts less than 2 hours late are published; older ones are flagged "missed, post now?"
-- **Secrets:** stored in a local `.env` on the PC, never in the code.
+- **Secrets:** machine settings live in a local `.env`; service keys (Zernio, Anthropic, Slack) are entered by an Admin in Settings and stored only on the PC. Never in the code.
 - **Backups:** nightly copy of the database and media to a backup folder (Google Drive for desktop, if installed).
 - **Time zone:** Asia/Riyadh.
 
@@ -57,6 +58,24 @@ Internet ──Tailscale Funnel (only /media and /hooks)──► same app
 5. **Inbox:** IG comments and DMs, X mentions and DMs, TikTok comments. Filters: needs you / auto-handled / all. Each item has an AI draft and a send button. TikTok DMs and Snapchat get "open in app" buttons.
 6. **Overview & reports (owner request):** combined totals across all 4 accounts (followers, views, likes, comments, shares) with trends and per-platform breakdown; a weekly report of what went well, what didn't, top posts, and Claude's suggestions for next week.
 7. **Settings:** connected accounts, voice rules, info sheet (prices, cafés, FAQ), auto-reply rules, posting times, API keys.
+8. **Team (Admins):** people, roles, invites, and the handoff checklist.
+9. **Activity:** who did what and when (created, edited, approved, published, replied, changed settings).
+
+## Team use (owner request 2026-11-30)
+The dashboard belongs to Dinasor, not to one person. Anyone can be added, removed or replaced without touching code.
+- **Own login per person.** Each person signs in with their name and their own PIN. No shared PIN. Sessions last 30 days on a device.
+- **Three roles:**
+  - **Admin:** manages people, connections, keys and settings, plus everything an Editor can do.
+  - **Editor:** creates, edits, approves and schedules posts, and answers the inbox.
+  - **Viewer:** read-only access to the calendar, inbox and reports.
+  The first person (created during setup) is an Admin. There must always be at least one Admin.
+- **Adding someone:** an Admin opens Team → Add, enters a name and picks a role. The app shows a one-time invite link (valid 24 h). The new person opens it on their phone and sets their own PIN. To reach the dashboard at all, they also need Tailscale: the Admin invites their email to the company tailnet (the guide covers this).
+- **Removing someone:** disabling a person signs them out on every device at once. Their history stays in Activity.
+- **Who did what:** every post records who created it, who last edited it and who approved it, and replies record who sent them. The Activity page lists all of this. Post cards show the creator and approver.
+- **Working at the same time:** several people can be signed in together. If two people edit the same post, the second save is refused with "edited by <name>, reload" instead of silently overwriting. The scheduler publishes each target once, however many people are online.
+- **Company-owned accounts:** every outside account (Meta developer app, X developer, Zernio, Anthropic, Tailscale, Slack, Higgsfield) is created with a Dinasor company email, never a personal one. Where a service supports team members (Meta app roles, Zernio team, Anthropic organization, Tailscale admins), at least two people hold admin access.
+- **Handoff in minutes:** Team → Handoff is a checklist: (1) add the new person as Admin, (2) they sign in, (3) transfer or share each company account in the list, (4) remove yourself. Mirrored in `docs/HANDOFF.md` (Arabic and English). No terminal or code is needed after the first setup.
+- **Simple by default:** Arabic UI, one screen per job, plain labels, help text on every connection step. The app works the same for whoever is signed in. Nothing is tied to one person's phone or accounts.
 
 ## Replies
 - Voice rules from the style guide: Saudi dialect, formal with a light touch, 1–2 emojis from a fixed list, gender-aware forms, facts only from the info sheet.

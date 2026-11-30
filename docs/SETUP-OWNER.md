@@ -2,6 +2,8 @@
 
 Do these in order. Total time: about 1.5–2 hours. **Never paste passwords, keys or secrets into a chat.** You'll type them into the setup script on your PC.
 
+**Use a Dinasor company email for every account below (Meta, X, Zernio, Anthropic, Tailscale), not a personal one**, so the dashboard can be handed to someone else later.
+
 The only thing to send me: **your Tailscale network name** (step 2). It isn't secret.
 
 ---
@@ -24,7 +26,7 @@ The only thing to send me: **your Tailscale network name** (step 2). It isn't se
 ## 3. Install on the PC (10 min)
 - **Node.js 22 LTS** (version 22.13 or newer): https://nodejs.org. Use the default install options.
 - **Git for Windows:** https://git-scm.com. Use the default install options.
-- Choose a **4–8 digit PIN** for opening the dashboard (you'll enter it during setup).
+- Choose your own **4–8 digit PIN** (you'll be the first admin; teammates get their own logins later from Team).
 
 ## 4. Instagram: Meta developer app (30 min)
 1. Go to https://developers.facebook.com and log in (create a developer account if asked).
