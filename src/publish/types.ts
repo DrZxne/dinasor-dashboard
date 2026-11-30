@@ -1,7 +1,8 @@
 export type { Platform, PostKind, PublishResult, Account } from "../lib/repo";
 import type { Platform, PostKind, PublishResult } from "../lib/repo";
 
-export type PublishJob = { kind: PostKind; caption: string; mediaUrls: string[]; mimeTypes: string[] };
+/** idempotencyKey: stable per post+platform (e.g. `${postId}:${platform}`) so a retry never double-posts where the API supports it. */
+export type PublishJob = { kind: PostKind; caption: string; mediaUrls: string[]; mimeTypes: string[]; idempotencyKey?: string };
 export interface Publisher { platform: Platform; publish(job: PublishJob): Promise<PublishResult> }
 export type PollOpts = { sleep?: (ms: number) => Promise<void>; pollMs?: number; maxWaitMs?: number };
 

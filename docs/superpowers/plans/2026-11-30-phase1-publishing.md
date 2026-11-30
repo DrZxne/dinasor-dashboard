@@ -150,6 +150,7 @@
 - Rules: lateness > 2 h → post `missed`, no publish; failure → `attempts+1`, `next_attempt_at = now+5min` while retryable and attempts < 3, else target `failed`; post status = `published` if all targets are, `partial` if some are, `failed` if none are; `reconnect` results set the account to `reconnect_needed` and fail the target without retry.
 
 - [ ] **Step 1: Failing tests:** `publishes due post to all targets`; `boot after long downtime` (posts 30 min late → published, 3 h late → missed, never published twice when run twice); `retries 3 times then fails`; `partial when one platform fails`; `reconnect stops retries`.
+- Pass `idempotencyKey: `${postId}:${platform}`` in every `PublishJob` (Zernio dedupes on it). X publisher's `onToken` must `saveAccount` the rotated tokens; pass `clientId/clientSecret` from config.
 - [ ] **Step 2–4:** FAIL → implement (single-flight guard so overlapping ticks never double-publish: mark target `publishing` inside a transaction before calling out) → PASS. **Step 5:** Commit `feat: scheduler with catch-up and retries`.
 
 ### Task 10: Account connections (Settings)
@@ -174,6 +175,7 @@
 **Interfaces:**
 - Consumes: repo, `renderTemplate`, `findEvergreenIssues`.
 - Composer flow: choose kind and platforms (stories → instagram+snapchat only; X gets feed/video only) → choose template + fields, or upload a file → preview → caption → schedule date/time (Riyadh) → "اعتماد" (approve) disabled while evergreen issues exist (listed inline).
+- TikTok (via Zernio) requires the user to see a preview and give consent before direct posting: the approve step must show the final preview and an explicit confirm. The adapter sends `content_preview_confirmed`/`express_consent_given` only because of this.
 - Calendar: week view default and month view; drag a post to another day → `PATCH /api/posts/:id {scheduled_at}`. Today: today's posts with per-platform status, failed/missed cards with "انشر الآن" (publish now) and "إعادة ربط" (reconnect) actions, and connection health.
 
 - [ ] **Step 1: Failing e2e:** `compose story from quiz template and schedule` (appears in calendar on the chosen day with IG+Snap chips); `approve disabled while text has a price` (typing «بـ119 ريال» shows the issue and disables approve); `missed post can be published now`.
