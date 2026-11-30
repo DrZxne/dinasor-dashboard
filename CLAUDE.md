@@ -43,12 +43,13 @@ When something new is learned (editing style, what worked, a new rule), update t
 - Photo prompt base: warm low light, dark walnut, espresso-brown palette, one sunflower-yellow accent, no people, no logos, no text, empty space for the headline.
 - Mascot reference: `assets/brand/mascot-original.png`. Use gpt_image_2_6 with a transparent background for stickers.
 
-## The dashboard (being planned)
+## The dashboard (Phase 1 live, 2026-11-30)
 - Plan: `docs/2026-11-30-dashboard-design.md` (**approved 2026-11-30**).
 - Runs on the owner's Windows PC (DESKTOP-8LHBIPG), installed at `Desktop\dinasor-dashboard` (live since 2026-11-30). Private UI: https://desktop-8lhbipg.tailde23ed.ts.net:7443 . Public Funnel: port **10000**, /media and /hooks only (8443 belongs to another project). Never touch the owner's other Tailscale ports (443, 8443, 8790).
 - Ops: `SETUP.bat` (re-run after updates: git pull, then SETUP), `ADD-ADMIN.bat` (first admin / recovery), autostart task "Dinasor Dashboard" at Windows log-on, logs in `data\logs\server.log`.
 - Connections: Instagram and X direct; TikTok via Zernio (connected 2026-11-30, key in the PC's `.env`); Claude API for replies; Higgsfield for images.
 - Snapchat: Zernio can't connect it yet (Snap hasn't approved Zernio). Until then Snapchat posts are "needs you" tasks posted from the phone via Share; automatic once Zernio supports it.
+- Phase 1 built on branch feat/phase1: publishing (IG, X, Zernio/TikTok, Snapchat manual), scheduler, team logins, connections, UI (Today needs-you queue, Calendar, Composer, Review, Team, Activity, Settings; AR/EN, light/dark). Design record: PRODUCT.md, DESIGN.md. Handoff guide: docs/HANDOFF.md. Demo data for training/reviews: `DATA_DIR=<empty folder> npx tsx scripts/seed-demo.ts` + `DINO_NO_SCHEDULER=1`.
 - Multi-user: own name + PIN per person, roles admin/editor/viewer, activity log, handoff checklist (spec *Team use*, plan Task 9b).
 - Owner's Claude subscription can't power the dashboard; there will be an "Ask Claude" button that opens the Dinasor project.
 
