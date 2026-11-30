@@ -1,0 +1,28 @@
+import { DatabaseSync } from "node:sqlite";
+import fs from "node:fs";
+import path from "node:path";
+
+export type Db = DatabaseSync;
+
+const MIGRATIONS = [
+  `CREATE TABLE accounts(platform TEXT PRIMARY KEY, handle TEXT, token_json TEXT NOT NULL, status TEXT NOT NULL, updated_at TEXT NOT NULL);
+   CREATE TABLE media(id TEXT PRIMARY KEY, path TEXT NOT NULL, mime TEXT NOT NULL, width INTEGER, height INTEGER, created_at TEXT NOT NULL);
+   CREATE TABLE posts(id TEXT PRIMARY KEY, kind TEXT NOT NULL, caption TEXT NOT NULL DEFAULT '', scheduled_at TEXT NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL);
+   CREATE TABLE post_media(post_id TEXT NOT NULL, media_id TEXT NOT NULL, position INTEGER NOT NULL, PRIMARY KEY(post_id, position));
+   CREATE TABLE post_targets(post_id TEXT NOT NULL, platform TEXT NOT NULL, status TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
+     next_attempt_at TEXT, remote_id TEXT, error TEXT, PRIMARY KEY(post_id, platform));
+   CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+   CREATE INDEX posts_sched ON posts(scheduled_at);`,
+];
+
+export function openDb(file: string): Db {
+  if (file !== ":memory:") fs.mkdirSync(path.dirname(file), { recursive: true });
+  const db = new DatabaseSync(file);
+  if (file !== ":memory:") db.exec("PRAGMA journal_mode=WAL;");
+  db.exec("PRAGMA foreign_keys=ON;");
+  const v = (db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version;
+  for (let i = v; i < MIGRATIONS.length; i++) {
+    db.exec("BEGIN"); db.exec(MIGRATIONS[i]); db.exec(`PRAGMA user_version=${i + 1}`); db.exec("COMMIT");
+  }
+  return db;
+}
