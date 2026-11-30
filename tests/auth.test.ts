@@ -1,0 +1,24 @@
+import { describe, it, expect } from "vitest";
+import { hashPin, verifyPin, signSession, verifySession, isPublicPath } from "@/lib/auth";
+
+const secret = "s".repeat(32);
+describe("auth", () => {
+  it("verifyPin accepts correct, rejects wrong", () => {
+    const h = hashPin("4821");
+    expect(verifyPin("4821", h)).toBe(true);
+    expect(verifyPin("4822", h)).toBe(false);
+    expect(verifyPin("4821", "garbage")).toBe(false);
+  });
+  it("session expires after 30 days", async () => {
+    const t0 = Date.UTC(2026, 11, 1);
+    const tok = await signSession(secret, t0);
+    expect(await verifySession(secret, tok, t0 + 29 * 864e5)).toBe(true);
+    expect(await verifySession(secret, tok, t0 + 31 * 864e5)).toBe(false);
+    expect(await verifySession("other".repeat(8), tok, t0)).toBe(false);
+    expect(await verifySession(secret, tok + "x", t0)).toBe(false);
+  });
+  it("public paths only", () => {
+    for (const p of ["/media/abc", "/hooks/x", "/login", "/api/login", "/manifest.webmanifest", "/icons/192.png"]) expect(isPublicPath(p)).toBe(true);
+    for (const p of ["/", "/settings", "/api/posts", "/media/../settings", "/media", "/loginx", "/hooks"]) expect(isPublicPath(p)).toBe(false);
+  });
+});
