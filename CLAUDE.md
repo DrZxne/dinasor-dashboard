@@ -44,7 +44,7 @@ When something new is learned (editing style, what worked, a new rule), update t
 
 ## The dashboard (being planned)
 - Plan: `docs/2026-11-30-dashboard-design.md` (**approved 2026-11-30**).
-- Runs on the owner's Windows PC (DESKTOP-8LHBIPG) over Tailscale on **its own port (8443 or 10000)**. Never touch the owner's other Tailscale serve or funnel ports.
+- Runs on the owner's Windows PC (DESKTOP-8LHBIPG) over Tailscale on **its own ports: private UI 7443, public Funnel 8443 (or 10000) for /media and /hooks only**. Never touch the owner's other Tailscale serve or funnel ports.
 - Connections: Instagram and X direct; TikTok and Snapchat via Zernio (free for 2 accounts); Claude API for replies; Higgsfield for images.
 - Owner's Claude subscription can't power the dashboard; there will be an "Ask Claude" button that opens the Dinasor project.
 
