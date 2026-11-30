@@ -45,7 +45,8 @@ When something new is learned (editing style, what worked, a new rule), update t
 
 ## The dashboard (being planned)
 - Plan: `docs/2026-11-30-dashboard-design.md` (**approved 2026-11-30**).
-- Runs on the owner's Windows PC (DESKTOP-8LHBIPG) over Tailscale on **its own ports: private UI 7443, public Funnel 8443 (or 10000) for /media and /hooks only**. Never touch the owner's other Tailscale serve or funnel ports.
+- Runs on the owner's Windows PC (DESKTOP-8LHBIPG), installed at `Desktop\dinasor-dashboard` (live since 2026-11-30). Private UI: https://desktop-8lhbipg.tailde23ed.ts.net:7443 . Public Funnel: port **10000**, /media and /hooks only (8443 belongs to another project). Never touch the owner's other Tailscale ports (443, 8443, 8790).
+- Ops: `SETUP.bat` (re-run after updates: git pull, then SETUP), `ADD-ADMIN.bat` (first admin / recovery), autostart task "Dinasor Dashboard" at Windows log-on, logs in `data\logs\server.log`.
 - Connections: Instagram and X direct; TikTok via Zernio (connected 2026-11-30, key in the PC's `.env`); Claude API for replies; Higgsfield for images.
 - Snapchat: Zernio can't connect it yet (Snap hasn't approved Zernio). Until then Snapchat posts are "needs you" tasks posted from the phone via Share; automatic once Zernio supports it.
 - Multi-user: own name + PIN per person, roles admin/editor/viewer, activity log, handoff checklist (spec *Team use*, plan Task 9b).
