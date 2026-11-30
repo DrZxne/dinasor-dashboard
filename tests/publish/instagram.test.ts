@@ -52,7 +52,7 @@ describe("instagram publisher", () => {
     let n = 0;
     const f = fakeFetch((u) => u.endsWith("/media_publish") ? [200, { id: "P" }] : u.includes("fields=status_code") ? [200, { status_code: "FINISHED" }] : [200, { id: `C${++n}` }]);
     await createInstagramPublisher(account, f.fn, opts).publish({ kind: "post", caption: "c", mediaUrls: ["https://x/1", "https://x/2"], mimeTypes: ["image/png", "image/png"] });
-    expect(f.calls[0].body).toMatchObject({ is_carousel_item: true });
+    expect(f.calls[0].body).toMatchObject({ is_carousel_item: "true" });
     const parent = f.calls.find((c) => (c.body as Record<string, unknown>)?.media_type === "CAROUSEL")!;
     expect((parent.body as Record<string, unknown>).children).toBe("C1,C2");
   });
