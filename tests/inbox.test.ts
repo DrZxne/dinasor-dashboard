@@ -94,3 +94,14 @@ describe("facts", () => {
     expect(f).not.toMatch(/119|ريال|SAR/);
   });
 });
+
+describe("zernio api", () => {
+  it("waits and retries when Zernio rate-limits", async () => {
+    const { zernioApi } = await import("@/lib/zernio-api");
+    let n = 0; const waits: number[] = [];
+    const f = (async () => (++n < 3 ? new Response("{}", { status: 429, headers: { "retry-after": "2" } }) : new Response(JSON.stringify({ accounts: [{ _id: "a", platform: "tiktok", currentFollowers: 5 }] }), { status: 200 }))) as typeof fetch;
+    const r = await zernioApi("k", f, async (ms) => { waits.push(ms); }).followers(["a"]);
+    expect(r[0].currentFollowers).toBe(5);
+    expect(waits).toEqual([2000, 2000]);
+  });
+});

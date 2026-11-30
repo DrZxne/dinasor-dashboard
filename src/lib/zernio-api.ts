@@ -11,12 +11,20 @@ export type ZAnalyticsPost = { _id: string; content?: string; publishedAt?: stri
 
 export class ZernioApiError extends Error { constructor(message: string, public status: number) { super(message); } }
 
-export function zernioApi(apiKey: string, fetchFn: typeof fetch = fetch) {
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export function zernioApi(apiKey: string, fetchFn: typeof fetch = fetch, sleep: (ms: number) => Promise<unknown> = wait) {
   async function call<T>(path: string, init: { method?: string; json?: unknown; idempotencyKey?: string } = {}): Promise<T> {
     const headers: Record<string, string> = { authorization: `Bearer ${apiKey}` };
     if (init.json !== undefined) headers["content-type"] = "application/json";
     if (init.idempotencyKey) headers["idempotency-key"] = init.idempotencyKey;
-    const res = await fetchFn(`${ZERNIO_API}${path}`, { method: init.method ?? "GET", headers, body: init.json === undefined ? undefined : JSON.stringify(init.json) });
+    let res!: Response;
+    // Free tier allows 60 requests/minute: on 429 wait what Zernio asks (max 30 s) and try again, up to 3 times.
+    for (let attempt = 0; attempt < 4; attempt++) {
+      res = await fetchFn(`${ZERNIO_API}${path}`, { method: init.method ?? "GET", headers, body: init.json === undefined ? undefined : JSON.stringify(init.json) });
+      if (res.status !== 429 || attempt === 3) break;
+      await sleep(Math.min(30, Number(res.headers.get("retry-after")) || 5) * 1000);
+    }
     const j = (await res.json().catch(() => ({}))) as T & { error?: string };
     if (!res.ok) throw new ZernioApiError(`Zernio: ${(j as { error?: string }).error ?? res.statusText}`, res.status);
     return j;

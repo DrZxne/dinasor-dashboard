@@ -15,11 +15,13 @@ import { needsYou } from "./repo";
 
 const riyadh = (now: Date) => { const r = new Date(now.getTime() + 3 * 3600_000); return { day: r.toISOString().slice(0, 10), hour: r.getUTCHours(), minute: r.getUTCMinutes(), dow: r.getUTCDay() }; };
 
-/** Run `fn` once per `slot` (e.g. "2026-12-01" or "2026-12-01T09"). */
+/** Run `fn` once per `slot` (e.g. "2026-12-01"). A failed run is retried 10 minutes later, not skipped. */
 async function once(db: Db, key: string, slot: string, fn: () => Promise<unknown>) {
   if (getSetting(db, `job_${key}`) === slot) return;
-  setSetting(db, `job_${key}`, slot);
-  try { await fn(); } catch (e) { console.error(`[job ${key}]`, e); }
+  const failedAt = Number(getSetting(db, `job_${key}_failed`) ?? 0);
+  if (Date.now() - failedAt < 10 * 60_000) return;
+  try { await fn(); setSetting(db, `job_${key}`, slot); setSetting(db, `job_${key}_failed`, null); }
+  catch (e) { setSetting(db, `job_${key}_failed`, String(Date.now())); console.error(`[job ${key}]`, e); }
 }
 /** Run `fn` when at least `everyMs` passed since its last run. */
 async function every(db: Db, key: string, everyMs: number, now: Date, fn: () => Promise<unknown>) {
