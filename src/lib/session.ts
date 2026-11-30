@@ -34,8 +34,23 @@ export async function verifySession(secret: string, token: string | undefined, n
 }
 
 const PUBLIC = [/^\/media\/[A-Za-z0-9_-]+(\.[a-z0-9]+)?$/, /^\/hooks\/[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*$/, /^\/login$/, /^\/api\/login$/, /^\/invite\/[A-Za-z0-9_-]+$/, /^\/api\/invite\/[A-Za-z0-9_-]+$/,
-  /^\/manifest\.webmanifest$/, /^\/icons\/[A-Za-z0-9_.-]+$/, /^\/fonts\/[A-Za-z0-9_.-]+$/];
+  /^\/manifest\.webmanifest$/, /^\/icons\/[A-Za-z0-9_.-]+$/, /^\/fonts\/[A-Za-z0-9_.-]+$/, /^\/brand\/[A-Za-z0-9_.-]+$/, /^\/sw\.js$/];
 export function isPublicPath(pathname: string): boolean {
   if (pathname.includes("..")) return false;
   return PUBLIC.some((r) => r.test(pathname));
+}
+
+/**
+ * Absolute URL for a redirect, built from where the browser actually is. Behind Tailscale serve the app
+ * only sees 127.0.0.1, so prefer the forwarded/Host headers, then PRIVATE_BASE_URL, then the request URL.
+ */
+export function absoluteUrl(req: Request, path: string): string {
+  const h = req.headers;
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  if (host && !/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host)) {
+    const proto = h.get("x-forwarded-proto") ?? (host.includes(".ts.net") ? "https" : "http");
+    return `${proto}://${host}${path}`;
+  }
+  const base = process.env.PRIVATE_BASE_URL;
+  return base ? `${base.replace(/\/$/, "")}${path}` : new URL(path, req.url).toString();
 }

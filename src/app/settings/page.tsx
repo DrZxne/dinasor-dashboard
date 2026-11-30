@@ -1,0 +1,50 @@
+import { Shell } from "@/components/Shell";
+import { PrefsSwitch, AccentSwitch } from "@/components/PrefsSwitch";
+import { Connections } from "@/components/Connections";
+import { pageCtx } from "@/lib/page";
+import { runtime } from "@/lib/runtime";
+import { getCred, CRED_KEYS } from "@/lib/connect";
+import { callbackUri } from "@/lib/oauth-routes";
+
+export const dynamic = "force-dynamic";
+
+const ERRORS: Record<string, [string, string]> = {
+  instagram_app_missing: ["أضف Instagram App ID وApp Secret أولًا (في الأسفل).", "Add the Instagram App ID and Secret first (below)."],
+  x_app_missing: ["أضف X Client ID أولًا (في الأسفل).", "Add the X Client ID first (below)."],
+  bad_state: ["انتهت محاولة الربط. حاول مرة أخرى.", "The connect attempt expired. Try again."],
+  instagram_denied: ["لم تتم الموافقة في إنستغرام.", "Instagram access wasn't approved."], x_denied: ["لم تتم الموافقة في إكس.", "X access wasn't approved."],
+  instagram_failed: ["تعذّر ربط إنستغرام:", "Couldn't connect Instagram:"], x_failed: ["تعذّر ربط إكس:", "Couldn't connect X:"],
+};
+
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  const ctx = await pageCtx();
+  const { t, lang } = ctx;
+  const sp = await searchParams;
+  const { db, cfg } = runtime();
+  const keys = Object.fromEntries(CRED_KEYS.map((k) => [k, !!getCred(db, cfg, k)])) as Record<(typeof CRED_KEYS)[number], boolean>;
+  const banner = sp.connected ? { kind: "ok" as const, text: t("connected_as", { handle: sp.handle ?? sp.connected }) }
+    : sp.error ? { kind: "bad" as const, text: `${ERRORS[sp.error]?.[lang === "ar" ? 0 : 1] ?? t("err_generic")} ${sp.detail ?? ""}` } : null;
+  return (
+    <Shell ctx={ctx}>
+      <div className="page-head"><div><h1>{t("settings_title")}</h1></div></div>
+      <div className="compose">
+        <div className="stack">
+          {banner && <p className={`alert ${banner.kind}`} role="status">{banner.text}</p>}
+          <Connections lang={lang} isAdmin={ctx.can("admin")} lines={ctx.lines} keys={keys}
+            redirects={{ instagram: callbackUri("instagram"), x: callbackUri("x") }} />
+        </div>
+        <aside className="stack">
+          <section className="panel stack">
+            <h2>{t("prefs")}</h2>
+            <div className="field"><span>{t("theme")} · {t("language")}</span>
+              <PrefsSwitch full prefs={ctx.prefs} labels={{ light: t("theme_light"), dark: t("theme_dark"), system: t("theme_system"), lang: t("language") }} />
+            </div>
+            <div className="field"><span>{t("accent")}</span>
+              <AccentSwitch value={ctx.prefs.accent} labels={{ sun: t("accent_sun"), kraft: t("accent_kraft"), sage: t("accent_sage") }} />
+            </div>
+          </section>
+        </aside>
+      </div>
+    </Shell>
+  );
+}

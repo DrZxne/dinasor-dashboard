@@ -6,4 +6,5 @@ Set-Location $Root
 New-Item -ItemType Directory -Force (Join-Path $Root 'data\logs') | Out-Null
 $log = Join-Path $Root 'data\logs\server.log'
 $env:NODE_ENV = 'production'
-& node --import tsx server.ts --prod *>> $log
+# UTF-8 log (PowerShell 5.1's *>> would write UTF-16).
+& node --import tsx server.ts --prod 2>&1 | ForEach-Object { "$_" } | Out-File -FilePath $log -Append -Encoding utf8

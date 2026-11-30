@@ -17,5 +17,6 @@ const handle = app.getRequestHandler();
 await app.prepare();
 createServer((req, res) => handle(req, res)).listen(cfg.port, "127.0.0.1", () => {
   console.log(`${new Date().toISOString()} Dinasor dashboard on http://127.0.0.1:${cfg.port} (${dev ? "dev" : "production"})`);
-  startScheduler();
+  // DINO_NO_SCHEDULER=1 for demo/review servers: never publish from a copy.
+  if (process.env.DINO_NO_SCHEDULER !== "1") startScheduler();
 });

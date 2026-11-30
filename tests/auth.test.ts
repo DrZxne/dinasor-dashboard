@@ -23,3 +23,16 @@ describe("auth", () => {
     for (const p of ["/", "/settings", "/api/posts", "/media/../settings", "/media", "/loginx", "/hooks", "/invite", "/invite/a/b", "/api/team"]) expect(isPublicPath(p)).toBe(false);
   });
 });
+
+describe("absoluteUrl", async () => {
+  const { absoluteUrl } = await import("@/lib/session");
+  it("uses the browser's host behind the Tailscale proxy", () => {
+    const req = new Request("http://localhost:3100/", { headers: { host: "desktop-8lhbipg.tailde23ed.ts.net:7443" } });
+    expect(absoluteUrl(req, "/login")).toBe("https://desktop-8lhbipg.tailde23ed.ts.net:7443/login");
+  });
+  it("falls back to PRIVATE_BASE_URL when only localhost is visible", () => {
+    process.env.PRIVATE_BASE_URL = "https://pc.ts.net:7443";
+    expect(absoluteUrl(new Request("http://localhost:3100/x", { headers: { host: "127.0.0.1:3100" } }), "/login")).toBe("https://pc.ts.net:7443/login");
+    delete process.env.PRIVATE_BASE_URL;
+  });
+});

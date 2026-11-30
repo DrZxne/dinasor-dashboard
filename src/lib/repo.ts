@@ -4,8 +4,9 @@ import { requireRole, getUser, type User } from "./users";
 import { logActivity } from "./activity";
 import { findEvergreenIssues } from "./evergreen";
 
-export type Platform = "instagram" | "x" | "tiktok" | "snapchat";
-export type PostKind = "post" | "story" | "reel" | "video";
+import type { Platform, PostKind } from "./kinds";
+export type { Platform, PostKind } from "./kinds";
+export { targetsFor, KIND_TARGETS } from "./kinds";
 export type PostStatus = "draft" | "approved" | "scheduled" | "publishing" | "published" | "partial" | "failed" | "missed";
 /** manual: no API route right now (Snapchat), so a person posts it from the phone and marks it done. */
 export type TargetStatus = "pending" | "publishing" | "published" | "failed" | "manual";
@@ -20,13 +21,6 @@ export type NewPost = { kind: PostKind; caption: string; scheduledAt: string; pl
 export type DueTarget = { postId: string; platform: Platform; attempts: number; scheduledAt: string };
 export type Account = { platform: Platform; handle: string | null; token: unknown; status: "connected" | "reconnect_needed" };
 
-const KIND_TARGETS: Record<PostKind, Platform[]> = {
-  story: ["instagram", "snapchat"],
-  post: ["instagram", "x"],
-  reel: ["instagram", "tiktok", "snapchat", "x"],
-  video: ["instagram", "tiktok", "snapchat", "x"],
-};
-export function targetsFor(kind: PostKind): Platform[] { return [...KIND_TARGETS[kind]]; }
 
 export const newId = (bytes = 12) => crypto.randomBytes(bytes).toString("base64url");
 const now = () => new Date().toISOString();
@@ -160,4 +154,61 @@ export function approvePost(db: Db, id: string, version: number, by: User): Post
   bump(db, id, version, "status='scheduled', approved_by=?", [by.id], by);
   logActivity(db, by.id, "post.approve", { type: "post", id }, { scheduledAt: cur.scheduledAt });
   return getPost(db, id)!;
+}
+
+/** "Publish now" for a missed, failed or partly failed post: failed targets go back to pending, time becomes now. */
+export function republish(db: Db, id: string, by: User, now = new Date()): Post {
+  requireRole(by, "editor");
+  const cur = getPost(db, id);
+  if (!cur) throw new Error("post not found");
+  if (!["missed", "failed", "partial", "scheduled"].includes(cur.status)) throw new Error(`a ${cur.status} post can't be published now`);
+  db.exec("BEGIN");
+  try {
+    db.prepare("UPDATE post_targets SET status='pending', attempts=0, next_attempt_at=NULL, error=NULL WHERE post_id=? AND status='failed'").run(id);
+    db.prepare("UPDATE posts SET status='scheduled', scheduled_at=?, updated_by=?, version=version+1 WHERE id=?").run(now.toISOString(), by.id, id);
+    db.exec("COMMIT");
+  } catch (e) { db.exec("ROLLBACK"); throw e; }
+  logActivity(db, by.id, "post.publish_now", { type: "post", id }, undefined, now);
+  return getPost(db, id)!;
+}
+
+/** A person posted the manual target (Snapchat) from their phone. */
+export function markManualDone(db: Db, id: string, platform: Platform, by: User): Post {
+  requireRole(by, "editor");
+  const r = db.prepare("UPDATE post_targets SET status='published', error=NULL, attempts=attempts+1 WHERE post_id=? AND platform=? AND status='manual'").run(id, platform);
+  if (Number(r.changes) !== 1) throw new Error("nothing to mark as posted");
+  logActivity(db, by.id, "post.manual_done", { type: "post", id }, { platform });
+  return getPost(db, id)!;
+}
+
+/** Only drafts and missed posts can be deleted; published history stays. */
+export function deletePost(db: Db, id: string, by: User): void {
+  requireRole(by, "editor");
+  const cur = getPost(db, id);
+  if (!cur) return;
+  if (!["draft", "missed", "approved", "scheduled"].includes(cur.status)) throw new Error(`a ${cur.status} post can't be deleted`);
+  db.prepare("DELETE FROM post_targets WHERE post_id=?").run(id);
+  db.prepare("DELETE FROM post_media WHERE post_id=?").run(id);
+  db.prepare("DELETE FROM posts WHERE id=?").run(id);
+  logActivity(db, by.id, "post.delete", { type: "post", id }, { caption: cur.caption.slice(0, 60) });
+}
+
+export type NeedsYou =
+  | { kind: "approve"; post: Post }
+  | { kind: "manual"; post: Post; platform: Platform }
+  | { kind: "failed"; post: Post }
+  | { kind: "missed"; post: Post }
+  | { kind: "reconnect"; platform: Platform };
+
+/** What a person must do now, most urgent first: broken connections, failures, missed, manual posts, then approvals. */
+export function needsYou(db: Db): NeedsYou[] {
+  const rows = (sql: string) => (db.prepare(sql).all() as PostRow[]).map((r) => hydrate(db, r));
+  const out: NeedsYou[] = [];
+  for (const a of db.prepare("SELECT platform FROM accounts WHERE status='reconnect_needed' ORDER BY platform").all() as { platform: Platform }[]) out.push({ kind: "reconnect", platform: a.platform });
+  for (const p of rows("SELECT * FROM posts WHERE status IN ('failed','partial') ORDER BY scheduled_at DESC LIMIT 20")) if (p.targets.some((t) => t.status === "failed")) out.push({ kind: "failed", post: p });
+  for (const p of rows("SELECT * FROM posts WHERE status='missed' ORDER BY scheduled_at DESC LIMIT 20")) out.push({ kind: "missed", post: p });
+  for (const p of rows("SELECT p.* FROM posts p WHERE EXISTS (SELECT 1 FROM post_targets t WHERE t.post_id=p.id AND t.status='manual') ORDER BY p.scheduled_at LIMIT 20"))
+    for (const t of p.targets) if (t.status === "manual") out.push({ kind: "manual", post: p, platform: t.platform });
+  for (const p of rows("SELECT * FROM posts WHERE status='draft' ORDER BY scheduled_at LIMIT 50")) out.push({ kind: "approve", post: p });
+  return out;
 }

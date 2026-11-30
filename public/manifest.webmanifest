@@ -1,0 +1,10 @@
+{
+  "name": "Dinasor · ديناصور",
+  "short_name": "Dinasor",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#4A2A20",
+  "theme_color": "#4A2A20",
+  "dir": "auto",
+  "icons": [{ "src": "/brand/mascot.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }]
+}
