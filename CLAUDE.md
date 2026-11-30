@@ -1,0 +1,41 @@
+# Dinasor (ديناصور): notes for Claude
+
+Read this first in every Dinasor session. Keep it current: when a decision changes, update this file in the same session.
+
+## The owner
+- Runs all Dinasor social media alone (joined Nov 2026). Is a med student, very busy. Claude is the only teammate: **take the lead, keep replies short and save tokens.**
+- Writes in English; brand content is Arabic (Saudi dialect).
+
+## The product
+- Dinasor is a **monthly coffee subscription app** in Saudi Arabia. Subscribers get **one QR code per day** for one free cup at any partner café (30 cups per month).
+- Current price is in `content/whats-new.md` (internal only; see the evergreen rule).
+- New partner cafés are added often; promos happen (for example Black Friday 2026).
+- Accounts: TikTok **@dinasorapp**; Instagram, Snapchat and X handles still to add.
+
+## Hard rules
+- **Evergreen:** never put prices, discounts or plan numbers in posts, stories, videos or images. Public comment replies point to the app. DMs: current price allowed *(owner to confirm)*.
+- Facts (cafés, promos, prices) come only from `content/whats-new.md`. Never invent them.
+- No AI-drawn Arabic text in images: generate photos without text, then set text with the real font in templates.
+- Nothing that risks account bans (no scraping, bots or unofficial APIs).
+
+## Brand: "Espresso" style (chosen)
+- Style guide: `docs/style-guide/index.html` (published: https://claude.ai/artifact/7ySb4raW7TcUDuwLMhg4Dd).
+- Colors: bean `#4A2A20` (main ground), sunflower `#FFC425` (accent, and ground for quizzes and polls), milk `#FFF4E3`, kraft `#CDA06A`, sage `#8BA88A` (mascot circle only). Font: Readex Pro.
+- Story formats (from the 90-day schedule): coffee fact, quiz, this-or-that, true/false, question box, coffee glossary.
+- Mascot stickers with transparent backgrounds: `assets/mascot/` (01-cutout … 08-running). Logos: `assets/brand/`.
+- Reply voice: Saudi dialect, formal with a light touch, 1–2 emojis from ☕ 💛 🌿 👏 🙏 🦖, gender-aware forms. Complaints, partners, press and negativity always wait for the owner.
+
+## Images and video (Higgsfield)
+- Higgsfield connector on claude.ai (works in every new session) plus the CLI in this container. Plus plan.
+- Photo prompt base: warm low light, dark walnut, espresso-brown palette, one sunflower-yellow accent, no people, no logos, no text, empty space for the headline.
+- Mascot reference: `assets/brand/mascot-original.png`. Use gpt_image_2_6 with a transparent background for stickers.
+
+## The dashboard (being planned)
+- Plan: `docs/2026-11-30-dashboard-design.md` (awaiting owner approval).
+- Runs on the owner's Windows PC (DESKTOP-8LHBIPG) over Tailscale on **its own port (8443 or 10000)**. Never touch the owner's other Tailscale serve or funnel ports.
+- Connections: Instagram and X direct; TikTok and Snapchat via Zernio (free for 2 accounts); Claude API for replies; Higgsfield for images.
+- Owner's Claude subscription can't power the dashboard; there will be an "Ask Claude" button that opens the Dinasor project.
+
+## Open items
+- Owner: approve the plan; confirm prices in DMs; switch accounts to Business; set up Tailscale on the phone; create Zernio, Meta developer and X developer accounts; Anthropic API key; info sheet (cafés, FAQ).
+- Claude: import past posts (since Nov 2026) once accounts are connected, then analyze what works.

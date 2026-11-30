@@ -1,0 +1,376 @@
+<title>هوية ديناصور</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap">
+<style>
+/* Layout: one reading column. Brand basics, then the Espresso template set (stories, feed, X, video covers), then the reply voice. */
+:root{
+  --bean:#4A2A20; --bean-2:#5A362A; --sun:#FFC425; --sun-2:#F5B814; --milk:#FFF4E3; --kraft:#CDA06A; --sage:#8BA88A; --ink:#2B1D1A;
+  --bg:#FBF6EE; --surface:#FFFFFF; --fg:#2B1D1A; --muted:#7A6559; --line:#E8DDCF; --chip:#F3EADC; --accent:#B07A12;
+  --ok-bg:#E5F0E4; --ok-fg:#2F5B2D; --wait-bg:#FFF0D1; --wait-fg:#8A5A00;
+  --font:"Readex Pro","Noto Sans Arabic","Segoe UI",Tahoma,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#1C1411; --surface:#271C18; --fg:#F6EDE1; --muted:#BBA796; --line:#3B2C26; --chip:#33251F; --accent:#FFC425;
+  --ok-bg:#20331F; --ok-fg:#A9D6A5; --wait-bg:#3A2B0E; --wait-fg:#FFD27A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#1C1411; --surface:#271C18; --fg:#F6EDE1; --muted:#BBA796; --line:#3B2C26; --chip:#33251F; --accent:#FFC425;
+  --ok-bg:#20331F; --ok-fg:#A9D6A5; --wait-bg:#3A2B0E; --wait-fg:#FFD27A; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:16px;line-height:1.75}
+.wrap{max-width:1180px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:64px}
+h1,h2,h3{margin:0;line-height:1.3;text-wrap:balance}
+h1{font-size:clamp(28px,4.4vw,44px);font-weight:700}
+h2{font-size:clamp(22px,3vw,30px);font-weight:700}
+h3{font-size:19px;font-weight:600}
+p{margin:0}
+.muted{color:var(--muted)}
+.eyebrow{font-size:13px;font-weight:500;color:var(--accent);letter-spacing:.02em}
+section{display:flex;flex-direction:column;gap:24px}
+.lead{max-width:62ch;font-size:17px}
+
+header{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center}
+header .marks img{height:88px;width:auto}
+.wm-dark{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .wm-light{display:none}:root:not([data-theme="light"]) .wm-dark{display:block}}
+:root[data-theme="dark"] .wm-light{display:none}:root[data-theme="dark"] .wm-dark{display:block}
+.found{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.found span{background:var(--chip);border-radius:999px;padding:4px 12px;font-size:13px}
+.found .chosen{background:var(--bean);color:var(--sun);font-weight:600}
+@media (max-width:640px){header{grid-template-columns:1fr}}
+
+.basics{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:16px}
+@media (max-width:900px){.basics{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.sw{display:flex;flex-direction:column;gap:6px;font-size:12px;min-width:0}
+.sw i{display:block;aspect-ratio:1;border-radius:10px;border:1px solid rgba(0,0,0,.12)}
+.sw b{font-weight:600;font-size:13px}
+.sw small{color:var(--muted);font-size:11.5px;line-height:1.4}
+.sw code{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--muted);direction:ltr;text-align:right}
+.type-demo{display:flex;flex-direction:column;gap:2px}
+.type-demo .big{font-size:34px;font-weight:700;line-height:1.2}
+.type-demo .mid{font-size:18px;font-weight:500}
+.type-demo .sm{font-size:14px;font-weight:300}
+ul.rules{margin:0;padding:0 18px 0 0;display:flex;flex-direction:column;gap:6px;font-size:14.5px}
+
+/* template gallery */
+.group{display:flex;flex-direction:column;gap:14px}
+.group-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}
+.group-head p{font-size:14px}
+.grid-stories{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
+@media (max-width:1100px){.grid-stories{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:560px){.grid-stories{grid-template-columns:repeat(2,1fr)}}
+.grid-other{display:grid;grid-template-columns:1fr 1.9fr 1fr;gap:14px;align-items:start}
+@media (max-width:900px){.grid-other{grid-template-columns:1fr 1fr}.grid-other .wide{grid-column:1/-1}}
+.tpl{display:flex;flex-direction:column;gap:6px;min-width:0}
+.tpl h4{margin:0;font-size:14px;font-weight:600}
+.tpl p{font-size:12.5px;color:var(--muted);line-height:1.5}
+
+/* ---------- mockups ---------- */
+.mock{container-type:inline-size;position:relative;overflow:hidden;border-radius:10px;width:100%;max-width:100%;box-shadow:0 1px 2px rgba(0,0,0,.08),0 6px 20px rgba(43,29,26,.10);font-family:var(--font)}
+.r45{aspect-ratio:4/5}.r916{aspect-ratio:9/16}.r169{aspect-ratio:16/9}
+.mock .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8cqw 7cqw 22cqw;gap:3.4cqw}
+.pill{border-radius:999px;padding:1.4cqw 4.6cqw;font-weight:600;font-size:4.6cqw;line-height:1.4}
+.hl{font-weight:700;line-height:1.25}
+.body{font-weight:300;font-size:4.6cqw;line-height:1.6}
+.cta{border-radius:999px;padding:1.8cqw 5cqw;font-weight:600;font-size:4.4cqw;border:.6cqw solid}
+.bar{width:12cqw;height:1cqw;border-radius:1cqw}
+.lock{display:flex;align-items:center;gap:2.4cqw;position:absolute;bottom:6cqw;left:50%;transform:translateX(-50%)}
+.lock img{height:10cqw;width:auto}
+.lock img.w{height:5.6cqw}
+.opt{display:flex;align-items:center;gap:3cqw;width:100%;border-radius:4cqw;padding:2.6cqw 3.4cqw;font-weight:600;font-size:5.2cqw;text-align:right}
+.opt i{font-style:normal;flex:none;width:9cqw;height:9cqw;border-radius:50%;display:grid;place-items:center;font-size:5cqw}
+
+/* Espresso ground (default) */
+.A{background:var(--bean);color:var(--milk)}
+.A::before{content:"";position:absolute;inset:0;opacity:.6;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cellipse cx='30' cy='34' rx='26' ry='36' transform='rotate(-30 30 34)' fill='%235A362A'/%3E%3Cpath d='M18 10 C40 28 20 44 40 60' fill='none' stroke='%234A2A20' stroke-width='5' stroke-linecap='round' transform='rotate(-30 30 34)'/%3E%3Cellipse cx='120' cy='118' rx='22' ry='30' transform='rotate(35 120 118)' fill='%235A362A'/%3E%3Cpath d='M112 96 C128 110 110 126 128 140' fill='none' stroke='%234A2A20' stroke-width='5' stroke-linecap='round' transform='rotate(35 120 118)'/%3E%3C/svg%3E");background-size:42cqw 42cqw}
+.A .pill{background:var(--sun);color:var(--bean)}
+.A .em{color:var(--sun)}
+.A .cta{border-color:var(--sun);color:var(--sun)}
+.A .bar{background:var(--sun)}
+.A .opt{background:var(--milk);color:var(--bean)}
+.A .opt i{background:var(--bean);color:var(--sun)}
+/* Sunflower ground: for interactive formats (quiz, poll, true/false), as in your current day-82 story */
+.A.sun{background:var(--sun);color:var(--bean)}
+.A.sun::before{opacity:.5;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cellipse cx='30' cy='34' rx='26' ry='36' transform='rotate(-30 30 34)' fill='%23F5B814'/%3E%3Cellipse cx='120' cy='118' rx='22' ry='30' transform='rotate(35 120 118)' fill='%23F5B814'/%3E%3C/svg%3E")}
+.A.sun .pill{background:var(--bean);color:var(--sun)}
+.A.sun .em{background:var(--bean);color:var(--sun);padding:0 2cqw;border-radius:1.4cqw;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.A.sun .cta{border-color:var(--bean);color:var(--bean)}
+.A.sun .bar{background:var(--bean)}
+.A.sun .opt i{background:var(--bean);color:var(--sun)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:3cqw;width:100%}
+.duo div{background:var(--milk);color:var(--bean);border-radius:4cqw;padding:5cqw 2cqw;font-weight:700;font-size:6cqw;display:flex;flex-direction:column;gap:1.4cqw;align-items:center}
+.duo div span{font-size:9cqw;line-height:1}
+.qbox{width:100%;background:var(--milk);color:var(--muted);border-radius:4cqw;padding:5cqw 4cqw;font-size:4.4cqw;border:.5cqw dashed rgba(74,42,32,.35)}
+.term-en{direction:ltr;font-size:4.6cqw;font-weight:500;opacity:.75}
+.photo{position:absolute;inset:0;background:
+  radial-gradient(ellipse 40% 30% at 50% 38%,rgba(255,236,200,.55),transparent 70%),
+  radial-gradient(circle at 50% 46%,#6B4330 0 17%,#3A2018 17.5% 20%,transparent 20.5%),
+  radial-gradient(ellipse 60% 18% at 50% 64%,rgba(0,0,0,.35),transparent 70%),
+  linear-gradient(180deg,#2E1C16 0%,#3E261C 55%,#24150F 100%)}
+.photo::after{content:"صورة مولّدة";position:absolute;top:5cqw;left:5cqw;font-size:3.4cqw;background:rgba(0,0,0,.35);color:var(--milk);padding:.6cqw 2.4cqw;border-radius:999px}
+.shade{position:absolute;inset:auto 0 0 0;height:60%;background:linear-gradient(180deg,transparent,rgba(46,28,22,.92) 55%)}
+
+/* replies */
+.voice{display:grid;grid-template-columns:1fr 1.6fr;gap:20px;align-items:start}
+@media (max-width:900px){.voice{grid-template-columns:1fr}}
+.thread-list{display:flex;flex-direction:column;gap:12px}
+.thread{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.t-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12.5px}
+.plat{font-weight:600;border-radius:6px;padding:2px 8px;background:var(--chip);direction:ltr}
+.kind{color:var(--muted)}
+.status{margin-inline-start:auto;border-radius:999px;padding:2px 10px;font-weight:600}
+.status.auto{background:var(--ok-bg);color:var(--ok-fg)}
+.status.wait{background:var(--wait-bg);color:var(--wait-fg)}
+.msg{display:flex;gap:10px;align-items:flex-start}
+.msg .who{flex:none;width:30px;height:30px;border-radius:50%;background:var(--chip);display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--muted)}
+.msg .who img{width:30px;height:30px;border-radius:50%;background:var(--sage);object-fit:contain;padding:2px}
+.msg p{font-size:15px;min-width:0}
+.msg.us p{background:var(--chip);border-radius:12px;padding:8px 12px}
+.why{font-size:12.5px;color:var(--muted)}
+.note{border-inline-start:3px solid var(--accent);padding:4px 14px;font-size:14.5px;max-width:70ch}
+.pick{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:10px}
+.pick ol{margin:0;padding:0 20px 0 0;display:flex;flex-direction:column;gap:4px}
+@media (prefers-reduced-motion:no-preference){.mock{transition:transform .2s ease}.mock:hover{transform:translateY(-2px)}}
+</style>
+
+<div class="wrap" dir="rtl" lang="ar">
+
+<header>
+  <div class="marks"><img src="img/mascot.png" alt="شخصية ديناصور تمسك كوب قهوة"></div>
+  <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+    <img class="wm-light" src="img/wordmark-espresso.png" alt="ديناصور" style="height:42px;width:auto;align-self:flex-start">
+    <img class="wm-dark" src="img/wordmark-cream.png" alt="ديناصور" style="height:42px;width:auto;align-self:flex-start">
+    <h1>دليل الهوية لحسابات ديناصور</h1>
+    <p class="lead muted">النمط المعتمد هو «إسبريسو»: أرضية بُن غامقة وإبراز أصفر، وهو امتداد لستورياتكم الحالية. هنا القوالب لكل نوع محتوى تنشرونه، وصوت الردود. لوحة التحكم بتصمم الصور على هذي القوالب.</p>
+    <div class="found"><span class="chosen">النمط المعتمد: إسبريسو</span><span>اشتراك شهري: كوب قهوة يوميًا</span><span>الشعار: «كوب القهوة أولاً»</span><span>الجمهور: الشرقية</span></div>
+  </div>
+</header>
+
+<section>
+  <div><p class="eyebrow">الأساس</p><h2>الألوان والخط والقواعد</h2></div>
+  <div class="basics">
+    <div class="panel">
+      <h3>الألوان</h3>
+      <div class="swatches">
+        <div class="sw"><i style="background:var(--bean)"></i><b>بُن</b><small>الأرضية الأساسية</small><code>#4A2A20</code></div>
+        <div class="sw"><i style="background:var(--sun)"></i><b>دوّار الشمس</b><small>الإبراز، وأرضية الأسئلة</small><code>#FFC425</code></div>
+        <div class="sw"><i style="background:var(--milk)"></i><b>حليب</b><small>النص والبطاقات</small><code>#FFF4E3</code></div>
+        <div class="sw"><i style="background:var(--kraft)"></i><b>كرافت</b><small>لمسات ثانوية</small><code>#CDA06A</code></div>
+        <div class="sw"><i style="background:var(--sage)"></i><b>ميرمية</b><small>دائرة الديناصور فقط</small><code>#8BA88A</code></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>الخط</h3>
+      <div class="type-demo">
+        <span class="big">وش طلبك اليوم؟</span>
+        <span class="mid">عنوان فرعي واضح ومختصر</span>
+        <span class="sm">نص الشرح، سطرين بالكثير على الصورة.</span>
+      </div>
+      <p class="muted" style="font-size:13.5px">Readex Pro: عريض للعناوين، متوسط للأزرار، خفيف للشرح.</p>
+    </div>
+    <div class="panel">
+      <h3>القواعد</h3>
+      <ul class="rules">
+        <li><b>أرضيتين بس:</b> بُن للمعلومات والعروض، وأصفر للأسئلة والتصويت.</li>
+        <li>كلمة أو رقم واحد بلون الإبراز في كل عنوان.</li>
+        <li>الديناصور والشعار أسفل الوسط، دايم بنفس المكان.</li>
+        <li>نترك مساحة فاضية فوق وتحت الستوري عشان أزرار سناب وانستقرام.</li>
+        <li><b>بدون أرقام:</b> لا أسعار ولا خصومات في أي محتوى، عشان يعيش المحتوى حتى لو تغيّر السعر.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div><p class="eyebrow">القوالب</p><h2>قالب لكل نوع محتوى</h2></div>
+  <p class="lead muted">الستوريات الست مبنية على الأنواع اللي في جدول الـ٩٠ يوم، والنصوص مأخوذة منه.</p>
+
+  <div class="group">
+    <div class="group-head"><h3>الستوريات</h3><p class="muted">انستقرام وسناب، ٩:١٦</p></div>
+    <div class="grid-stories">
+      <div class="tpl">
+        <div class="mock r916 A"><div class="in">
+          <span class="pill">معلومة قهوة</span>
+          <div class="hl" style="font-size:9cqw">في كوب القهوة <span class="em">أكثر من ٨٠٠</span> مركب عطري</div>
+          <div class="bar"></div>
+          <p class="body">عشان كذا الريحة نص المتعة.</p>
+          <span class="cta">كنت تدري؟ رد علينا</span>
+        </div><div class="lock"><img src="img/mascot.png" alt=""><img class="w" src="img/wordmark-yellow.png" alt="ديناصور"></div></div>
+        <h4>معلومة قهوة</h4><p>أرضية بُن، الرقم بالأصفر.</p>
+      </div>
+
+      <div class="tpl">
+        <div class="mock r916 A sun"><div class="in">
+          <span class="pill">اختبر نفسك</span>
+          <div class="hl" style="font-size:8.6cqw">حبة البن قبل التحميص <span class="em">وش لونها؟</span></div>
+          <div style="display:flex;flex-direction:column;gap:2.4cqw;width:100%">
+            <div class="opt"><i>أ</i>بني</div><div class="opt"><i>ب</i>أخضر</div><div class="opt"><i>ج</i>أسود</div>
+          </div>
+          <span class="cta">جاوب بالرد</span>
+        </div><div class="lock"><img src="img/mascot.png" alt=""><img class="w" src="img/wordmark-espresso.png" alt="ديناصور"></div></div>
+        <h4>اختبر نفسك</h4><p>أرضية صفراء، ثلاث خيارات.</p>
+      </div>
+
+      <div class="tpl">
+        <div class="mock r916 A sun"><div class="in">
+          <span class="pill">هذا ولا هذا</span>
+          <div class="hl" style="font-size:9cqw">حار <span class="em">ولا</span> بارد؟</div>
+          <div class="duo"><div><span>🔥</span>حار</div><div><span>🧊</span>بارد</div></div>
+          <span class="cta">صوّت بالستوري</span>
+        </div><div class="lock"><img src="img/mascot.png" alt=""><img class="w" src="img/wordmark-espresso.png" alt="ديناصور"></div></div>
+        <h4>هذا ولا هذا</h4><p>أرضية صفراء، خيارين.</p>
+      </div>
+
+      <div class="tpl">
+        <div class="mock r916 A sun"><div class="in">
+          <span class="pill">صح ولا خطأ؟</span>
+          <div class="hl" style="font-size:8.4cqw">التحميص الغامق فيه <span class="em">كافيين أكثر</span></div>
+          <div class="duo"><div><span>✓</span>صح</div><div><span>✗</span>خطأ</div></div>
+          <span class="cta">الجواب بكرة</span>
+        </div><div class="lock"><img src="img/mascot.png" alt=""><img class="w" src="img/wordmark-espresso.png" alt="ديناصور"></div></div>
+        <h4>صح ولا خطأ</h4><p>أرضية صفراء، الجواب في ستوري اليوم اللي بعده.</p>
+      </div>
+
+      <div class="tpl">
+        <div class="mock r916 A"><div class="in">
+          <span class="pill">سؤال لك</span>
+          <div class="hl" style="font-size:9cqw">وش <span class="em">أول قهوة</span> شربتها بحياتك؟</div>
+          <div class="qbox">مكان صندوق الأسئلة</div>
+        </div><div class="lock"><img src="img/mascot.png" alt=""><img class="w" src="img/wordmark-yellow.png" alt="ديناصور"></div></div>
+        <h4>سؤال لك</h4><p>أرضية بُن، مكان محجوز لصندوق الأسئلة.</p>
+      </div>
+
+      <div class="tpl">
+        <div class="mock r916 A"><div class="in">
+          <span class="pill">قاموس القهوة</span>
+          <div class="hl" style="font-size:10cqw"><span class="em">فلات وايت</span></div>
+          <span class="term-en">Flat White</span>
+          <div class="bar"></div>
+          <p class="body">إسبريسو مع حليب مبخّر ورغوة خفيفة جدًا، أقوى من اللاتيه.</p>
+          <span class="cta">وش الكلمة الجاية؟</span>
+        </div><div class="lock"><img src="img/mascot.png" alt=""><img class="w" src="img/wordmark-yellow.png" alt="ديناصور"></div></div>
+        <h4>قاموس القهوة</h4><p>أرضية بُن، المصطلح بالعربي والإنجليزي.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="group">
+    <div class="group-head"><h3>البوستات والمقاطع</h3><p class="muted">بوست ٤:٥، صورة X ١٦:٩، غلاف تيك توك وريلز ٩:١٦</p></div>
+    <div class="grid-other">
+      <div class="tpl">
+        <div class="mock r45 A"><div class="in" style="padding-bottom:20cqw">
+          <span class="pill">اشتراك ديناصور</span>
+          <div class="hl" style="font-size:9.4cqw">كوب قهوتك<br><span class="em">كل يوم علينا</span></div>
+          <div class="bar"></div>
+          <p class="body">كود يومي لكوب من أي مقهى معنا</p>
+          <span class="cta">حمّل التطبيق</span>
+        </div><div class="lock"><img src="img/mascot.png" alt=""><img class="w" src="img/wordmark-yellow.png" alt="ديناصور"></div></div>
+        <h4>بوست عرض</h4><p>انستقرام وتيك توك صور.</p>
+      </div>
+
+      <div class="tpl wide">
+        <div class="mock r169 A"><div class="in" style="gap:2cqw;padding:5cqw 8cqw 10cqw">
+          <span class="pill" style="font-size:2.6cqw;padding:.8cqw 2.6cqw">اللي يعرف ديناصور</span>
+          <div class="hl" style="font-size:7cqw">يعرف <span class="em">يوفر</span></div>
+          <p class="body" style="font-size:2.8cqw">الذكي مو اللي يترك القهوة، الذكي اللي يعرف يوفر فيها</p>
+        </div><div class="lock" style="bottom:3.4cqw;gap:1.4cqw"><img src="img/mascot.png" alt="" style="height:6cqw"><img class="w" src="img/wordmark-yellow.png" alt="ديناصور" style="height:3.2cqw"></div></div>
+        <h4>صورة تغريدة</h4><p>X، الجمل مأخوذة من سكريبتات المقاطع.</p>
+      </div>
+
+      <div class="tpl">
+        <div class="mock r916 A" style="background:#2E1C16"><div class="photo"></div><div class="shade"></div><div class="in" style="justify-content:flex-end;padding-bottom:24cqw">
+          <span class="pill">مقهى جديد</span>
+          <div class="hl" style="font-size:9cqw">انضم لديناصور<br><span class="em">وكوبك فيه علينا</span></div>
+        </div><div class="lock"><img src="img/mascot.png" alt=""><img class="w" src="img/wordmark-yellow.png" alt="ديناصور"></div></div>
+        <h4>غلاف مقطع</h4><p>تيك توك وريلز وسبوتلايت. صورة مولّدة بإضاءة دافئة، والعنوان من الهوك.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="flex-direction:row;flex-wrap:wrap;gap:24px">
+    <div style="flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:8px">
+      <h3>الصور المولّدة</h3>
+      <p style="font-size:14.5px">إضاءة دافئة خافتة، أكواب قريبة مع بخار، خشب غامق وألوان بُن. لمسة صفراء وحدة بكل صورة (فنجال، منديل، ورقة). بدون وجوه أشخاص حقيقيين وبدون شعارات مقاهي ثانية.</p>
+    </div>
+    <div style="flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:8px">
+      <h3>الصيغة الجاهزة لـ Higgsfield</h3>
+      <p style="font-size:13.5px;direction:ltr;text-align:left;background:var(--chip);border-radius:10px;padding:10px 12px;font-family:ui-monospace,Menlo,monospace;line-height:1.6">Close-up of [SUBJECT] on dark walnut wood, warm low light, soft steam, espresso-brown palette, one sunflower-yellow accent, shallow depth of field, cozy specialty café mood, no people, no logos, vertical 9:16</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div><p class="eyebrow">صوت الردود</p><h2>كيف نرد على التعليقات والرسايل</h2></div>
+  <p class="note">التعليقات هنا <b>أمثلة كتبتها أنا</b> على نوع الأسئلة المتوقعة. أول ما نربط الحسابات بلوحة التحكم، بنجرّب نفس الصوت على تعليقاتكم الحقيقية.</p>
+  <div class="voice">
+    <div class="panel">
+      <h3>قواعد الصوت</h3>
+      <ul class="rules">
+        <li><b>الترحيب أول:</b> حياك الله، أهلين، يا هلا.</li>
+        <li><b>سعودية مهذبة:</b> رسمية بلمسة خفيفة، بدون «هههه» أو مبالغة بالعامية.</li>
+        <li><b>إيموجي:</b> واحد أو اثنين بالرد بالكثير، من هذي بس: ☕ 💛 🌿 👏 🙏 🦖</li>
+        <li><b>المؤنث والمذكر:</b> إذا الاسم واضح نستخدم صيغته (حياكِ، تقدرين). إذا مو واضح نختار صيغة تصلح للاثنين.</li>
+        <li><b>الشكوى:</b> اعتذار، طلب تفاصيل، وقت محدد للرد، ونكمل بالخاص.</li>
+        <li><b>المعلومات:</b> أي معلومة عن المقاهي أو العروض تجي من سجل «وش الجديد». الذكاء ما يخترع شي.</li>
+        <li><b>الأسعار:</b> ما نذكر السعر في التعليقات العامة، نحيل للتطبيق. بالخاص نذكر السعر الحالي إذا انسأل.</li>
+        <li><b>الختام أحيانًا:</b> «كوب القهوة أولاً ☕»</li>
+      </ul>
+      <h3 style="margin-top:6px">متى يرد لحاله؟</h3>
+      <ul class="rules">
+        <li><span class="status auto" style="margin:0">يرد تلقائي</span> جواب سؤال، مدح، سؤال سعر أو طريقة استخدام موجود جوابه بالملف.</li>
+        <li><span class="status wait" style="margin:0">ينتظرك</span> شكوى، كلام سلبي، طلب شراكة، صحافة، أو أي شي مو واضح. يجيك الرد جاهز وأنت تعدّل وترسل.</li>
+      </ul>
+    </div>
+
+    <div class="thread-list">
+      <div class="thread">
+        <div class="t-top"><span class="plat">Instagram</span><span class="kind">رد على ستوري السؤال</span><span class="status auto">يرد تلقائي</span></div>
+        <div class="msg"><span class="who">ن</span><p>أخضر؟ 🤔</p></div>
+        <div class="msg us"><span class="who"><img src="img/mascot.png" alt=""></span><p>صح عليك 👏 البن قبل التحميص لونه أخضر، والتحميص هو اللي يعطيه اللون البني والريحة اللي نحبها ☕</p></div>
+      </div>
+      <div class="thread">
+        <div class="t-top"><span class="plat">TikTok</span><span class="kind">تعليق على مقطع</span><span class="status auto">يرد تلقائي</span></div>
+        <div class="msg"><span class="who">ف</span><p>كم السعر؟ وكيف أبدأ؟</p></div>
+        <div class="msg us"><span class="who"><img src="img/mascot.png" alt=""></span><p>حياك الله 🌿 تفاصيل الاشتراك كاملة داخل تطبيق ديناصور: كود يومي لكوب قهوة من أي مقهى معنا. الرابط في البايو.</p></div>
+      </div>
+      <div class="thread">
+        <div class="t-top"><span class="plat">X</span><span class="kind">منشن</span><span class="status auto">يرد تلقائي</span></div>
+        <div class="msg"><span class="who">س</span><p>والله وفرت كثير من يوم نزلته 💛</p></div>
+        <div class="msg us"><span class="who"><img src="img/mascot.png" alt=""></span><p>تسلم والله 💛 هذا اللي نتمناه، كوب القهوة أولاً وجيبك مرتاح ☕</p></div>
+      </div>
+      <div class="thread">
+        <div class="t-top"><span class="plat">Instagram</span><span class="kind">رسالة خاصة</span><span class="status wait">ينتظرك</span></div>
+        <div class="msg"><span class="who">ع</span><p>رحت الكوفي وقالوا ما نعرف التطبيق ورفضوا الطلب 😡</p></div>
+        <div class="msg us"><span class="who"><img src="img/mascot.png" alt=""></span><p>حقك علينا ونعتذر عن اللي صار 🙏 ممكن ترسل لنا اسم المقهى ووقت الزيارة؟ بنتابعها معك شخصيًا ونرد عليك اليوم بإذن الله.</p></div>
+        <p class="why">ينتظرك لأنها شكوى. الرد جاهز وأنت تقرر ترسله أو تعدله.</p>
+      </div>
+      <div class="thread">
+        <div class="t-top"><span class="plat">Instagram</span><span class="kind">رسالة خاصة</span><span class="status wait">ينتظرك</span></div>
+        <div class="msg"><span class="who">م</span><p>عندي كوفي بالدمام ودي أنضم لكم، كيف؟</p></div>
+        <div class="msg us"><span class="who"><img src="img/mascot.png" alt=""></span><p>يا هلا والله، ويشرفنا انضمامكم 🤝 ممكن تزودنا باسم المقهى ورقم للتواصل؟ ونرجع لك خلال يومين عمل.</p></div>
+        <p class="why">ينتظرك لأنها فرصة شراكة، والأفضل يشوفها شخص من الفريق.</p>
+      </div>
+      <div class="thread">
+        <div class="t-top"><span class="plat">TikTok</span><span class="kind">تعليق على مقطع</span><span class="status wait">ينتظرك</span></div>
+        <div class="msg"><span class="who">ح</span><p>أكيد فيه شروط مخفية 😂</p></div>
+        <div class="msg us"><span class="who"><img src="img/mascot.png" alt=""></span><p>سؤالك في محله 😊 الفكرة واضحة: كود يومي لكوب قهوة من أي مقهى معنا. حياك بالخاص نوضح لك كل التفاصيل.</p></div>
+        <p class="why">ينتظرك لأنه تشكيك. نرد بهدوء ونسحب النقاش للخاص.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="pick">
+  <h2>الباقي عليكم</h2>
+  <ol>
+    <li>هل الصوت في الردود مضبوط، أو تبونه أرسم أكثر أو أخف؟</li>
+    <li>ملف معلومات بسيط: الأسعار، المقاهي المشاركة، والأسئلة المتكررة.</li>
+    <li>ملف ديناصور اللي على سطح المكتب، ارفعوه لمجلد Dinasor في Google Drive.</li>
+  </ol>
+</section>
+
+</div>
