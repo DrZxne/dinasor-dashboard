@@ -2,6 +2,18 @@
 
 Read this first in every Dinasor session. Keep it current: when a decision changes, update this file in the same session.
 
+## Where everything lives
+| Topic | File |
+|---|---|
+| Replies to comments and DMs | `playbooks/replies.md` |
+| Making images, templates, mascot | `playbooks/images.md` |
+| Videos, formats, cadence, weekly loop | `playbooks/videos-and-content.md` |
+| New cafés and promos | `playbooks/new-cafe-and-promos.md` |
+| Facts: cafés, promos, price (internal) | `content/whats-new.md` |
+| Brand style guide | `docs/style-guide/index.html` |
+| Dashboard plan | `docs/2026-11-30-dashboard-design.md` |
+When something new is learned (editing style, what worked, a new rule), update the matching playbook in the same session.
+
 ## The owner
 - Runs all Dinasor social media alone (joined Nov 2026). Is a med student, very busy. Claude is the only teammate: **take the lead, keep replies short and save tokens.**
 - Writes in English; brand content is Arabic (Saudi dialect).
