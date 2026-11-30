@@ -42,6 +42,22 @@ const MIGRATIONS = [
   `ALTER TABLE inbox ADD COLUMN post_picture TEXT;
    ALTER TABLE library ADD COLUMN thumbnail TEXT;
    ALTER TABLE library ADD COLUMN media_type TEXT;`,
+  // 5: Sprout-style team features: inbox assign/tags/collision, saved replies, tasks, calendar notes, campaigns, asset names
+  `ALTER TABLE inbox ADD COLUMN assignee TEXT;
+   ALTER TABLE inbox ADD COLUMN tags TEXT;
+   CREATE TABLE replying(item_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, until TEXT NOT NULL);
+   CREATE TABLE saved_replies(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, body TEXT NOT NULL, created_by TEXT, created_at TEXT NOT NULL);
+   CREATE TABLE tasks(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, note TEXT, assignee TEXT, due TEXT, status TEXT NOT NULL DEFAULT 'open',
+     subject_type TEXT, subject_id TEXT, created_by TEXT, created_at TEXT NOT NULL, done_at TEXT, done_by TEXT);
+   CREATE INDEX tasks_status ON tasks(status, due);
+   CREATE TABLE cal_notes(id INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT NOT NULL, text TEXT NOT NULL, created_by TEXT, created_at TEXT NOT NULL);
+   CREATE INDEX cal_notes_day ON cal_notes(day);
+   CREATE TABLE campaigns(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, color TEXT NOT NULL, start_day TEXT, end_day TEXT, goal TEXT,
+     archived INTEGER NOT NULL DEFAULT 0, created_by TEXT, created_at TEXT NOT NULL);
+   ALTER TABLE posts ADD COLUMN campaign_id INTEGER;
+   ALTER TABLE library ADD COLUMN campaign_id INTEGER;
+   ALTER TABLE media ADD COLUMN name TEXT;
+   ALTER TABLE media ADD COLUMN tags TEXT;`,
 ];
 
 export function openDb(file: string): Db {

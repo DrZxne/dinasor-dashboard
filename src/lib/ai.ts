@@ -48,6 +48,9 @@ export const LibraryTags = z.object({
 });
 
 /** The brand rules every call sees. Stable text first so it caches. */
+export const CaptionIdeas = z.object({ captions: z.array(z.string()).describe("3 caption options in Saudi Arabic, no prices or numbers") });
+export type CaptionIdeas = z.infer<typeof CaptionIdeas>;
+
 export function brandSystem(): string {
   const read = (p: string) => { try { return fs.readFileSync(p, "utf8"); } catch { return ""; } };
   return [
@@ -64,6 +67,7 @@ export interface Ai {
   parseFact(line: string, today: string): Promise<FactEntry>;
   weeklyPlan(input: { weekStart: string; facts: string; whatWorks: string; lastWeek: string }): Promise<WeeklyPlan>;
   weeklyReport(input: { weekStart: string; stats: string }): Promise<WeeklyReport>;
+  captionIdeas?(input: { kind: string; idea: string; facts: string; whatWorks: string }): Promise<CaptionIdeas>;
   tagLibrary(posts: { id: string; platform: string; caption: string; views: number; likes: number; comments: number; shares: number }[]): Promise<z.infer<typeof LibraryTags>>;
 }
 
@@ -101,6 +105,12 @@ export function claudeAi(apiKey: string | undefined): Ai | null {
       "All on-image text and captions in Saudi Arabic, short, no prices or numbers. Stories go out around 09:00-10:00, posts and reels in the evening (19:00-21:00).",
     ].join("\n\n"), "medium", 16000),
     weeklyReport: (i) => ask(WeeklyReport, `Write the weekly social report for the week starting ${i.weekStart}, in English, short and specific. Data:\n${i.stats}`, "medium", 6000),
+    captionIdeas: (i) => ask(CaptionIdeas, [
+      `FACTS:
+${i.facts}`, `WHAT WORKS:
+${i.whatWorks || "(no data yet)"}`,
+      `Write 3 different captions for a ${i.kind} about: «${i.idea || "a coffee moment with Dinasor"}». Saudi Arabic, short, warm, 1-2 emojis from ☕ 💛 🌿 🦖, end with a soft call to the app. No prices, discounts or numbers.`,
+    ].join("\n\n"), "low", 2000),
     tagLibrary: (posts) => ask(LibraryTags, `Tag each post (format, hook, topic, café if any) and summarize what works. Posts (JSON):\n${JSON.stringify(posts)}`, "medium", 16000),
   };
 }
