@@ -1,0 +1,140 @@
+// Comments and DMs from Zernio (Instagram comments + DMs, TikTok comments), Claude drafts, human or auto send.
+import type { Db } from "./db";
+import type { Ai } from "./ai";
+import type { ZernioApi } from "./zernio-api";
+import { getSetting, setSetting, type Platform } from "./repo";
+import { requireRole, type User } from "./users";
+import { logActivity } from "./activity";
+import { factsForAi } from "./facts";
+
+export type InboxStatus = "new" | "drafted" | "needs_owner" | "sent" | "auto_sent" | "dismissed" | "failed";
+export type InboxItem = {
+  id: string; kind: "comment" | "dm"; platform: Platform; accountId: string; postId: string | null; commentId: string | null; conversationId: string | null;
+  author: string | null; authorName: string | null; text: string; postCaption: string | null; permalink: string | null; createdAt: string;
+  status: InboxStatus; draft: string | null; action: "auto" | "wait" | null; category: string | null; reason: string | null;
+  reply: string | null; repliedBy: string | null; repliedAt: string | null; error: string | null;
+};
+type Row = Record<string, string | null>;
+const toItem = (r: Row): InboxItem => ({
+  id: r.id!, kind: r.kind as InboxItem["kind"], platform: r.platform as Platform, accountId: r.account_id!, postId: r.post_id, commentId: r.comment_id, conversationId: r.conversation_id,
+  author: r.author, authorName: r.author_name, text: r.text!, postCaption: r.post_caption, permalink: r.permalink, createdAt: r.created_at!,
+  status: r.status as InboxStatus, draft: r.draft, action: r.action as InboxItem["action"], category: r.category, reason: r.reason,
+  reply: r.reply, repliedBy: r.replied_by, repliedAt: r.replied_at, error: r.error,
+});
+
+export const LOOKBACK_DAYS = 7;
+export const LEARNING_DAYS = 14;
+/** Categories that may ever be sent without a person, once learning mode is over and auto-send is switched on. */
+export const AUTO_CATEGORIES = new Set(["praise", "quiz_answer", "how_it_works", "cafes", "link"]);
+
+/** Instagram and TikTok accounts connected through Zernio. */
+export function zernioAccounts(db: Db): { platform: Platform; accountId: string }[] {
+  return (db.prepare("SELECT platform, token_json FROM accounts WHERE status='connected'").all() as { platform: Platform; token_json: string }[])
+    .map((a) => ({ platform: a.platform, accountId: (JSON.parse(a.token_json) as { accountId?: string }).accountId ?? "" }))
+    .filter((a) => a.accountId && (a.platform === "instagram" || a.platform === "tiktok"));
+}
+
+export function autoSendAllowed(db: Db, now = new Date()): boolean {
+  const until = getSetting(db, "learning_until");
+  return getSetting(db, "auto_send") === "on" && !!until && now.toISOString() >= until;
+}
+
+function insert(db: Db, i: Omit<InboxItem, "status" | "draft" | "action" | "category" | "reason" | "reply" | "repliedBy" | "repliedAt" | "error">): boolean {
+  const r = db.prepare(`INSERT OR IGNORE INTO inbox(id,kind,platform,account_id,post_id,comment_id,conversation_id,author,author_name,text,post_caption,permalink,created_at)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(i.id, i.kind, i.platform, i.accountId, i.postId, i.commentId, i.conversationId, i.author, i.authorName, i.text, i.postCaption, i.permalink, i.createdAt);
+  return Number(r.changes) === 1;
+}
+
+export type SyncReport = { added: number; drafted: number; autoSent: number; errors: string[] };
+
+/** One pass: pull new comments/DMs, draft replies for new items, auto-send only what is allowed. */
+export async function syncInbox(db: Db, z: ZernioApi, ai: Ai | null, now = new Date()): Promise<SyncReport> {
+  const rep: SyncReport = { added: 0, drafted: 0, autoSent: 0, errors: [] };
+  if (!getSetting(db, "learning_until")) setSetting(db, "learning_until", new Date(now.getTime() + LEARNING_DAYS * 864e5).toISOString());
+  const since = new Date(now.getTime() - LOOKBACK_DAYS * 864e5).toISOString();
+  for (const acc of zernioAccounts(db)) {
+    try {
+      for (const post of (await z.commentedPosts(acc.accountId, 8)).filter((p) => (p.commentCount ?? 0) > 0)) {
+        const flat = (await z.comments(post.id, acc.accountId)).flatMap((c) => [c, ...(c.replies ?? [])]);
+        for (const c of flat) {
+          if (c.from?.isOwner || !c.message || c.createdTime < since) continue;
+          if (insert(db, { id: `${acc.platform}:c:${c.id}`, kind: "comment", platform: acc.platform, accountId: acc.accountId, postId: post.id, commentId: c.id, conversationId: null,
+            author: c.from?.username ?? null, authorName: c.from?.name ?? null, text: c.message, postCaption: post.content ?? null, permalink: post.permalink ?? null, createdAt: c.createdTime })) rep.added++;
+        }
+      }
+      if (acc.platform === "instagram") {
+        const key = `inbox_dm_since_${acc.accountId}`;
+        const dmSince = getSetting(db, key) ?? since;
+        for (const conv of await z.conversations(acc.accountId, dmSince)) {
+          for (const m of await z.messages(conv.id, acc.accountId)) {
+            if (m.direction !== "incoming" || !m.message || m.createdAt < since) continue;
+            if (insert(db, { id: `instagram:m:${m.id}`, kind: "dm", platform: "instagram", accountId: acc.accountId, postId: null, commentId: null, conversationId: conv.id,
+              author: conv.participantUsername ?? null, authorName: conv.participantName ?? m.senderName ?? null, text: m.message, postCaption: null, permalink: conv.url ?? null, createdAt: m.createdAt })) rep.added++;
+          }
+        }
+        setSetting(db, key, now.toISOString());
+      }
+    } catch (e) { rep.errors.push(`${acc.platform}: ${(e as Error).message}`); }
+  }
+  if (ai) await draftPending(db, z, ai, rep, now);
+  return rep;
+}
+
+async function draftPending(db: Db, z: ZernioApi, ai: Ai, rep: SyncReport, now: Date) {
+  const pending = (db.prepare("SELECT * FROM inbox WHERE status='new' ORDER BY created_at LIMIT 10").all() as Row[]).map(toItem);
+  if (!pending.length) return;
+  const facts = factsForAi(db, now.toISOString().slice(0, 10));
+  const examples = (db.prepare("SELECT text, reply FROM inbox WHERE status='sent' AND reply IS NOT NULL AND reply<>COALESCE(draft,'') ORDER BY replied_at DESC LIMIT 10").all() as { text: string; reply: string }[]);
+  for (const it of pending) {
+    try {
+      const history = it.kind === "dm" ? (db.prepare("SELECT text FROM inbox WHERE conversation_id=? AND id<>? ORDER BY created_at DESC LIMIT 5").all(it.conversationId, it.id) as { text: string }[]).map((r) => r.text).reverse() : undefined;
+      const d = await ai.draftReply({ platform: it.platform, kind: it.kind, text: it.text, author: it.authorName ?? it.author ?? "a follower", postCaption: it.postCaption ?? undefined, history, facts, examples });
+      const status: InboxStatus = d.action === "wait" ? "needs_owner" : "drafted";
+      db.prepare("UPDATE inbox SET status=?, draft=?, action=?, category=?, reason=? WHERE id=?").run(status, d.reply, d.action, d.category, d.reason, it.id);
+      rep.drafted++;
+      if (d.action === "auto" && AUTO_CATEGORIES.has(d.category) && autoSendAllowed(db, now)) {
+        await deliver(db, z, { ...it, draft: d.reply }, d.reply, null, now);
+        db.prepare("UPDATE inbox SET status='auto_sent' WHERE id=?").run(it.id);
+        rep.autoSent++;
+      }
+    } catch (e) { rep.errors.push(`draft ${it.id}: ${(e as Error).message}`); }
+  }
+}
+
+async function deliver(db: Db, z: ZernioApi, it: InboxItem, text: string, byId: string | null, now: Date) {
+  if (it.kind === "comment") await z.replyComment(it.postId!, it.accountId, it.commentId!, text, `reply:${it.id}`);
+  else await z.sendMessage(it.conversationId!, it.accountId, text, `reply:${it.id}`);
+  db.prepare("UPDATE inbox SET status='sent', reply=?, replied_by=?, replied_at=?, error=NULL WHERE id=?").run(text, byId, now.toISOString(), it.id);
+  logActivity(db, byId, "inbox.reply", { type: "inbox", id: it.id }, { platform: it.platform, kind: it.kind }, now);
+}
+
+export function getItem(db: Db, id: string): InboxItem | null {
+  const r = db.prepare("SELECT * FROM inbox WHERE id=?").get(id) as Row | undefined;
+  return r ? toItem(r) : null;
+}
+
+/** A person sends (possibly edited) text. Edits become examples for future drafts. */
+export async function sendReply(db: Db, z: ZernioApi, id: string, text: string, by: User, now = new Date()): Promise<InboxItem> {
+  requireRole(by, "editor");
+  const it = getItem(db, id);
+  if (!it) throw new Error("not found");
+  if (it.status === "sent" || it.status === "auto_sent") throw new Error("Already answered");
+  const body = text.trim();
+  if (!body) throw new Error("Write a reply first");
+  try { await deliver(db, z, it, body, by.id, now); }
+  catch (e) { db.prepare("UPDATE inbox SET status='failed', error=? WHERE id=?").run((e as Error).message, id); throw e; }
+  return getItem(db, id)!;
+}
+
+export function dismissItem(db: Db, id: string, by: User): void {
+  requireRole(by, "editor");
+  db.prepare("UPDATE inbox SET status='dismissed', replied_by=? WHERE id=?").run(by.id, id);
+  logActivity(db, by.id, "inbox.dismiss", { type: "inbox", id });
+}
+
+export type InboxFilter = "needs" | "auto" | "all";
+export function listInbox(db: Db, filter: InboxFilter, limit = 100): InboxItem[] {
+  const where = filter === "needs" ? "status IN ('new','drafted','needs_owner','failed')" : filter === "auto" ? "status='auto_sent'" : "1=1";
+  return (db.prepare(`SELECT * FROM inbox WHERE ${where} ORDER BY CASE status WHEN 'needs_owner' THEN 0 WHEN 'failed' THEN 1 ELSE 2 END, created_at DESC LIMIT ?`).all(limit) as Row[]).map(toItem);
+}
+export const inboxWaiting = (db: Db) => (db.prepare("SELECT COUNT(*) n FROM inbox WHERE status IN ('new','drafted','needs_owner','failed')").get() as { n: number }).n;

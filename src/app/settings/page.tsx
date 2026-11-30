@@ -1,6 +1,9 @@
 import { Shell } from "@/components/Shell";
 import { PrefsSwitch, AccentSwitch } from "@/components/PrefsSwitch";
 import { Connections } from "@/components/Connections";
+import { SettingsExtras } from "@/components/SettingsExtras";
+import { getSetting } from "@/lib/repo";
+import { backupDir } from "@/lib/backup";
 import { pageCtx } from "@/lib/page";
 import { runtime } from "@/lib/runtime";
 import { getCred, CRED_KEYS } from "@/lib/connect";
@@ -43,6 +46,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <AccentSwitch value={ctx.prefs.accent} labels={{ sun: t("accent_sun"), kraft: t("accent_kraft"), sage: t("accent_sage") }} />
             </div>
           </section>
+          <SettingsExtras lang={lang} isAdmin={ctx.can("admin")} aiSet={keys.anthropic_api_key} slackSet={!!getSetting(db, "slack_webhook")}
+            infoSheet={getSetting(db, "info_sheet") ?? ""} autoSend={getSetting(db, "auto_send") === "on"} backupDir={backupDir(db, cfg.dataDir)} />
         </aside>
       </div>
     </Shell>

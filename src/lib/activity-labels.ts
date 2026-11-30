@@ -7,6 +7,8 @@ const LABEL: Record<string, [string, string]> = {
   "team.enable": ["فعّل حسابًا", "enabled an account"], "team.reinvite": ["أرسل رابطًا جديدًا", "sent a new link"], "team.first_admin": ["أُنشئ أول مسؤول", "first admin created"], "team.recover_admin": ["استُعيد مسؤول", "admin recovered"],
   "connect.instagram": ["ربط إنستغرام", "connected Instagram"], "connect.x": ["ربط إكس", "connected X"], "connect.zernio": ["ربط Zernio", "connected Zernio"], "connect.remove": ["فصل حسابًا", "disconnected an account"],
   "settings.keys": ["حدّث مفاتيح التطبيقات", "updated app keys"],
+  "settings.update": ["حدّث الإعدادات", "updated settings"], "inbox.reply": ["ردّ على رسالة", "replied"], "inbox.dismiss": ["تجاهل رسالة", "dismissed a message"],
+  "facts.add": ["أضاف معلومة جديدة", "logged an update"], "facts.archive": ["أرشف معلومة", "archived an update"], "plan.generate": ["جهّز خطة الأسبوع", "drafted the weekly plan"],
 };
 
 export const sayAction = (a: string, lang: Lang) => (LABEL[a] ? LABEL[a][lang === "ar" ? 0 : 1] : a);

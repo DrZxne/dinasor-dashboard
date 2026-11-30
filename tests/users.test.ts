@@ -14,7 +14,8 @@ function person(name: string, role: User["role"]) {
   const { user, inviteCode } = createUser(db, { name, role }, admin, T0);
   return acceptInvite(db, inviteCode, "135790", T0) ?? user;
 }
-const draft = (by: User) => createPost(db, { kind: "post", caption: "قهوتك اليوم ☕", scheduledAt: "2026-12-02T09:00:00.000Z", platforms: ["instagram"], mediaIds: [] }, by);
+const media = () => { db.prepare("INSERT OR IGNORE INTO media(id,path,mime,created_at) VALUES('m1','media/m1.png','image/png','2026-12-01')").run(); return ["m1"]; };
+const draft = (by: User) => createPost(db, { kind: "post", caption: "قهوتك اليوم ☕", scheduledAt: "2026-12-02T09:00:00.000Z", platforms: ["instagram"], mediaIds: media() }, by);
 
 describe("team", () => {
   it("invite sets pin once and expires after 24h", () => {

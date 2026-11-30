@@ -104,3 +104,14 @@ describe("connections", () => {
     expect(() => disconnect(db, "x", editor)).toThrow(TeamError);
   });
 });
+
+describe("instagram via zernio", () => {
+  it("token refresh never touches a Zernio-linked Instagram", async () => {
+    const { saveAccount } = await import("@/lib/repo");
+    saveAccount(db, { platform: "instagram", handle: "d", status: "connected", token: { accountId: "acc_ig", via: "zernio" } });
+    const f = fakeFetch(() => [400, {}]);
+    expect(await refreshInstagramIfDue(db, f.fn, days(100))).toBe(false);
+    expect(f.calls).toHaveLength(0);
+    expect(getAccount(db, "instagram")!.status).toBe("connected");
+  });
+});

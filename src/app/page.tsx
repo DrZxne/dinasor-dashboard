@@ -70,13 +70,21 @@ export default async function Today() {
             {items.length ? <span className="badge num">{items.length}</span> : null}
             {drafts > 0 && canEdit && <Link href="/review" className="btn quiet sm">{t("review_all")}<Icon name="chevron" size="sm" className="flip" /></Link>}
           </div>
-          {items.length === 0 ? (
+          {items.length === 0 && ctx.inboxCount === 0 ? (
             <div className="clear">
               <img src="/brand/05-celebrate.png" alt="" />
               <div><h2>{t("all_clear")}</h2><p>{t("all_clear_sub")}</p></div>
             </div>
           ) : (
             <div className="tickets">
+              {ctx.inboxCount > 0 && (
+                <article className="ticket approve">
+                  <span className="t-ic"><Icon name="send" /></span>
+                  <span className="t-what">{t("nav_inbox")} · <span className="num">{ctx.inboxCount}</span></span>
+                  <span className="t-detail">{t("inbox_title")}</span>
+                  <div className="t-act"><Link href="/inbox" className="btn primary sm">{t("a_open")}</Link></div>
+                </article>
+              )}
               {items.slice(0, VISIBLE).map((n, i) => {
                 const { what, detail } = ticketText(n, t, lang);
                 return (

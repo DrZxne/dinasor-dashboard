@@ -24,6 +24,20 @@ const MIGRATIONS = [
    ALTER TABLE posts ADD COLUMN updated_by TEXT;
    ALTER TABLE posts ADD COLUMN approved_by TEXT;
    ALTER TABLE posts ADD COLUMN version INTEGER NOT NULL DEFAULT 1;`,
+  // 3: inbox, what's new, metrics, content library, plans, push
+  `CREATE TABLE inbox(id TEXT PRIMARY KEY, kind TEXT NOT NULL, platform TEXT NOT NULL, account_id TEXT NOT NULL, post_id TEXT, comment_id TEXT,
+     conversation_id TEXT, author TEXT, author_name TEXT, text TEXT NOT NULL, post_caption TEXT, permalink TEXT, created_at TEXT NOT NULL,
+     status TEXT NOT NULL DEFAULT 'new', draft TEXT, action TEXT, category TEXT, reason TEXT, reply TEXT, replied_by TEXT, replied_at TEXT, error TEXT);
+   CREATE INDEX inbox_status ON inbox(status, created_at);
+   CREATE TABLE whats_new(id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, line TEXT NOT NULL, type TEXT, cafe TEXT, city TEXT,
+     start_date TEXT, end_date TEXT, summary TEXT, created_by TEXT, archived INTEGER NOT NULL DEFAULT 0);
+   CREATE TABLE metrics_daily(day TEXT NOT NULL, platform TEXT NOT NULL, followers INTEGER, views INTEGER, likes INTEGER, comments INTEGER, shares INTEGER,
+     PRIMARY KEY(day, platform));
+   CREATE TABLE library(remote_id TEXT PRIMARY KEY, platform TEXT NOT NULL, published_at TEXT, caption TEXT, permalink TEXT,
+     views INTEGER, likes INTEGER, comments INTEGER, shares INTEGER, saves INTEGER, tags TEXT, updated_at TEXT);
+   CREATE TABLE plans(id INTEGER PRIMARY KEY AUTOINCREMENT, week_start TEXT NOT NULL, created_at TEXT NOT NULL, items TEXT NOT NULL, note TEXT);
+   CREATE TABLE reports(id INTEGER PRIMARY KEY AUTOINCREMENT, week_start TEXT NOT NULL, created_at TEXT NOT NULL, body TEXT NOT NULL);
+   CREATE TABLE push_subs(endpoint TEXT PRIMARY KEY, user_id TEXT NOT NULL, sub TEXT NOT NULL, created_at TEXT NOT NULL);`,
 ];
 
 export function openDb(file: string): Db {

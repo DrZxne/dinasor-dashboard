@@ -9,9 +9,9 @@ import { X_API } from "../publish/x";
 import { ZERNIO_API } from "../publish/zernio";
 
 /* ---------- app credentials: Settings (admin UI) wins over .env, so a new admin never edits files ---------- */
-export const CRED_KEYS = ["ig_app_id", "ig_app_secret", "x_client_id", "x_client_secret", "zernio_api_key"] as const;
+export const CRED_KEYS = ["ig_app_id", "ig_app_secret", "x_client_id", "x_client_secret", "zernio_api_key", "anthropic_api_key"] as const;
 export type CredKey = (typeof CRED_KEYS)[number];
-const ENV_OF: Record<CredKey, keyof Config> = { ig_app_id: "igAppId", ig_app_secret: "igAppSecret", x_client_id: "xClientId", x_client_secret: "xClientSecret", zernio_api_key: "zernioApiKey" };
+const ENV_OF: Record<CredKey, keyof Config> = { ig_app_id: "igAppId", ig_app_secret: "igAppSecret", x_client_id: "xClientId", x_client_secret: "xClientSecret", zernio_api_key: "zernioApiKey", anthropic_api_key: "anthropicApiKey" };
 export function getCred(db: Db, cfg: Partial<Config>, key: CredKey): string | undefined {
   return getSetting(db, key) ?? (cfg[ENV_OF[key]] as string | undefined) ?? undefined;
 }
@@ -91,9 +91,10 @@ export async function completeInstagram(db: Db, app: IgApp, code: string, by: Us
 export async function refreshInstagramIfDue(db: Db, fetchFn: typeof fetch = fetch, now = new Date()): Promise<boolean> {
   const acc = getAccount(db, "instagram");
   if (!acc || acc.status !== "connected") return false;
-  const tok = acc.token as { accessToken: string; refreshedAt?: string };
+  const tok = acc.token as { accessToken?: string; refreshedAt?: string };
+  if (!tok.accessToken) return false; // connected through Zernio: Zernio keeps its own token fresh
   if (tok.refreshedAt && now.getTime() - Date.parse(tok.refreshedAt) < IG_REFRESH_AFTER_DAYS * 864e5) return false;
-  const res = await fetchFn(`https://graph.instagram.com/refresh_access_token?${new URLSearchParams({ grant_type: "ig_refresh_token", access_token: tok.accessToken })}`);
+  const res = await fetchFn(`https://graph.instagram.com/refresh_access_token?${new URLSearchParams({ grant_type: "ig_refresh_token", access_token: tok.accessToken! })}`);
   const j = (await res.json().catch(() => ({}))) as { access_token?: string; expires_in?: number };
   if (!res.ok || !j.access_token) {
     if (res.status >= 400 && res.status < 500) setAccountStatus(db, "instagram", "reconnect_needed");

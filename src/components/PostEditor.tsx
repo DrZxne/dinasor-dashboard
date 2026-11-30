@@ -40,6 +40,19 @@ export function PostEditor({ post, lang, canEdit }: { post: P; lang: Lang; canEd
     call(async () => { const r = await fetch(`/api/posts/${post.id}`, { method: "DELETE" }); if (!r.ok) throw new Error((await r.json()).message); router.push("/"); }, t("saved"));
   };
 
+  async function attach(file: File) {
+    await call(async () => {
+      const fd = new FormData(); fd.set("file", file);
+      const up = await fetch("/api/media", { method: "POST", body: fd });
+      const uj = await up.json();
+      if (!up.ok) throw new Error(uj.message);
+      const r = await fetch(`/api/posts/${post.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ mediaIds: [uj.media.id], version: post.version }) });
+      const j = await r.json();
+      if (r.status === 409) throw new Error(t("stale", { name: j.byName ?? "—" }));
+      if (!r.ok) throw new Error(j.message);
+    }, t("saved"));
+  }
+
   if (!canEdit) return <p className="alert wait">{t("viewer_note")}</p>;
   return (
     <section className="panel stack">
@@ -55,6 +68,11 @@ export function PostEditor({ post, lang, canEdit }: { post: P; lang: Lang; canEd
           <label className="field"><span>{t("date")}</span><input className="input num" type="date" value={day} onChange={(e) => setDay(e.target.value)} /></label>
           <label className="field"><span>{t("time")}</span><input className="input num" type="time" value={time} onChange={(e) => setTime(e.target.value)} step={300} /></label>
         </div>
+      )}
+      {editable && (
+        <label className="field"><span>{t("choose_file")}</span>
+          <input className="input" type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime" disabled={busy} onChange={(e) => e.target.files?.[0] && attach(e.target.files[0])} />
+        </label>
       )}
       {post.status === "draft" && post.hasTikTok && <label className="check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />{t("tiktok_consent")}</label>}
       {msg && <p className={`alert ${msg.kind}`} role="alert">{msg.text}</p>}

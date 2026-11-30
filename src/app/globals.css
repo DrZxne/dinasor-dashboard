@@ -348,3 +348,16 @@ img { max-width: 100%; display: block; }
 .copybox { max-width: 100%; min-width: 0; }
 .main { overflow-x: clip; }
 details.panel > summary { list-style: none; } details.panel > summary::-webkit-details-marker { display: none; } details.panel > summary::before { content: "+"; display: inline-grid; place-items: center; width: 22px; height: 22px; margin-inline-end: 8px; border-radius: 6px; background: var(--chip); } details.panel[open] > summary::before { content: "−"; } details.panel[open] > summary { margin-bottom: 14px; }
+
+/* Overview table and report */
+.numtable { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.numtable th { text-align: start; font-weight: 500; color: var(--muted); font-size: .8rem; padding: 0 10px 10px; white-space: nowrap; }
+.numtable td { padding: 12px 10px; border-top: 1px solid var(--line); white-space: nowrap; }
+.numtable td:first-child, .numtable th:first-child { padding-inline-start: 0; }
+.numtable .total td { border-top: 2px solid var(--fg); }
+.numtable .r-main { display: inline-flex; align-items: center; gap: 8px; }
+.report h3 { font-size: .95rem; margin: 14px 0 4px; }
+.report p { font-size: .92rem; line-height: 1.7; }
+.nav { overflow-y: auto; }
+.rail { overflow: hidden; }
+details > summary { cursor: pointer; }

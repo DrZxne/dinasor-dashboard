@@ -24,9 +24,9 @@ export async function PATCH(req: Request, ctx: Ctx) {
   const u = await requireUser("editor");
   if (u instanceof NextResponse) return u;
   const { id } = await ctx.params;
-  const b = (await req.json().catch(() => ({}))) as { caption?: string; scheduledAt?: string; kind?: PostKind; version?: number };
+  const b = (await req.json().catch(() => ({}))) as { caption?: string; scheduledAt?: string; kind?: PostKind; version?: number; mediaIds?: string[] };
   try {
-    const patch = { caption: b.caption, kind: b.kind, scheduledAt: b.scheduledAt ? new Date(b.scheduledAt).toISOString() : undefined };
+    const patch = { caption: b.caption, kind: b.kind, scheduledAt: b.scheduledAt ? new Date(b.scheduledAt).toISOString() : undefined, mediaIds: Array.isArray(b.mediaIds) ? b.mediaIds.map(String) : undefined };
     return NextResponse.json({ post: updatePost(runtime().db, id, patch, Number(b.version), u) });
   } catch (e) { return fail(e); }
 }

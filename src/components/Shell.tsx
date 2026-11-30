@@ -9,12 +9,17 @@ export function Shell({ ctx, children }: { ctx: PageCtx; children: React.ReactNo
   const { t, user } = ctx;
   const items = [
     { href: "/", icon: "today", label: t("nav_today"), count: ctx.needsCount },
+    { href: "/inbox", icon: "send", label: t("nav_inbox"), count: ctx.inboxCount },
     { href: "/calendar", icon: "calendar", label: t("nav_calendar") },
     ...(ctx.can("editor") ? [{ href: "/compose", icon: "plus", label: t("nav_compose") }] : []),
-    { href: "/activity", icon: "activity", label: t("nav_activity") },
+    { href: "/plan", icon: "edit", label: t("nav_plan") },
+    { href: "/overview", icon: "activity", label: t("nav_overview") },
+    { href: "/facts", icon: "alert", label: t("nav_facts") },
+    { href: "/activity", icon: "clock", label: t("nav_activity") },
     { href: "/team", icon: "team", label: t("nav_team") },
     { href: "/settings", icon: "settings", label: t("nav_settings") },
   ];
+  const tab = (h: string) => items.find((i) => i.href === h)!;
   const roleLabel = t(`r_${user.role}` as "r_admin");
   return (
     <div className="shell">
@@ -38,7 +43,7 @@ export function Shell({ ctx, children }: { ctx: PageCtx; children: React.ReactNo
         <Link href="/settings" className="icon-btn" aria-label={t("nav_settings")}><Icon name="settings" /></Link>
       </header>
       <main className="main">{children}</main>
-      <TabBar items={[items[0], items[1], ...(ctx.can("editor") ? [{ ...items[2], fab: true }] : []), items.find((i) => i.href === "/activity")!, items.find((i) => i.href === "/team")!]} />
+      <TabBar items={[tab("/"), tab("/inbox"), ...(ctx.can("editor") ? [{ ...tab("/compose"), fab: true }] : []), tab("/calendar"), { href: "/more", icon: "settings", label: t("nav_more") }]} />
     </div>
   );
 }

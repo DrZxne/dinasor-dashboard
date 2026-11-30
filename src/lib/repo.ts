@@ -115,7 +115,7 @@ export class EvergreenError extends Error {
   constructor(public issues: ReturnType<typeof findEvergreenIssues>) { super(`Remove prices and numbers first: ${issues.map((i) => i.match).join(", ")}`); }
 }
 
-type PostPatch = { caption?: string; scheduledAt?: string; kind?: PostKind };
+type PostPatch = { caption?: string; scheduledAt?: string; kind?: PostKind; mediaIds?: string[] };
 const EDITABLE: PostStatus[] = ["draft", "approved", "scheduled", "missed", "failed"];
 
 function bump(db: Db, id: string, version: number, set: string, args: (string | null)[], by: User): void {
@@ -132,14 +132,19 @@ export function updatePost(db: Db, id: string, patch: PostPatch, version: number
   const cur = getPost(db, id);
   if (!cur) throw new Error("post not found");
   if (!EDITABLE.includes(cur.status)) throw new Error(`a ${cur.status} post can't be edited`);
-  const contentChanged = (patch.caption !== undefined && patch.caption !== cur.caption) || (patch.kind !== undefined && patch.kind !== cur.kind);
+  const mediaChanged = patch.mediaIds !== undefined && patch.mediaIds.join() !== cur.mediaIds.join();
+  const contentChanged = mediaChanged || (patch.caption !== undefined && patch.caption !== cur.caption) || (patch.kind !== undefined && patch.kind !== cur.kind);
   const sets: string[] = [], args: (string | null)[] = [];
   if (patch.caption !== undefined) { sets.push("caption=?"); args.push(patch.caption); }
   if (patch.scheduledAt !== undefined) { sets.push("scheduled_at=?"); args.push(patch.scheduledAt); }
   if (patch.kind !== undefined) { sets.push("kind=?"); args.push(patch.kind); }
   if (contentChanged && cur.status !== "draft") { sets.push("status='draft', approved_by=NULL"); }
-  if (!sets.length) return cur;
-  bump(db, id, version, sets.join(", "), args, by);
+  if (!sets.length && !mediaChanged) return cur;
+  bump(db, id, version, sets.length ? sets.join(", ") : "caption=caption", args, by);
+  if (mediaChanged) {
+    db.prepare("DELETE FROM post_media WHERE post_id=?").run(id);
+    patch.mediaIds!.forEach((m, i) => db.prepare("INSERT INTO post_media(post_id,media_id,position) VALUES(?,?,?)").run(id, m, i));
+  }
   logActivity(db, by.id, "post.update", { type: "post", id }, { fields: Object.keys(patch) });
   return getPost(db, id)!;
 }
@@ -149,8 +154,9 @@ export function approvePost(db: Db, id: string, version: number, by: User): Post
   requireRole(by, "editor");
   const cur = getPost(db, id);
   if (!cur) throw new Error("post not found");
-  const issues = findEvergreenIssues(cur.caption);
+  const issues = findEvergreenIssues(cur.caption.split("— script —")[0]);
   if (issues.length) throw new EvergreenError(issues);
+  if (cur.mediaIds.length === 0) throw new Error("Add the image or video first");
   bump(db, id, version, "status='scheduled', approved_by=?", [by.id], by);
   logActivity(db, by.id, "post.approve", { type: "post", id }, { scheduledAt: cur.scheduledAt });
   return getPost(db, id)!;

@@ -44,6 +44,20 @@ const ar = {
   snap_manual_note: "سناب شات غير متاح عبر Zernio حتى توافق Snap. المنشورات تصلك كمهمة لمشاركتها من جوالك.",
   prefs: "تفضيلاتك", viewer_note: "لديك صلاحية الاطلاع فقط.", advanced: "متقدم: مفاتيح تطبيقات Meta وX (غير مطلوبة الآن)", x_paused: "متوقف مؤقتًا — يحتاج تطبيق مطوّر من X", not_connected_hint: "غير مربوط بعد",
   err_generic: "حدث خطأ، حاول مرة أخرى", demo_none: "",
+  nav_inbox: "الرسائل", nav_overview: "الأرقام", nav_plan: "خطة الأسبوع", nav_facts: "الجديد", nav_more: "المزيد",
+  inbox_title: "التعليقات والرسائل", f_needs: "تحتاجك", f_auto: "أُرسلت تلقائيًا", f_all: "الكل", refresh: "تحديث", send: "إرسال", dismiss: "تجاهل", open_app: "افتح في التطبيق",
+  inbox_empty: "لا شيء ينتظر الرد", wait_owner: "ينتظر قرارك", drafted_ai: "مسودة جاهزة", sent_label: "أُرسل", failed_label: "تعذّر الإرسال", comment_on: "تعليق على", dm_label: "رسالة خاصة",
+  no_ai_note: "أضف مفتاح Anthropic في الإعدادات لتظهر مسودات الردود تلقائيًا.", learning_note: "وضع التعلّم: لا يُرسل شيء تلقائيًا، وكل تعديل منك يصير مثالًا يتعلم منه.",
+  overview_title: "الأرقام", followers: "المتابعون", views: "المشاهدات", likes: "الإعجابات", comments: "التعليقات", shares: "المشاركات", platform: "المنصة", total: "المجموع",
+  last7: "آخر ٧ أيام", vs_last_week: "مقارنة بالأسبوع الماضي", top_posts: "الأفضل هذا الأسبوع", weekly_report: "التقرير الأسبوعي", write_report: "اكتب التقرير الآن",
+  no_data: "لا أرقام بعد. اضغط تحديث بعد ربط الحسابات.", updated_at: "آخر تحديث",
+  plan_title: "خطة الأسبوع", plan_make: "جهّز خطة الأسبوع القادم", plan_making: "Claude يجهّز الخطة… قد تأخذ دقيقة", plan_none: "لا توجد خطة بعد. تُجهَّز تلقائيًا كل أحد الساعة ٨ مساءً.", script: "السكربت", open_post: "افتح المسودة", plan_for: "أسبوع",
+  facts_title: "الجديد في ديناصور", facts_sub: "سطر واحد لكل تغيير: مقهى جديد، عرض، تغيير. الردود والخطط تقرأ من هنا.", facts_ph: "مثال: أضفنا مقهى X في الخبر", facts_add: "أضف", facts_archive: "أرشفة", facts_expired: "انتهى",
+  more_title: "المزيد",
+  ai_key: "مفتاح Anthropic (للردود والخطط)", slack: "Slack", slack_ph: "https://hooks.slack.com/services/…", slack_note: "رابط Incoming Webhook لقناة التقارير. نرسل رسالة تجربة عند الحفظ.",
+  info_sheet: "ورقة المعلومات", info_sheet_note: "المقاهي، الأسئلة الشائعة، أي معلومة تحتاجها الردود. لا تكتب الأسعار هنا.", auto_send: "الإرسال التلقائي للردود البسيطة", auto_send_note: "يعمل فقط بعد أسبوعين من وضع التعلّم، وللمديح والأسئلة البسيطة فقط. الشكاوى تنتظرك دائمًا.",
+  notifications: "الإشعارات", enable_push: "فعّل الإشعارات على هذا الجهاز", push_on: "مفعّلة على هذا الجهاز", push_test: "أرسل تجربة", push_ios: "على الآيفون: أضف اللوحة للشاشة الرئيسية أولًا ثم افتحها من هناك.",
+  backups: "النسخ الاحتياطي", backup_now: "انسخ الآن", backup_note: "نسخة كل ليلة الساعة ٣ فجرًا. المجلد:", on: "تشغيل", off: "إيقاف",
 };
 
 export type Dict = typeof ar;
@@ -92,6 +106,20 @@ const en: Dict = {
   snap_manual_note: "Snapchat isn't available through Zernio until Snap approves it. Posts reach you as a task to share from your phone.",
   prefs: "Your preferences", viewer_note: "You have view-only access.", advanced: "Advanced: Meta and X app keys (not needed now)", x_paused: "Paused — needs an X developer app", not_connected_hint: "Not connected yet",
   err_generic: "Something went wrong, try again", demo_none: "",
+  nav_inbox: "Inbox", nav_overview: "Overview", nav_plan: "Weekly plan", nav_facts: "What's new", nav_more: "More",
+  inbox_title: "Comments and messages", f_needs: "Needs you", f_auto: "Auto-sent", f_all: "All", refresh: "Refresh", send: "Send", dismiss: "Dismiss", open_app: "Open in app",
+  inbox_empty: "Nothing waiting for a reply", wait_owner: "Waiting for you", drafted_ai: "Draft ready", sent_label: "Sent", failed_label: "Couldn't send", comment_on: "Comment on", dm_label: "Direct message",
+  no_ai_note: "Add the Anthropic key in Settings to get reply drafts automatically.", learning_note: "Learning mode: nothing is sent automatically, and every edit you make becomes an example.",
+  overview_title: "Overview", followers: "Followers", views: "Views", likes: "Likes", comments: "Comments", shares: "Shares", platform: "Platform", total: "Total",
+  last7: "Last 7 days", vs_last_week: "vs last week", top_posts: "Top posts this week", weekly_report: "Weekly report", write_report: "Write the report now",
+  no_data: "No numbers yet. Press Refresh once accounts are connected.", updated_at: "Updated",
+  plan_title: "Weekly plan", plan_make: "Draft next week now", plan_making: "Claude is drafting the plan… this can take a minute", plan_none: "No plan yet. It's drafted automatically every Sunday at 20:00.", script: "Script", open_post: "Open draft", plan_for: "Week of",
+  facts_title: "What's new at Dinasor", facts_sub: "One line per change: new café, promo, anything. Replies and plans read from here.", facts_ph: "e.g. Added Café X in Khobar", facts_add: "Add", facts_archive: "Archive", facts_expired: "Ended",
+  more_title: "More",
+  ai_key: "Anthropic key (replies and plans)", slack: "Slack", slack_ph: "https://hooks.slack.com/services/…", slack_note: "Incoming Webhook URL for the reports channel. We send a test message when you save.",
+  info_sheet: "Info sheet", info_sheet_note: "Cafés, FAQ, anything replies need to know. Don't put prices here.", auto_send: "Auto-send simple replies", auto_send_note: "Only after the 2-week learning mode, and only praise and simple questions. Complaints always wait for you.",
+  notifications: "Notifications", enable_push: "Turn on notifications on this device", push_on: "On for this device", push_test: "Send a test", push_ios: "On iPhone: add the dashboard to the Home Screen first, then open it from there.",
+  backups: "Backups", backup_now: "Back up now", backup_note: "Nightly at 03:00. Folder:", on: "On", off: "Off",
 };
 
 export const DICTS: Record<Lang, Dict> = { ar, en };
