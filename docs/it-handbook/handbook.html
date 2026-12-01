@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dinasor Social Platform: IT Handbook</title>
+<style>
+@font-face{font-family:'Readex Pro';font-weight:160 700;src:url('../../public/fonts/readex-pro-latin.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2190-2199,U+2212,U+2215,U+FEFF;}
+@font-face{font-family:'Readex Pro';font-weight:160 700;src:url('../../public/fonts/readex-pro-arabic.woff2') format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFC;}
+@page{size:A4;margin:0}
+:root{--bean:#4A2A20;--ink:#1E1411;--muted:#6E5F56;--faint:#A69990;--sun:#FFC425;--sun-soft:#FFF1C7;--milk:#FFF4E3;--kraft:#CDA06A;--sage:#8BA88A;--line:rgba(74,42,32,.13);--fill:rgba(74,42,32,.055);--ok:#2E7D32;--ok-bg:#E7F3E8;--wait:#8A5A00;--wait-bg:#FFF2D6;--bad:#C0362C;--bad-bg:#FCE9E6;--blue:#2a78d6;--blue-bg:#E6F0FB}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#d9d2cb}
+body{font-family:'Readex Pro',system-ui,sans-serif;color:var(--ink);font-size:9.6pt;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-variant-numeric:tabular-nums}
+.page{width:210mm;height:297mm;padding:17mm 17mm 16mm;background:#fff;position:relative;overflow:hidden;margin:0 auto 8mm;page-break-after:always;break-after:page;display:flex;flex-direction:column}
+.page:last-child{page-break-after:auto;break-after:auto}
+@media print{html,body{background:#fff}.page{margin:0}}
+.pg-foot{position:absolute;left:17mm;right:17mm;bottom:8mm;display:flex;justify-content:space-between;font-size:7.4pt;color:var(--faint);border-top:1px solid var(--line);padding-top:2.2mm}
+.pg-foot b{color:var(--muted);font-weight:600}
+.kicker{font-size:7.6pt;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--kraft);margin-bottom:2mm}
+h1{font-size:23pt;line-height:1.12;letter-spacing:-.02em;font-weight:700;color:var(--bean)}
+h2{font-size:15pt;line-height:1.2;letter-spacing:-.012em;font-weight:700;color:var(--bean);margin-bottom:3mm}
+h3{font-size:10.8pt;font-weight:700;color:var(--ink);margin:4.2mm 0 1.6mm}
+h4{font-size:9.6pt;font-weight:700;margin:2.6mm 0 1mm}
+p{margin-bottom:2mm}
+.lead{font-size:10.6pt;color:var(--muted);line-height:1.55;margin-bottom:4mm}
+.muted{color:var(--muted)} .small{font-size:8.2pt} .xs{font-size:7.6pt}
+b,strong{font-weight:650}
+a{color:var(--bean);text-decoration:none;border-bottom:1px solid var(--kraft)}
+code,.mono{font-family:'Cascadia Mono',Consolas,monospace;font-size:8.2pt;background:var(--fill);padding:.2mm 1.2mm;border-radius:1.2mm;color:var(--bean)}
+ul,ol{padding-left:5mm;margin-bottom:2mm} li{margin-bottom:.9mm} li::marker{color:var(--kraft)}
+table{width:100%;border-collapse:collapse;font-size:8.3pt;line-height:1.42;margin:1.5mm 0 3mm}
+th{text-align:left;font-size:7.4pt;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:650;padding:1.6mm 2mm;border-bottom:1.5px solid var(--bean)}
+td{padding:1.8mm 2mm;border-bottom:1px solid var(--line);vertical-align:top}
+tr.total td{border-top:1.5px solid var(--bean);border-bottom:0;font-weight:700}
+td.num,th.num{text-align:right;white-space:nowrap}
+.chip{display:inline-block;font-size:6.8pt;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:.5mm 1.8mm;border-radius:9mm;white-space:nowrap;vertical-align:1px}
+.c-built{background:var(--ok-bg);color:var(--ok)} .c-setup{background:var(--wait-bg);color:var(--wait)} .c-future{background:var(--blue-bg);color:var(--blue)} .c-owner{background:var(--bad-bg);color:var(--bad)}
+.box{border-radius:3mm;padding:3.6mm 4.2mm;margin:2mm 0 3mm;background:var(--milk)}
+.box.sun{background:var(--sun-soft)} .box.bean{background:var(--bean);color:var(--milk)} .box.bean b{color:var(--sun)}
+.box.line{background:#fff;border:1px solid var(--line)}
+.box h4:first-child,.box h3:first-child{margin-top:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:4mm} .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:3.5mm}
+.kpi{border-radius:3mm;background:var(--milk);padding:3.4mm 4mm}
+.kpi .k{font-size:7.4pt;font-weight:650;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.kpi .v{font-size:17pt;font-weight:700;color:var(--bean);letter-spacing:-.02em;line-height:1.15;margin:1mm 0 .6mm}
+.kpi .d{font-size:7.8pt;color:var(--muted);line-height:1.4}
+.kpi.sun{background:var(--sun)} .kpi.sun .k,.kpi.sun .d{color:var(--bean)}
+.story{border-left:2.4px solid var(--kraft);padding:1.2mm 0 1.2mm 3.4mm;margin:0 0 2.6mm}
+.story .as{font-weight:600}
+.story .ac{font-size:8pt;color:var(--muted);margin-top:.6mm}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:8mm;margin-bottom:1.8mm}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:.2mm;width:5.2mm;height:5.2mm;border-radius:50%;background:var(--sun);color:var(--bean);font-weight:700;font-size:7.6pt;display:grid;place-items:center}
+.who{display:inline-block;font-size:7pt;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:9mm;padding:0 1.6mm;margin-left:1mm;vertical-align:1px}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:6mm;margin-bottom:4mm;padding-bottom:3mm;border-bottom:1.5px solid var(--bean)}
+.sec-head .no{font-size:30pt;font-weight:700;color:var(--sun);line-height:.9;-webkit-text-stroke:.6px var(--bean)}
+.flow{display:flex;align-items:stretch;gap:2mm;margin:2mm 0 3mm}
+.flow .n{flex:1;border-radius:2.4mm;background:var(--milk);padding:2.4mm 2.6mm;font-size:7.8pt;line-height:1.35}
+.flow .n b{display:block;font-size:8.4pt;color:var(--bean)}
+.flow .arr{align-self:center;color:var(--kraft);font-weight:700}
+/* cover */
+.cover{background:var(--bean);color:var(--milk);padding:0}
+.cover .top{padding:20mm 18mm 0;display:flex;justify-content:space-between;align-items:center}
+.cover .wm{height:13mm}
+.cover .body{padding:26mm 18mm 0;flex:1}
+.cover h1{color:var(--milk);font-size:34pt;line-height:1.05;letter-spacing:-.025em;max-width:150mm}
+.cover h1 span{color:var(--sun)}
+.cover .sub{font-size:12.5pt;color:rgba(255,244,227,.78);margin-top:6mm;max-width:140mm;line-height:1.5}
+.cover .meta{display:grid;grid-template-columns:repeat(3,auto);gap:3mm 12mm;margin-top:14mm;font-size:8.6pt}
+.cover .meta .k{color:var(--kraft);font-weight:650;text-transform:uppercase;letter-spacing:.08em;font-size:7.2pt}
+.cover .mascot{position:absolute;right:12mm;bottom:22mm;width:78mm}
+.cover .band{position:absolute;left:0;right:0;bottom:0;height:16mm;background:var(--sun);display:flex;align-items:center;padding:0 18mm;color:var(--bean);font-weight:650;font-size:8.6pt;justify-content:space-between}
+.toc{list-style:none;padding:0;margin-top:2mm}
+.toc li{display:flex;gap:4mm;align-items:baseline;padding:1.25mm 0;border-bottom:1px solid var(--line);font-size:9.2pt}
+.toc .n{font-weight:700;color:var(--kraft);width:8mm}
+.toc .t{flex:1;font-weight:600}
+.toc .p{color:var(--muted);font-size:8.6pt}
+.legend{display:flex;gap:4mm;flex-wrap:wrap;margin:1mm 0 4mm;font-size:8pt;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<!-- 1 COVER -->
+<section class="page cover">
+  <div class="top"><img class="wm" src="../../public/brand/wordmark-cream.png" alt="Dinasor"><span class="xs" style="color:rgba(255,244,227,.6);letter-spacing:.12em;text-transform:uppercase;font-weight:650">Internal · IT team</span></div>
+  <div class="body">
+    <h1>Social media &amp; customer service platform: <span>IT handbook</span></h1>
+    <p class="sub">What we need, which tools to use for each part, what it costs per month, and a step-by-step guide to set it all up and keep it running.</p>
+    <div class="meta">
+      <div><div class="k">Version</div>1.0</div>
+      <div><div class="k">Date</div>1 December 2026</div>
+      <div><div class="k">Owner</div>Dinasor social media</div>
+      <div><div class="k">Covers</div>Instagram · TikTok · Snapchat · WhatsApp · YouTube (next)</div>
+      <div><div class="k">Status</div>Dashboard live; accounts to connect</div>
+      <div><div class="k">Prices</div>Checked 1 Dec 2026 (USD)</div>
+    </div>
+  </div>
+  <img class="mascot" src="../../public/brand/02-wave.png" alt="">
+  <div class="band"><span>Dinasor · ديناصور</span><span>Prices change: re-check the sources in section 9 before buying</span></div>
+</section>
+
+<!-- 2 SUMMARY + TOC -->
+<section class="page">
+  <div class="kicker">Start here</div>
+  <h2>Summary</h2>
+  <p class="lead">Dinasor already has its own social media dashboard (built Nov–Dec 2026). It schedules posts, answers comments and DMs with AI, runs a WhatsApp customer-service bot with a human takeover, and reports on results. <b>Most features are built.</b> What's left for IT is to connect the company accounts and services, choose where it runs, and own it going forward.</p>
+  <div class="grid3" style="margin-bottom:4mm">
+    <div class="kpi sun"><div class="k">Recommended monthly cost</div><div class="v">≈ $42–182</div><div class="d">The top end is daily Snapchat ($100) and a 24/7 server. Section 5.</div></div>
+    <div class="kpi"><div class="k">All-in-one tools instead</div><div class="v">$400–800+</div><div class="d">Sprout Social Advanced is $399 per seat, and it has no Snapchat posting or WhatsApp bot.</div></div>
+    <div class="kpi"><div class="k">IT setup time</div><div class="v">≈ 1–2 days</div><div class="d">Most of it is waiting for Meta and Snapchat approvals.</div></div>
+  </div>
+  <h3 style="margin-top:2mm">Recommended stack (one line each)</h3>
+  <table>
+    <tr><th style="width:30%">Need</th><th>Use</th><th class="num">Monthly</th></tr>
+    <tr><td>Post to Instagram, TikTok, YouTube (+ Facebook, Threads, LinkedIn later)</td><td><b>Zernio</b> (one API for all, includes comments and DMs)</td><td class="num">first 2 free, then $6 per account</td></tr>
+    <tr><td>Post to Snapchat (Stories, Spotlight)</td><td><b>bundle.social</b> (Snap-approved partner)</td><td class="num">$0 (20 posts) or $100</td></tr>
+    <tr><td>WhatsApp customer service</td><td><b>Zernio WhatsApp</b> + Meta's message fees</td><td class="num">$6 + ≈ $0–15</td></tr>
+    <tr><td>AI replies, captions, weekly plan</td><td><b>Anthropic Claude</b> (Sonnet 5.5 for replies)</td><td class="num">≈ $10–40</td></tr>
+    <tr><td>Where it runs</td><td>Today: owner's PC. <b>Recommended: small cloud server</b></td><td class="num">$0 → $12</td></tr>
+    <tr><td>Private access for staff (phone + laptop)</td><td><b>Tailscale</b> (free, up to 6 users)</td><td class="num">$0</td></tr>
+    <tr><td>Alerts and weekly report</td><td>Built-in phone notifications + <b>Slack</b> webhook</td><td class="num">$0</td></tr>
+  </table>
+  <h3 style="margin-top:2mm">Contents</h3>
+  <ol class="toc">
+    <li><span class="n">1</span><span class="t">What exists today (how it works)</span><span class="p">p. 3</span></li>
+    <li><span class="n">2</span><span class="t">Requirements as user stories</span><span class="p">p. 4–5</span></li>
+    <li><span class="n">3</span><span class="t">Best tool for each requirement (with alternatives)</span><span class="p">p. 6–7</span></li>
+    <li><span class="n">4</span><span class="t">Choosing the AI for customer service</span><span class="p">p. 8</span></li>
+    <li><span class="n">5</span><span class="t">Monthly cost breakdown</span><span class="p">p. 9</span></li>
+    <li><span class="n">6</span><span class="t">Setup manual, step by step</span><span class="p">p. 10–12</span></li>
+    <li><span class="n">7</span><span class="t">Go-live checklist</span><span class="p">p. 13</span></li>
+    <li><span class="n">8</span><span class="t">Running it: security, maintenance, handoff</span><span class="p">p. 14</span></li>
+    <li><span class="n">9</span><span class="t">Appendix: settings, files and sources</span><span class="p">p. 15</span></li>
+  </ol>
+  <div class="pg-foot"><span><b>Dinasor</b> · IT handbook v1.0</span><span>2</span></div>
+</section>
+
+<!-- 3 HOW IT WORKS -->
+<section class="page">
+  <div class="sec-head"><div><div class="kicker">Section 1</div><h2 style="margin:0">What exists today</h2></div><div class="no">1</div></div>
+  <p>The dashboard is a web app the team opens in a browser or installs on the phone (Add to Home Screen). Code: Next.js (TypeScript) + SQLite, in one folder. It talks to outside services only through official APIs: <b>no scraping, bots or unofficial tools</b>, so the accounts are never at risk of a ban.</p>
+  <h3>How the pieces connect</h3>
+  <div class="flow">
+    <div class="n"><b>Team</b>Browser / phone app. Each person signs in with their own name + PIN.</div><div class="arr">→</div>
+    <div class="n"><b>Dinasor dashboard</b>Schedules posts, inbox, AI drafts, reports. Stores data and media.</div><div class="arr">→</div>
+    <div class="n"><b>Zernio</b>Instagram, TikTok, WhatsApp, (YouTube, Facebook…)</div>
+  </div>
+  <div class="flow">
+    <div class="n"><b>bundle.social</b>Snapchat Stories and Spotlight</div><div class="arr">·</div>
+    <div class="n"><b>Anthropic Claude</b>Reply drafts, WhatsApp bot, captions from video, weekly plan and report</div><div class="arr">·</div>
+    <div class="n"><b>Tailscale</b>Private network: only staff devices reach the dashboard. Public: only /media and /hooks</div>
+  </div>
+  <h3>What's built</h3>
+  <div class="grid2">
+    <div>
+      <h4>Publishing</h4>
+      <ul class="small">
+        <li>Composer: drop a video and the format, accounts, best time, caption and hashtags are filled in; templates for stories</li>
+        <li>Approval flow, calendar (week, month, list), drag to reschedule, platform filter</li>
+        <li>Campaigns, asset library, hashtag sets, tracked links (UTM)</li>
+        <li>Snapchat by phone until bundle.social is connected</li>
+      </ul>
+      <h4>Analytics</h4>
+      <ul class="small">
+        <li>Home: followers, this week vs last week, top posts, coming up</li>
+        <li>Reports: profiles, audience, posts, best times, inbox and team, tags; any date range; CSV export</li>
+        <li>Weekly report to Slack (Sunday 19:00), weekly AI content plan (Sunday 20:00)</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Engagement</h4>
+      <ul class="small">
+        <li>Smart Inbox: Instagram comments and DMs, TikTok comments, WhatsApp chats; DMs grouped per chat</li>
+        <li>Assign, tag, complete, saved replies, "someone else is replying" warning, history</li>
+        <li>AI reply drafts; auto-send for safe categories after a 2-week learning period (opt-in)</li>
+        <li>WhatsApp bot with handoff to a person and per-chat takeover</li>
+      </ul>
+      <h4>Team and safety</h4>
+      <ul class="small">
+        <li>Roles: Admin, Editor, Viewer; invites; activity log</li>
+        <li>"Evergreen" rule: posts and replies can't contain prices or numbers</li>
+        <li>Nightly backups, phone notifications, Arabic/English, light/dark</li>
+      </ul>
+    </div>
+  </div>
+  <div class="box sun"><h4>Where it runs now</h4><p class="small" style="margin:0">On the owner's Windows PC (<span class="mono">Desktop\dinasor-dashboard</span>), started automatically at log-on. Private link for staff via Tailscale: <span class="mono">https://desktop-8lhbipg.tailde23ed.ts.net:7443</span>. This works, but <b>everything stops when that PC is off</b>, which matters for the WhatsApp bot. Section 6.1 explains the move to a small cloud server.</p></div>
+  <div class="pg-foot"><span><b>Dinasor</b> · IT handbook v1.0</span><span>3</span></div>
+</section>
+
+<!-- 4 USER STORIES 1 -->
+<section class="page">
+  <div class="sec-head"><div><div class="kicker">Section 2</div><h2 style="margin:0">Requirements as user stories</h2></div><div class="no">2</div></div>
+  <div class="legend"><span><span class="chip c-built">Built</span> works in the dashboard today</span><span><span class="chip c-setup">Needs setup</span> built, waiting for an account or key</span><span><span class="chip c-future">Future</span> not built yet</span></div>
+  <h3>A. Publishing</h3>
+  <div class="story"><div class="as">As the social media lead, I drop a video in the composer and it fills in the rest, so posting takes a minute. <span class="chip c-built">Built</span></div><div class="ac">Format, accounts, next best time and hashtag sets are filled in automatically. With the AI key, the caption and hashtags are written from 3 frames of the video. Nothing posts without a person pressing Schedule.</div></div>
+  <div class="story"><div class="as">As an editor, I schedule one post to several platforms and see it on a calendar. <span class="chip c-built">Built</span></div><div class="ac">Week/month/list views; drag to move; filter by platform; drafts need approval; failed posts show the reason and a retry.</div></div>
+  <div class="story"><div class="as">As the team, we post to Instagram and TikTok automatically. <span class="chip c-built">Built</span></div><div class="ac">Through Zernio. Already connected for @dinasorapp.</div></div>
+  <div class="story"><div class="as">As the team, Snapchat Stories and Spotlight go out automatically too. <span class="chip c-setup">Needs setup</span></div><div class="ac">Through bundle.social. Until connected, the dashboard reminds a person to post it from the phone.</div></div>
+  <div class="story"><div class="as">As the business, we can add YouTube (Shorts) later without new tools. <span class="chip c-future">Future</span></div><div class="ac">Zernio already supports YouTube; the dashboard needs a small addition (about a day of work). Same for Facebook, Threads and LinkedIn.</div></div>
+  <div class="story"><div class="as">As the brand owner, no post or reply ever states a price, discount or plan number. <span class="chip c-built">Built</span></div><div class="ac">Checked on save, on AI drafts and on saved replies. People are pointed to the app instead.</div></div>
+  <h3>B. Comments and direct messages</h3>
+  <div class="story"><div class="as">As a team member, I see every comment and DM in one inbox and can reply from it. <span class="chip c-built">Built</span></div><div class="ac">Instagram comments + DMs and TikTok comments. Filters by status, person, platform, type, tag. DMs grouped per chat. TikTok DMs: not available through any API in Saudi Arabia (reply in the app).</div></div>
+  <div class="story"><div class="as">As the lead, AI drafts a reply in our Saudi voice; simple ones can go out on their own. <span class="chip c-setup">Needs setup</span></div><div class="ac">Needs the Anthropic key. 14-day learning mode (drafts only), then auto-send can be switched on for praise, how-it-works, cafés and link questions. Complaints, billing, partners, press and negativity always wait for a person.</div></div>
+  <div class="story"><div class="as">As a team, we don't answer the same message twice or step on each other. <span class="chip c-built">Built</span></div><div class="ac">Assign to a person, "X is replying" warning, tags, complete, saved replies, history of the person.</div></div>
+  <div class="pg-foot"><span><b>Dinasor</b> · IT handbook v1.0</span><span>4</span></div>
+</section>
+
+<!-- 5 USER STORIES 2 -->
+<section class="page">
+  <h3 style="margin-top:0">C. WhatsApp customer service</h3>
+  <div class="story"><div class="as">As a customer, I message Dinasor's WhatsApp and get a correct answer in seconds, any time. <span class="chip c-setup">Needs setup</span></div><div class="ac">Bot answers simple questions (how it works, cafés, links). Needs: WhatsApp number connected in Zernio, Anthropic key, and the server running 24/7 (section 6.1).</div></div>
+  <div class="story"><div class="as">As support staff, risky chats come to us with an alert, and the customer is told someone will reply. <span class="chip c-built">Built</span></div><div class="ac">Complaints, payments, partnerships or unclear chats: one holding message (editable), phone alert, bot goes quiet in that chat.</div></div>
+  <div class="story"><div class="as">As support staff, I can take over any chat and hand it back to the bot. <span class="chip c-built">Built</span></div><div class="ac">Replying takes the chat over. "Hand back to bot", or 24 hours without a team reply, returns it to the bot.</div></div>
+  <h3>D. Insights</h3>
+  <div class="story"><div class="as">As the lead, the home page shows how our accounts are doing at a glance. <span class="chip c-built">Built</span></div><div class="ac">Followers per account and change, this week vs last week, top posts, coming up, next best times, what's new.</div></div>
+  <div class="story"><div class="as">As management, I get reports for any period and a weekly summary. <span class="chip c-built">Built</span></div><div class="ac">7/30/90/365 days or a custom range; CSV export; weekly report to Slack. History: up to a year back (the most Zernio allows).</div></div>
+  <h3>E. Team, access and reliability</h3>
+  <div class="story"><div class="as">As the company, several employees use it at once, each with their own login, and it can be handed over easily. <span class="chip c-built">Built</span></div><div class="ac">Roles Admin/Editor/Viewer, invite links, activity log. No personal accounts as dependencies: every outside service uses the company email.</div></div>
+  <div class="story"><div class="as">As staff, I use it from my phone like an app and get notified when something needs me. <span class="chip c-setup">Needs setup</span></div><div class="ac">Install Tailscale on the phone, open the link, Add to Home Screen, turn on notifications in Settings.</div></div>
+  <div class="story"><div class="as">As the business, the bot and scheduled posts keep working when the owner's PC is off. <span class="chip c-future">Future</span></div><div class="ac">Move to a small cloud server (section 6.1). Until then: keep the PC on and plugged in.</div></div>
+  <div class="story"><div class="as">As the business, nothing is lost if a computer breaks. <span class="chip c-built">Built</span></div><div class="ac">Nightly backup at 03:00 of the database and media. IT should copy backups off the machine (cloud server snapshots or a company drive).</div></div>
+  <h3>F. Content creation</h3>
+  <div class="story"><div class="as">As the lead, I get on-brand photos without AI-drawn Arabic text. <span class="chip c-built">Built</span></div><div class="ac">Branded templates set the Arabic text in Readex Pro; photos come from Higgsfield (current subscription) or uploads.</div></div>
+  <div class="pg-foot"><span><b>Dinasor</b> · IT handbook v1.0</span><span>5</span></div>
+</section>
+
+<!-- 6 TOOLS 1 -->
+<section class="page">
+  <div class="sec-head"><div><div class="kicker">Section 3</div><h2 style="margin:0">Best tool for each requirement</h2></div><div class="no">3</div></div>
+  <p class="small muted">Judged on: official and ban-safe, cost for a small team, covers Saudi Arabia, works with what's built, easy to hand over. Prices checked 1 Dec 2026.</p>
+  <h3>3.1 Posting + inbox for Instagram, TikTok, YouTube, Facebook, Threads, LinkedIn</h3>
+  <table>
+    <tr><th style="width:22%">Option</th><th>What you get</th><th style="width:26%">Cost</th></tr>
+    <tr><td><b>Zernio</b> <span class="chip c-built">chosen</span></td><td>One API for 16 platforms incl. YouTube, Facebook, Threads, LinkedIn, X. Publishing, comments, DMs, analytics, WhatsApp. Already integrated. No Meta/TikTok developer apps or audits needed.</td><td>First 2 accounts free; $6 per account (3–10); 10,000 sent messages free per month</td></tr>
+    <tr><td>Direct platform APIs</td><td>Meta (Instagram) and TikTok official APIs. Free, but each needs its own developer app and review. <b>TikTok: until the app passes TikTok's audit, every post is private-only.</b> Code for direct Instagram and X exists (Settings → Advanced).</td><td>Free; weeks of app review</td></tr>
+    <tr><td>Ayrshare</td><td>Similar one-API service, includes Snapchat.</td><td>From $149/month, no free plan</td></tr>
+  </table>
+  <h3>3.2 Snapchat (Stories and Spotlight)</h3>
+  <table>
+    <tr><th style="width:22%">Option</th><th>What you get</th><th style="width:26%">Cost</th></tr>
+    <tr><td><b>bundle.social</b> <span class="chip c-built">chosen</span></td><td>Snap-approved partner. Stories (photo/video) and Spotlight (video 5–180 s, caption ≤160 characters). Already integrated.</td><td>Free: 20 posts/month (max 5 Snapchat/day). Pro: $100/month</td></tr>
+    <tr><td>Zernio</td><td>Snapchat is "closed beta": Snap has not approved Zernio yet. Re-check later; switching would save the bundle.social fee.</td><td>n/a today</td></tr>
+    <tr><td>Ayrshare</td><td>Works, but more expensive for one account.</td><td>From $149/month</td></tr>
+  </table>
+  <h3>3.3 YouTube (future)</h3>
+  <table>
+    <tr><th style="width:22%">Option</th><th>What you get</th><th style="width:26%">Cost</th></tr>
+    <tr><td><b>Zernio</b> <span class="chip c-future">recommended</span></td><td>Connect the channel with the company Google account; same flow as Instagram/TikTok. Dashboard needs about a day of work to add it.</td><td>$6/month (one more account)</td></tr>
+    <tr><td>YouTube Data API (direct)</td><td>Free, but uploads cost 1,600 of 10,000 daily quota units, so about <b>6 uploads per day</b>; more needs a Google audit. Needs a Google Cloud project and OAuth app verification.</td><td>Free</td></tr>
+  </table>
+  <h3>3.4 X (Twitter), paused</h3>
+  <p class="small">X is now pay-per-use (no new $200/month plans): <b>$0.015 per post</b>, <b>$0.20 per post with a link</b>, through Zernio or a direct X developer account. At about 60 posts a month that's ≈ $1–12. Turn it on only if X matters for the audience.</p>
+  <div class="pg-foot"><span><b>Dinasor</b> · IT handbook v1.0</span><span>6</span></div>
+</section>
+
+<!-- 7 TOOLS 2 -->
+<section class="page">
+  <h3 style="margin-top:0">3.5 WhatsApp customer service</h3>
+  <table>
+    <tr><th style="width:22%">Option</th><th>What you get</th><th style="width:26%">Cost per month</th></tr>
+    <tr><td><b>Zernio WhatsApp + our bot</b> <span class="chip c-built">chosen</span></td><td>Official WhatsApp Business Platform through Zernio (Meta sign-in, no developer app). Chats in our inbox, our AI bot, handoff and takeover. Can keep the number on the WhatsApp Business app too ("coexistence").</td><td>$6 + Meta fees + AI (≈ $10–30)</td></tr>
+    <tr><td>WhatsApp Cloud API direct</td><td>Same Meta platform without Zernio. Needs a Meta developer app, business verification, webhooks. More work, saves $6.</td><td>Meta fees only</td></tr>
+    <tr><td>WATI / respond.io / Zoko</td><td>Ready-made WhatsApp inbox + chatbot, separate from our dashboard (second place to work).</td><td>WATI $59+, Zoko ≈ $75+, respond.io $159+</td></tr>
+  </table>
+  <div class="box line small"><b>Meta's WhatsApp fees (Saudi Arabia, paid to Meta on every option):</b> replies inside 24 hours of the customer's message: first 1,000 a month per number free, then charged at the utility rate (≈ SAR 0.04 ≈ $0.011 each). Marketing templates (messages we start) ≈ SAR 0.19–0.22 each. Check Meta's rate card before running campaigns.</div>
+  <h3>3.6 Where it runs</h3>
+  <table>
+    <tr><th style="width:22%">Option</th><th>Notes</th><th style="width:26%">Cost per month</th></tr>
+    <tr><td>Owner's PC (today)</td><td>Works now. Stops when the PC is off, sleeps or loses internet. Tied to one person's machine.</td><td>$0</td></tr>
+    <tr><td><b>Small cloud server</b> <span class="chip c-future">recommended</span></td><td>DigitalOcean Basic (2 GB RAM, 1 vCPU, 50 GB) or Hetzner Cloud. Always on, company-owned, snapshots for backup. Keep staff access private with Tailscale.</td><td>DigitalOcean $12 (+$2.40 backups); Hetzner from €5.49</td></tr>
+  </table>
+  <h3>3.7 Everything else</h3>
+  <table>
+    <tr><th style="width:22%">Need</th><th>Use</th><th style="width:26%">Cost</th></tr>
+    <tr><td>Private staff access</td><td><b>Tailscale</b>: phones and laptops join a private network; only they can open the dashboard. Free plan: up to 6 users.</td><td>$0 (paid plans if more users)</td></tr>
+    <tr><td>AI</td><td><b>Anthropic Claude</b>, see section 4.</td><td>≈ $10–40</td></tr>
+    <tr><td>Brand images and video</td><td><b>Higgsfield</b> (current subscription, company login).</td><td>existing</td></tr>
+    <tr><td>Weekly report</td><td><b>Slack</b> incoming webhook into a channel.</td><td>$0</td></tr>
+    <tr><td>Code</td><td><b>GitHub</b>: move the repository to a company organisation (today it is under a personal account).</td><td>$0</td></tr>
+    <tr><td>Passwords and keys</td><td>A company password manager (e.g. 1Password or Bitwarden). Every service on the company email with 2-step login.</td><td>company tool</td></tr>
+  </table>
+  <div class="box"><h4>Why not one all-in-one tool?</h4><p class="small" style="margin:0">Sprout Social: $79 per seat (Essentials); Smart Inbox + AI replies need Advanced at <b>$399 per seat</b>. Hootsuite: from $99 per user. Neither covers our WhatsApp bot or Snapchat posting, and each seat is per person. Our own dashboard has these features for one flat cost, no seat limits, and our brand rules built in.</p></div>
+  <div class="pg-foot"><span><b>Dinasor</b> · IT handbook v1.0</span><span>7</span></div>
+</section>
+
+<!-- 8 AI -->
+<section class="page">
+  <div class="sec-head"><div><div class="kicker">Section 4</div><h2 style="margin:0">Choosing the AI for customer service</h2></div><div class="no">4</div></div>
+  <p>The AI does five jobs: reply drafts for comments and DMs, the WhatsApp bot, captions written from a video's frames, the weekly content plan, and the weekly report. What matters: <b>good Saudi Arabic</b>, following strict rules (no prices, no invented cafés, hand risky messages to a person), reliable structured answers, and cost per reply.</p>
+  <h3>Prices (USD per 1 million tokens, 1 Dec 2026)</h3>
+  <table>
+    <tr><th>Model</th><th>Tier</th><th class="num">Input</th><th class="num">Output</th><th class="num">≈ per reply*</th><th class="num">≈ 3,000 replies/month</th></tr>
+    <tr><td><b>Claude Sonnet 5.5</b></td><td>balanced</td><td class="num">$2</td><td class="num">$10</td><td class="num">$0.007</td><td class="num"><b>≈ $20</b></td></tr>
+    <tr><td>Claude Opus 5.5</td><td>most capable</td><td class="num">$4</td><td class="num">$20</td><td class="num">$0.013</td><td class="num">≈ $40</td></tr>
+    <tr><td>Claude Haiku 5.5</td><td>fast, cheapest</td><td class="num">$0.10</td><td class="num">$0.50</td><td class="num">$0.0004</td><td class="num">≈ $1</td></tr>
+    <tr><td>OpenAI gpt-6.2-astra</td><td>flagship</td><td class="num">$8</td><td class="num">$40</td><td class="num">$0.026</td><td class="num">≈ $80</td></tr>
+    <tr><td>OpenAI gpt-6-luna</td><td>small</td><td class="num">$0.10</td><td class="num">$0.50</td><td class="num">$0.0004</td><td class="num">≈ $1</td></tr>
+    <tr><td>Google gemini-4-carbon</td><td>flagship</td><td class="num">$4</td><td class="num">$20</td><td class="num">$0.013</td><td class="num">≈ $40</td></tr>
+    <tr><td>Google gemini-3.8-flash</td><td>fast</td><td class="num">$0.75</td><td class="num">$3.75</td><td class="num">$0.003</td><td class="num">≈ $8</td></tr>
+  </table>
+  <p class="xs muted">*Estimate per reply: a ~6,000-token brand-rules prompt (cached, so billed at the cache price), ~1,500 tokens of message and context, ~300 tokens of answer. Real costs depend on traffic; the Anthropic console shows actual spend. Note: this handbook was prepared with the help of Claude (Anthropic); the price table is there so IT can compare the providers independently.</p>
+  <div class="box bean">
+    <h4 style="color:var(--sun)">Recommendation</h4>
+    <ul class="small" style="margin:0;padding-left:4mm">
+      <li><b>Claude Sonnet 5.5 for replies and the WhatsApp bot.</b> Strong Arabic and rule-following at half Opus's price.</li>
+      <li><b>Keep Claude Opus 5.5 for the weekly plan and report</b> (a few calls a week, so cost is tiny).</li>
+      <li>If volume grows a lot (10,000+ messages a month), test <b>Haiku 5.5</b> for the simple categories first.</li>
+      <li>The dashboard is built on Anthropic's SDK with structured outputs, caching and our brand rules. Switching to OpenAI or Google is possible but means rewriting <span class="mono" style="background:rgba(255,244,227,.12);color:var(--milk)">src/lib/ai.ts</span> and re-testing; there's no price reason to switch.</li>
+    </ul>
+  </div>
+  <h3>How to change the model</h3>
+  <p class="small">The model is one line in <span class="mono">src/lib/ai.ts</span>: <span class="mono">export const MODEL = "claude-opus-5-5";</span>. Today all five jobs use Opus 5.5. To follow the recommendation, a developer changes reply drafts, the WhatsApp bot and captions to <span class="mono">claude-sonnet-5-5</span>, runs <span class="mono">npm test</span>, redeploys, and checks a week of drafts in the inbox before turning on auto-send.</p>
+  <h3>Safety rules the AI follows (already built)</h3>
+  <ul class="small">
+    <li>Never states prices, discounts or plan numbers; replies with a number are never auto-sent.</li>
+    <li>Facts (cafés, promos) only from the "What's new" log; never invented.</li>
+    <li>Complaints, billing, partnerships, press, influencers, negativity, anything unclear: a person decides.</li>
+    <li>14-day learning period: drafts only; auto-send is opt-in afterwards (WhatsApp bot has its own switch).</li>
+  </ul>
+  <div class="pg-foot"><span><b>Dinasor</b> · IT handbook v1.0</span><span>8</span></div>
+</section>
+
+<!-- 9 COSTS -->
+<section class="page">
+  <div class="sec-head"><div><div class="kicker">Section 5</div><h2 style="margin:0">Monthly cost breakdown</h2></div><div class="no">5</div></div>
+  <p class="small muted">USD per month, prices checked 1 Dec 2026. Ranges where usage decides the bill. Zernio's first 2 accounts are free, so the 3rd and later accounts cost $6 each.</p>
+  <table>
+    <tr><th style="width:34%">Item</th><th class="num">A · Start now</th><th class="num">B · Recommended</th><th class="num">C · Full growth</th></tr>
+    <tr><td>Zernio: Instagram + TikTok</td><td class="num">$0</td><td class="num">$0</td><td class="num">$0</td></tr>
+    <tr><td>Zernio: WhatsApp</td><td class="num">$6</td><td class="num">$6</td><td class="num">$6</td></tr>
+    <tr><td>Zernio: YouTube</td><td class="num">–</td><td class="num">$6</td><td class="num">$6</td></tr>
+    <tr><td>Zernio: Facebook, Threads, LinkedIn</td><td class="num">–</td><td class="num">–</td><td class="num">$18</td></tr>
+    <tr><td>X pay-per-post (~60 posts)</td><td class="num">–</td><td class="num">–</td><td class="num">$1–12</td></tr>
+    <tr><td>Snapchat via bundle.social</td><td class="num">$0 <span class="xs muted">(≤20/mo)</span></td><td class="num">$100 <span class="xs muted">(daily)</span></td><td class="num">$100</td></tr>
+    <tr><td>Claude API (replies, bot, captions, plans)</td><td class="num">$10–25</td><td class="num">$15–40</td><td class="num">$30–80</td></tr>
+    <tr><td>Meta WhatsApp fees</td><td class="num">$0–5</td><td class="num">$0–15</td><td class="num">$10–40</td></tr>
+    <tr><td>Cloud server + backups</td><td class="num">$0 <span class="xs muted">(PC)</span></td><td class="num">$15</td><td class="num">$15</td></tr>
+    <tr><td>Tailscale, Slack, GitHub</td><td class="num">$0</td><td class="num">$0</td><td class="num">$0</td></tr>
+    <tr class="total"><td>Total per month</td><td class="num">≈ $16–36</td><td class="num">≈ $142–182</td><td class="num">≈ $186–277</td></tr>
+  </table>
+  <div class="grid3">
+    <div class="kpi"><div class="k">A · Start now</div><div class="d" style="margin-top:1mm">Everything we have, on the owner's PC. Snapchat up to 20 posts a month on the free plan. Good for the next few weeks.</div></div>
+    <div class="kpi sun"><div class="k">B · Recommended</div><div class="d" style="margin-top:1mm">24/7 cloud server (so the WhatsApp bot never sleeps), daily Snapchat, YouTube added. <b>Without daily Snapchat: ≈ $42–82.</b></div></div>
+    <div class="kpi"><div class="k">C · Full growth</div><div class="d" style="margin-top:1mm">Every major platform incl. Facebook, Threads, LinkedIn and X, higher message volume.</div></div>
+  </div>
+  <h3>One-time costs</h3>
+  <table>
+    <tr><th>Item</th><th>Cost</th><th>Note</th></tr>
+    <tr><td>Developer time: move to cloud server</td><td>≈ 0.5–1 day</td><td>Linux service + reverse proxy (section 6.1)</td></tr>
+    <tr><td>Developer time: add YouTube (and later FB/Threads/LinkedIn)</td><td>≈ 1 day each batch</td><td>Same pattern as TikTok via Zernio</td></tr>
+    <tr><td>Developer time: switch replies to Sonnet 5.5</td><td>≈ 1 hour + a week of checking</td><td>Section 4</td></tr>
+  </table>
+  <h3>For comparison</h3>
+  <table>
+    <tr><th>Instead of our dashboard</th><th class="num">Monthly</th><th>Missing</th></tr>
+    <tr><td>Sprout Social Advanced, 2 seats</td><td class="num">$798</td><td>WhatsApp bot, Snapchat posting</td></tr>
+    <tr><td>Hootsuite Standard, 2 users + WATI Growth</td><td class="num">≈ $257</td><td>Two separate tools; no Snapchat posting; per-user seats</td></tr>
+  </table>
+  <div class="pg-foot"><span><b>Dinasor</b> · IT handbook v1.0</span><span>9</span></div>
+</section>
+
+<!-- 10 SETUP 1 -->
+<section class="page">
+  <div class="sec-head"><div><div class="kicker">Section 6</div><h2 style="margin:0">Setup manual, step by step</h2></div><div class="no">6</div></div>
+  <div class="box sun small"><b>Before you start (applies to every step):</b> create every outside account with the <b>company email</b>, store logins and keys in the company password manager, turn on 2-step login, and add <b>two admins</b> wherever a service allows. Never paste keys into chat or email: keys go only into the dashboard's Settings page (or the server's <span class="mono">.env</span>). <span class="who">Owner</span> = needs the social media owner's phone or login.</div>
+  <h3>6.1 Server: keep it on the PC, or move to the cloud</h3>
+  <h4>Option A: stay on the owner's PC (works today)</h4>
+  <ol class="steps small">
+    <li>Keep the PC on, plugged in, with sleep turned off. The dashboard starts at Windows log-on (task "Dinasor Dashboard").</li>
+    <li>Updates: in <span class="mono">Desktop\dinasor-dashboard</span> run <span class="mono">git pull</span>, then double-click <span class="mono">SETUP.bat</span>. Settings and data are kept.</li>
+    <li>Logs: <span class="mono">data\logs\server.log</span>. Back up the <span class="mono">data\</span> folder to a company drive weekly.</li>
+  </ol>
+  <h4>Option B: small cloud server (recommended)</h4>
+  <ol class="steps small">
+    <li>Create a DigitalOcean Droplet (Basic, 2 GB RAM, Ubuntu LTS, Frankfurt or closest region) or a Hetzner Cloud server, on a company account. Turn on weekly backups.</li>
+    <li>Install Node.js 22.13 or newer (24 LTS works), Git, and Tailscale. Join the server to the company tailnet (<span class="mono">tailscale up</span>).</li>
+    <li>Move the code to a company GitHub organisation, then <span class="mono">git clone</span> it to <span class="mono">/opt/dinasor</span>; run <span class="mono">npm ci</span> and <span class="mono">npm run build</span>.</li>
+    <li>Copy <span class="mono">data/</span> from the PC (stop the PC's task first: <span class="mono">Stop-ScheduledTask "Dinasor Dashboard"</span>). It holds the database, media, settings and keys.</li>
+    <li>Create <span class="mono">.env</span> (appendix): <span class="mono">PORT=3100</span>, <span class="mono">DATA_DIR=./data</span>, <span class="mono">SESSION_SECRET</span> (copy the old one so sessions keep working), <span class="mono">PRIVATE_BASE_URL</span> = the server's Tailscale HTTPS name, <span class="mono">PUBLIC_BASE_URL</span> = the public address below.</li>
+    <li>Run it as a service: a systemd unit running <span class="mono">npm start</span> in <span class="mono">/opt/dinasor</span>, restart always. (The Windows <span class="mono">.bat</span> scripts don't apply on Linux.)</li>
+    <li>Private access: <span class="mono">tailscale serve --https=443 http://127.0.0.1:3100</span> so staff reach it at <span class="mono">https://&lt;server&gt;.&lt;tailnet&gt;.ts.net</span>.</li>
+    <li>Public paths (Instagram fetches media; Zernio sends WhatsApp webhooks): expose <b>only</b> <span class="mono">/media/*</span> and <span class="mono">/hooks/*</span>. Either Tailscale Funnel on those two paths, or a company subdomain (e.g. <span class="mono">media.&lt;company-domain&gt;</span>) behind Caddy/Nginx that proxies only those paths. Everything else must stay private.</li>
+    <li>Open the new link, sign in, then in <b>Settings → WhatsApp → Check</b> re-register the webhook (the public address changed). Turn off the PC's task for good.</li>
+  </ol>
+  <div class="pg-foot"><span><b>Dinasor</b> · IT handbook v1.0</span><span>10</span></div>
+</section>
+
+<!-- 11 SETUP 2 -->
+<section class="page">
+  <h3 style="margin-top:0">6.2 Staff access (Tailscale)</h3>
+  <ol class="steps small">
+    <li>Make the tailnet company-owned (sign in to Tailscale with the company Google/Microsoft account) and add a second admin.</li>
+    <li>For each person: <a href="https://login.tailscale.com/admin/users">admin console → Users → Invite</a>. They install Tailscale on phone and laptop and sign in.</li>
+    <li>In the dashboard: <b>Team → Add person</b> → role → send the invite link (one use, 24 h). They set their own PIN.</li>
+    <li>Phone: open the dashboard link in Safari/Chrome → Share → <b>Add to Home Screen</b> → open it → <b>Settings → turn on notifications</b>.</li>
+  </ol>
+  <h3>6.3 Instagram, TikTok (and later YouTube, Facebook, Threads, LinkedIn) via Zernio</h3>
+  <ol class="steps small">
+    <li>Instagram must be a <b>Business or Creator account</b>, and TikTok a <b>Business account</b>. Switch them in each app's settings. <span class="who">Owner</span></li>
+    <li>Sign in at <a href="https://zernio.com">zernio.com</a> with the company email. Today the Zernio account already exists: transfer ownership to the company email and add a second admin.</li>
+    <li>In Zernio, connect each account (each platform's own login page opens). For YouTube, sign in with the company Google account that owns the channel.</li>
+    <li>Zernio → API keys → create a key. Dashboard: <b>Settings → Zernio key</b> → paste → <b>Check &amp; connect</b>. Each connected account turns "Running".</li>
+    <li>Test: compose a post to one platform, Schedule for 2 minutes from now, confirm it appears on the account.</li>
+  </ol>
+  <p class="small muted">Rule: only one free Zernio account per company. Add more accounts to the same Zernio account (paid per account), never a second free account (terms of service, ban risk).</p>
+  <h3>6.4 Snapchat via bundle.social</h3>
+  <ol class="steps small">
+    <li>Make @dinasorapp a <b>Snapchat Public Profile</b> with at least one public post. <span class="who">Owner</span></li>
+    <li>Create an account at <a href="https://bundle.social">bundle.social</a> with the company email. Start on Free (20 posts/month); upgrade to Pro ($100) if posting to Snapchat daily.</li>
+    <li>bundle.social → Settings → API Keys → create a key. Dashboard: <b>Settings → bundle.social key</b> → paste → <b>Check &amp; connect</b> (it picks or creates the team).</li>
+    <li>On the <b>Snapchat</b> row press <b>Connect</b> → sign in to Snapchat → you're returned to Settings showing "Connected". <span class="who">Owner</span></li>
+    <li>Test: a Story (photo) and a Spotlight (vertical video, 5–180 s, caption ≤160 characters).</li>
+  </ol>
+  <h3>6.5 WhatsApp customer service via Zernio</h3>
+  <ol class="steps small">
+    <li>Decide the number. Recommended: the number already on the <b>WhatsApp Business app</b>, connected with "coexistence" so chats stay on the phone too. A personal WhatsApp number can't be used. <span class="who">Owner</span></li>
+    <li>Have a <b>Meta Business account</b> (business.facebook.com) on the company email, verified with company documents. Add two admins.</li>
+    <li>In Zernio: add a WhatsApp account → Meta sign-in → create or pick the WhatsApp Business Account → pick the number (coexistence: scan the QR code from the Business app).</li>
+    <li>Dashboard: <b>Settings → WhatsApp → Check</b>. It finds the number and switches on instant replies (webhook).</li>
+    <li>Edit the holding message if needed. Fill <b>Settings → Info sheet</b> and the <b>What's new</b> log (cafés, FAQ): the bot only answers from these.</li>
+    <li>Turn on <b>AI auto-replies</b> after testing (section 7).</li>
+  </ol>
+  <div class="pg-foot"><span><b>Dinasor</b> · IT handbook v1.0</span><span>11</span></div>
+</section>
+
+<!-- 12 SETUP 3 -->
+<section class="page">
+  <h3 style="margin-top:0">6.6 AI: Anthropic Claude</h3>
+  <ol class="steps small">
+    <li>Create an organisation at <a href="https://console.anthropic.com">console.anthropic.com</a> with the company email; add a second admin; add the company card.</li>
+    <li>Set a <b>monthly spend limit</b> (start at $50) and an email alert at 80%.</li>
+    <li>Create an API key named "dinasor-dashboard". Dashboard: <b>Settings → Anthropic key</b> → paste → Save. Reply drafts, captions from video, the weekly plan and the WhatsApp bot start working.</li>
+    <li>Optional but recommended: switch replies to Sonnet 5.5 (section 4).</li>
+    <li>Leave the 14-day learning mode on: the team edits drafts and the edits teach the voice. Then decide on <b>Settings → Auto-send simple replies</b>.</li>
+  </ol>
+  <h3>6.7 Weekly report to Slack (optional)</h3>
+  <ol class="steps small">
+    <li>In Slack: create a channel (e.g. #social-reports) → Apps → <b>Incoming Webhooks</b> → add to the channel → copy the URL.</li>
+    <li>Dashboard: <b>Settings → Slack</b> → paste → Save. A test message arrives; the report posts every Sunday 19:00 (Riyadh).</li>
+  </ol>
+  <h3>6.8 Images and video (Higgsfield)</h3>
+  <p class="small">The current Higgsfield subscription (Plus) is used for brand photos (no people, no text, empty space for the headline). Move the login to the company email. Photos are uploaded to the dashboard's Asset library; Arabic text is always added with the dashboard's templates, never drawn by AI.</p>
+  <h3>6.9 Future: YouTube, Facebook, Threads, LinkedIn, X</h3>
+  <ol class="steps small">
+    <li>Connect the account in Zernio (same as 6.3). Cost: $6 per account per month.</li>
+    <li>A developer adds the platform to the dashboard: platform list (<span class="mono">src/lib/kinds.ts</span>, <span class="mono">src/lib/lines.ts</span>), the Zernio publisher (<span class="mono">src/publish/zernio.ts</span>: per-platform fields such as YouTube title, privacy and Shorts), the account sync (<span class="mono">src/lib/connect.ts</span>), the composer and the reports. Follow the TikTok code as the pattern; add tests like <span class="mono">tests/publish/zernio.test.ts</span>.</li>
+    <li>X: either connect X in Zernio (pay-per-post passed through) or use the existing direct X code (Settings → Advanced, needs an X developer account with credits).</li>
+  </ol>
+  <h3>6.10 Who owns what (fill in)</h3>
+  <table>
+    <tr><th>Service</th><th>Login (company email)</th><th>Admin 1</th><th>Admin 2</th><th>Billing</th></tr>
+    <tr><td>Zernio</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>bundle.social</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>Anthropic console</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>Meta Business (WhatsApp)</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>Tailscale</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>Cloud server</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>GitHub organisation</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>Higgsfield · Slack</td><td></td><td></td><td></td><td></td></tr>
+  </table>
+  <div class="pg-foot"><span><b>Dinasor</b> · IT handbook v1.0</span><span>12</span></div>
+</section>
+
+<!-- 13 CHECKLIST -->
+<section class="page">
+  <div class="sec-head"><div><div class="kicker">Section 7</div><h2 style="margin:0">Go-live checklist</h2></div><div class="no">7</div></div>
+  <p class="small muted">Tick each item. Do them with a test account or a draft first where possible.</p>
+  <table>
+    <tr><th style="width:6%"></th><th>Check</th><th style="width:34%">Pass when</th></tr>
+    <tr><td>☐</td><td>Two people can sign in (Admin + Editor), from laptop and phone</td><td>Both see the home page with account numbers</td></tr>
+    <tr><td>☐</td><td>Settings → Connected accounts</td><td>Instagram and TikTok "Running"; Snapchat "Connected" or "By hand"</td></tr>
+    <tr><td>☐</td><td>Instagram post scheduled 2 minutes ahead</td><td>Live on Instagram; calendar shows Published</td></tr>
+    <tr><td>☐</td><td>TikTok video scheduled</td><td>Live (public) on TikTok</td></tr>
+    <tr><td>☐</td><td>Snapchat Story + Spotlight</td><td>Live on the Public Profile</td></tr>
+    <tr><td>☐</td><td>Drop a video in the composer (with AI key)</td><td>Caption and hashtags filled in, no prices</td></tr>
+    <tr><td>☐</td><td>Reply to an Instagram comment and a DM from the inbox</td><td>Reply visible on Instagram; item shows Sent</td></tr>
+    <tr><td>☐</td><td>WhatsApp: send "how does it work?" from a test phone</td><td>Bot answers within seconds</td></tr>
+    <tr><td>☐</td><td>WhatsApp: send a complaint from a test phone</td><td>Holding message, phone alert, chat shows "With the team"</td></tr>
+    <tr><td>☐</td><td>Reply to that chat from the dashboard, then "Hand back to bot"</td><td>Customer gets the reply; chat returns to "Bot"</td></tr>
+    <tr><td>☐</td><td>Phone notifications on</td><td>Alert arrives for the WhatsApp complaint</td></tr>
+    <tr><td>☐</td><td>Slack (optional)</td><td>Test message in the channel</td></tr>
+    <tr><td>☐</td><td>Backups</td><td>A backup from last night exists and is copied off the machine</td></tr>
+    <tr><td>☐</td><td>Restore test (once)</td><td>A copy of the data folder starts on another machine with the same data</td></tr>
+    <tr><td>☐</td><td>Public paths</td><td>Only /media and /hooks open without Tailscale; the dashboard itself doesn't</td></tr>
+    <tr><td>☐</td><td>Spend limits</td><td>Anthropic limit set; Meta payment method on the WhatsApp account</td></tr>
+    <tr><td>☐</td><td>Owners table (6.10) filled in; two admins everywhere</td><td>Signed off by IT lead</td></tr>
+  </table>
+  <div class="box small"><b>Known limits (not bugs):</b> TikTok DMs have no API in Saudi Arabia (reply in the TikTok app). WhatsApp only allows free-form replies within 24 hours of the customer's last message. A period's views/likes count posts published in that period; all-time totals are shown beside them. Zernio returns up to a year of past posts.</div>
+  <div class="pg-foot"><span><b>Dinasor</b> · IT handbook v1.0</span><span>13</span></div>
+</section>
+
+<!-- 14 OPERATIONS -->
+<section class="page">
+  <div class="sec-head"><div><div class="kicker">Section 8</div><h2 style="margin:0">Running it</h2></div><div class="no">8</div></div>
+  <div class="grid2">
+    <div>
+      <h3 style="margin-top:0">Security rules</h3>
+      <ul class="small">
+        <li>Only staff devices reach the dashboard (Tailscale). Public: <span class="mono">/media</span> and <span class="mono">/hooks</span> only. The webhook path has a random secret.</li>
+        <li>Keys live in Settings (stored in the database) or <span class="mono">.env</span>; never in code, chat or email. Rotate a key when someone with access leaves.</li>
+        <li>Every person has their own login and PIN; disable people who leave (Team → Disable). Activity log keeps who did what.</li>
+        <li>No scraping, unofficial APIs or automation that pretends to be a person.</li>
+        <li>Logins, 2-step codes and payments are done by the account owner, never shared.</li>
+      </ul>
+      <h3>Weekly (10 minutes)</h3>
+      <ul class="small">
+        <li>Settings: every connection "Running". Reconnect if any shows "Stopped" (expired login).</li>
+        <li>Check the backup copy exists off the machine.</li>
+        <li>Glance at spend: Anthropic console, Zernio, bundle.social, Meta.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="margin-top:0">When something breaks</h3>
+      <table class="small">
+        <tr><th>Symptom</th><th>Fix</th></tr>
+        <tr><td>Post "Failed: reconnect"</td><td>Settings → Reconnect that platform; then Retry on the post</td></tr>
+        <tr><td>No new inbox items</td><td>Settings → Zernio → Check &amp; connect; check <span class="mono">server.log</span></td></tr>
+        <tr><td>WhatsApp bot silent</td><td>Server running? Anthropic key and credit? Settings → WhatsApp → Check</td></tr>
+        <tr><td>"Outside 24 hours"</td><td>Customer must message again, or reply from the Business app</td></tr>
+        <tr><td>Nobody can sign in</td><td>On the server: <span class="mono">ADD-ADMIN.bat</span> (PC) or <span class="mono">npm run add-admin</span></td></tr>
+        <tr><td>Site down</td><td>Restart the service (PC: Start-ScheduledTask; cloud: systemctl restart)</td></tr>
+      </table>
+      <h3>Updating the software</h3>
+      <ol class="small">
+        <li><span class="mono">git pull</span></li>
+        <li><span class="mono">npm test</span> (must pass)</li>
+        <li>PC: <span class="mono">SETUP.bat</span> · cloud: <span class="mono">npm ci &amp;&amp; npm run build</span>, restart service</li>
+      </ol>
+    </div>
+  </div>
+  <h3>Handing it to someone new</h3>
+  <ol class="steps small">
+    <li>Add them as <b>Admin</b> in the dashboard and check they can sign in.</li>
+    <li>Add them as admin on each service in the owners table (6.10): Zernio, bundle.social, Anthropic, Meta Business, Tailscale, cloud, GitHub.</li>
+    <li>Keep two admins everywhere. Then disable the leaver's dashboard account and remove them from each service.</li>
+    <li>Project notes for developers and Claude: <span class="mono">CLAUDE.md</span>, <span class="mono">docs/HANDOFF.md</span>, <span class="mono">PRODUCT.md</span>, <span class="mono">DESIGN.md</span>, <span class="mono">playbooks/</span>.</li>
+  </ol>
+  <div class="pg-foot"><span><b>Dinasor</b> · IT handbook v1.0</span><span>14</span></div>
+</section>
+
+<!-- 15 APPENDIX -->
+<section class="page">
+  <div class="sec-head"><div><div class="kicker">Section 9</div><h2 style="margin:0">Appendix</h2></div><div class="no">9</div></div>
+  <div class="grid2">
+    <div>
+      <h3 style="margin-top:0">Server settings (.env)</h3>
+      <table class="small">
+        <tr><th>Name</th><th>Value</th></tr>
+        <tr><td class="mono">PORT</td><td>3100</td></tr>
+        <tr><td class="mono">DATA_DIR</td><td>./data (database, media, logs, backups)</td></tr>
+        <tr><td class="mono">PUBLIC_BASE_URL</td><td>https address for /media and /hooks</td></tr>
+        <tr><td class="mono">PRIVATE_BASE_URL</td><td>staff (Tailscale) address</td></tr>
+        <tr><td class="mono">SESSION_SECRET</td><td>long random text; keep when moving</td></tr>
+        <tr><td class="mono">ZERNIO_API_KEY</td><td>optional (Settings wins)</td></tr>
+        <tr><td class="mono">ANTHROPIC_API_KEY</td><td>optional (Settings wins)</td></tr>
+        <tr><td class="mono">IG_APP_* · X_CLIENT_*</td><td>only for direct Meta/X apps</td></tr>
+      </table>
+      <p class="xs muted">bundle.social key, WhatsApp settings, Slack and hashtag sets are stored in the database via Settings.</p>
+      <h3>Where things are</h3>
+      <table class="small">
+        <tr><td>Code</td><td class="mono">github.com/DrZxne/dinasor-dashboard</td></tr>
+        <tr><td>On the PC</td><td class="mono">Desktop\dinasor-dashboard</td></tr>
+        <tr><td>Database</td><td class="mono">data/dinasor.db</td></tr>
+        <tr><td>Logs</td><td class="mono">data/logs/server.log</td></tr>
+        <tr><td>Backups</td><td class="mono">data/backups</td></tr>
+        <tr><td>Staff link</td><td class="mono">desktop-8lhbipg.tailde23ed.ts.net:7443</td></tr>
+        <tr><td>Public port</td><td>Tailscale Funnel 10000 (/media, /hooks)</td></tr>
+      </table>
+      <p class="xs muted">The PC also serves other projects on Tailscale ports 443, 8443 and 8790: never change those.</p>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Sources (checked 1 Dec 2026)</h3>
+      <ul class="xs" style="padding-left:3.5mm">
+        <li>Zernio pricing and platforms: zernio.com/pricing · docs.zernio.com/platforms</li>
+        <li>Zernio WhatsApp: docs.zernio.com/platforms/whatsapp</li>
+        <li>bundle.social pricing and Snapchat API: bundle.social/pricing · info.bundle.social/api-reference</li>
+        <li>Ayrshare: ayrshare.com/pricing · ayrshare.com/snapchat-api</li>
+        <li>Anthropic prices: platform.claude.com/docs/en/about-claude/pricing</li>
+        <li>OpenAI prices: developers.openai.com/api/docs/pricing</li>
+        <li>Google Gemini prices: aistudio.google.com/docs/pricing</li>
+        <li>Meta WhatsApp pricing: developers.facebook.com/docs/whatsapp/pricing (Saudi rates via chatmaxima.com and whautomate.com; verify on Meta's rate card)</li>
+        <li>YouTube quota: developers.google.com/youtube/v3/determine_quota_cost</li>
+        <li>TikTok audit rule: developers.tiktok.com/doc/content-posting-api-get-started</li>
+        <li>X pay-per-use: docs.x.com/x-api/getting-started/pricing</li>
+        <li>Hosting: digitalocean.com/pricing/droplets · hetzner.com/cloud</li>
+        <li>Tailscale: tailscale.com/pricing</li>
+        <li>Sprout Social: sproutsocial.com/pricing · Hootsuite: hootsuite.com/plans</li>
+        <li>WATI, respond.io, Zoko: their pricing pages</li>
+      </ul>
+      <div class="box sun small" style="margin-top:4mm"><b>Prices move.</b> Gemini's flagship price doubled on 1 Dec 2026; WhatsApp service replies became chargeable on 1 Oct 2026. Re-check before signing up or setting budgets.</div>
+      <img src="../../public/brand/05-celebrate.png" alt="" style="width:34mm;display:block;margin:6mm auto 0">
+    </div>
+  </div>
+  <div class="pg-foot"><span><b>Dinasor</b> · IT handbook v1.0</span><span>15</span></div>
+</section>
+
+</body>
+</html>
