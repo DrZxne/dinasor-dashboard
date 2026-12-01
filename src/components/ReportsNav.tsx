@@ -10,11 +10,11 @@ const NAMES: Record<ReportKey, [string, string]> = {
 export const reportName = (k: ReportKey, lang: Lang) => NAMES[k][lang === "ar" ? 0 : 1];
 
 /** Report switcher shared by /overview and /reports (Sprout's report library, as a scrollable tab row). */
-export function ReportsNav({ active, lang, period }: { active: ReportKey; lang: Lang; period: number }) {
+export function ReportsNav({ active, lang, qs }: { active: ReportKey; lang: Lang; qs: string }) {
   return (
     <nav className="rtabs" aria-label={lang === "ar" ? "التقارير" : "Reports"}>
       {REPORTS.map((k) => (
-        <Link key={k} scroll={false} href={k === "overview" ? `/overview?p=${period === 90 ? 30 : period}` : `/reports?r=${k}&p=${period}`} aria-current={active === k ? "page" : undefined}>{reportName(k, lang)}</Link>
+        <Link key={k} scroll={false} href={k === "overview" ? `/overview?${qs}` : `/reports?r=${k}&${qs}`} aria-current={active === k ? "page" : undefined}>{reportName(k, lang)}</Link>
       ))}
     </nav>
   );

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "./Icon";
+import { DatePicker } from "./DatePicker";
 import { fmt, type Lang } from "@/lib/i18n";
 
 const COLORS = ["#FFC425", "#CDA06A", "#8BA88A", "#E07A5F", "#6C8EBF", "#B07AA1"];
@@ -30,8 +31,8 @@ export function CampaignForm({ lang }: { lang: Lang }) {
       <h2>{L("حملة جديدة", "New campaign")}</h2>
       <div className="task-opts">
         <label className="field grow"><span>{L("الاسم", "Name")}</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} dir="auto" required /></label>
-        <label className="field"><span>{L("من", "From")}</span><input className="input" type="date" value={start} onChange={(e) => setStart(e.target.value)} /></label>
-        <label className="field"><span>{L("إلى", "To")}</span><input className="input" type="date" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
+        <div className="field"><span>{L("من", "From")}</span><DatePicker lang={lang} value={start} onChange={setStart} clearable placeholder={L("اختياري", "Optional")} /></div>
+        <div className="field"><span>{L("إلى", "To")}</span><DatePicker lang={lang} value={end} onChange={setEnd} clearable min={start || undefined} placeholder={L("اختياري", "Optional")} align="end" /></div>
       </div>
       <label className="field"><span>{L("الهدف (اختياري)", "Goal (optional)")}</span><input className="input" value={goal} onChange={(e) => setGoal(e.target.value)} dir="auto" placeholder={L("مثال: تنزيلات أكثر للتطبيق", "e.g. More app downloads")} /></label>
       <div className="field"><span>{L("اللون", "Colour")}</span>

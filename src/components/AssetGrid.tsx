@@ -22,7 +22,7 @@ function Card({ a, lang, canEdit }: { a: Asset; lang: Lang; canEdit: boolean }) 
     <figure className="asset">
       <a className="aframe" href={`/media/${a.id}`} target="_blank" rel="noreferrer">
         {video ? <video src={`/media/${a.id}`} muted preload="metadata" playsInline /> : <img src={`/media/${a.id}`} alt={a.name ?? ""} loading="lazy" />}
-        {video && <span className="abadge"><Icon name="send" size="sm" />{L("فيديو", "Video")}</span>}
+        {video && <span className="abadge"><Icon name="play" size="sm" />{L("فيديو", "Video")}</span>}
       </a>
       <figcaption>
         {canEdit ? (

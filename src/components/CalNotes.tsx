@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "./Icon";
+import { DatePicker } from "./DatePicker";
 import { fmt, type Lang } from "@/lib/i18n";
 import type { CalNote } from "@/lib/publishing";
 
@@ -31,7 +32,7 @@ export function CalNotes({ notes, lang, canEdit, defaultDay }: { notes: CalNote[
       ))}
       {canEdit && (open ? (
         <form className="cnote-form" onSubmit={add}>
-          <input className="input" type="date" value={day} onChange={(e) => setDay(e.target.value)} required />
+          <DatePicker lang={lang} value={day} onChange={setDay} />
           <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder={L("ملاحظة للفريق… مثل: اليوم الوطني", "Note for the team… e.g. National Day")} dir="auto" autoFocus required />
           <button className="btn sm primary">{L("أضف", "Add")}</button>
           <button type="button" className="btn sm quiet" onClick={() => setOpen(false)}>{L("إلغاء", "Cancel")}</button>

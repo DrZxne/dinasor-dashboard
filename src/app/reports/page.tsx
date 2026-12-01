@@ -8,6 +8,8 @@ import { pageCtx, PLATFORM_LABEL } from "@/lib/page";
 import { runtime } from "@/lib/runtime";
 import { publishTrend, followerTrend, postTable, bestTimes, inboxReport, tagReport, type LibMetric, type PostSort, type Trend } from "@/lib/reports";
 import { fmt, type Lang } from "@/lib/i18n";
+import { parseRange, rangeQs, PRESETS, fmtDay } from "@/lib/range";
+import { RangePicker } from "@/components/DatePicker";
 import type { Platform } from "@/lib/repo";
 
 export const dynamic = "force-dynamic";
@@ -15,8 +17,7 @@ const nf = new Intl.NumberFormat("en");
 const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
 const n = (v: number) => (v >= 100_000 ? compact.format(v) : nf.format(Math.round(v)));
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
-const PERIODS = [7, 30, 90, 365] as const;
-type SP = { r?: string; p?: string; m?: string; s?: string; net?: string };
+type SP = { r?: string; p?: string; m?: string; s?: string; net?: string; from?: string; to?: string };
 
 const dayLabels = (lang: Lang, days: string[]) => days.map((d) => fmt(lang, `${d}T12:00:00Z`, { day: "numeric", month: "short" }));
 const toSeries = (t: Trend, label: (k: string) => string): LSeries[] => t.series.map((s) => ({ key: s.key, label: label(s.key), values: s.values, className: `k-${s.key}` }));
@@ -28,10 +29,13 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const L = (ar: string, en: string) => (lang === "ar" ? ar : en);
   const sp = await searchParams;
   const r: ReportKey = (REPORTS as readonly string[]).includes(sp.r ?? "") && sp.r !== "overview" ? (sp.r as ReportKey) : "profiles";
-  const p = PERIODS.includes(Number(sp.p) as 7) ? Number(sp.p) : 30;
+  const range = parseRange(sp, 30);
+  const p = range.days, end = range.now, qs = rangeQs(range);
   const net = sp.net === "instagram" || sp.net === "tiktok" ? (sp.net as Platform) : undefined;
   const { db } = runtime();
-  const q = (patch: Partial<SP>) => { const o = { r, p: String(p), m: sp.m, s: sp.s, net, ...patch }; return `/reports?${Object.entries(o).filter(([, v]) => v).map(([k, v]) => `${k}=${v}`).join("&")}`; };
+  const rq = range.custom ? { p: "custom", from: range.from, to: range.to } : { p: String(p) };
+  const q = (patch: Partial<SP>) => { const o = { r, ...rq, m: sp.m, s: sp.s, net, ...patch }; return `/reports?${Object.entries(o).filter(([, v]) => v).map(([k, v]) => `${k}=${v}`).join("&")}`; };
+  const short = (d: string) => fmtDay(lang, d, { day: "numeric", month: "short" });
   const plat = (k: string) => PLATFORM_LABEL[k as Platform] ?? k;
   const periodName = (d: number) => (lang === "ar" ? { 7: "٧ أيام", 30: "٣٠ يومًا", 90: "٩٠ يومًا", 365: "سنة" } : { 7: "7 days", 30: "30 days", 90: "90 days", 365: "1 year" })[d as 7];
   const netSwitch = (
@@ -41,9 +45,9 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   let body: React.ReactNode = null;
   if (r === "profiles") {
     const m: LibMetric = (["views", "engagements", "likes", "comments", "shares", "posts"] as const).includes(sp.m as "views") ? (sp.m as LibMetric) : "views";
-    const t = publishTrend(db, p, m);
+    const t = publishTrend(db, p, m, end);
     const names: Record<LibMetric, string> = { views: L("المشاهدات", "Views"), engagements: L("التفاعلات", "Engagements"), likes: L("الإعجابات", "Likes"), comments: L("التعليقات", "Comments"), shares: L("المشاركات", "Shares"), posts: L("المنشورات", "Posts") };
-    const rows = postTable(db, p);
+    const rows = postTable(db, p, "date", undefined, end);
     const per = (["instagram", "tiktok"] as Platform[]).map((pl) => {
       const rs = rows.filter((x) => x.platform === pl);
       const views = rs.reduce((a, x) => a + x.views, 0), eng = rs.reduce((a, x) => a + x.engagements, 0);
@@ -68,7 +72,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       </>
     );
   } else if (r === "audience") {
-    const t = followerTrend(db, p);
+    const t = followerTrend(db, p, end);
     const rows = t.series.map((s) => { const v = s.values.filter(Number.isFinite); return { key: s.key, now: v.at(-1) ?? null, first: v[0] ?? null }; });
     body = (
       <>
@@ -87,7 +91,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     );
   } else if (r === "posts") {
     const sort: PostSort = (["date", "views", "engagements", "rate", "likes", "comments", "shares"] as const).includes(sp.s as "date") ? (sp.s as PostSort) : "date";
-    const rows = postTable(db, p, sort, net);
+    const rows = postTable(db, p, sort, net, end);
     const th = (k: PostSort, label: string) => <th><Link scroll={false} href={q({ s: k })} aria-current={sort === k ? "true" : undefined}>{label}{sort === k ? " ↓" : ""}</Link></th>;
     body = (
       <section className="panel">
@@ -146,7 +150,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       </>
     );
   } else if (r === "inbox") {
-    const x = inboxReport(db, p);
+    const x = inboxReport(db, p, end);
     const tiles: [string, string][] = [[L("رسائل واردة", "Received"), nf.format(x.received)], [L("رُدّ عليها", "Replied"), nf.format(x.replied)], [L("نسبة المعالجة", "Handled"), pct(x.rate)], [L("متوسط وقت الرد", "Median reply time"), mins(x.medianMinutes, lang)], [L("ما زالت مفتوحة", "Still open"), nf.format(x.open)]];
     body = (
       <>
@@ -173,7 +177,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       </>
     );
   } else if (r === "tags") {
-    const g = tagReport(db, p);
+    const g = tagReport(db, p, end);
     const table = (title: string, rows: { name: string; posts: number; avgViews: number; rate: number }[], hint: string) => (
       <section className="panel">
         <h2>{title}</h2>
@@ -197,13 +201,14 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   return (
     <Shell ctx={ctx}>
       <div className="page-head">
-        <div><h1>{reportName(r, lang)}</h1><p>{r === "times" ? L("آخر ٤ أشهر · بتوقيت الرياض", "Last 4 months · Riyadh time") : L(`آخر ${periodName(p)}`, `Last ${periodName(p)}`)}</p></div>
+        <div><h1>{reportName(r, lang)}</h1><p>{r === "times" ? L("آخر ٤ أشهر · بتوقيت الرياض", "Last 4 months · Riyadh time") : range.custom ? `${short(range.from)} – ${short(range.to)}` : L(`آخر ${periodName(p)}`, `Last ${periodName(p)}`)}</p></div>
         <div className="ov-controls">
-          {r !== "times" && <Segmented label={L("الفترة", "Period")} items={PERIODS.map((d) => ({ label: periodName(d), href: q({ p: String(d) }), active: p === d }))} />}
-          <a className="btn" href={`/api/reports/csv?r=${r}&p=${p}`}><Icon name="download" size="sm" />CSV</a>
+          {r !== "times" && <Segmented label={L("الفترة", "Period")} items={PRESETS.map((d) => ({ label: periodName(d), href: q({ p: String(d), from: undefined, to: undefined }), active: !range.custom && p === d }))} />}
+          {r !== "times" && <RangePicker lang={lang} base={`/reports?r=${r}${sp.m ? `&m=${sp.m}` : ""}${sp.s ? `&s=${sp.s}` : ""}${net ? `&net=${net}` : ""}`} from={range.custom ? range.from : undefined} to={range.custom ? range.to : undefined} active={range.custom} />}
+          <a className="btn" href={`/api/reports/csv?r=${r}&${qs}`}><Icon name="download" size="sm" />CSV</a>
         </div>
       </div>
-      <ReportsNav active={r} lang={lang} period={p} />
+      <ReportsNav active={r} lang={lang} qs={qs} />
       {body}
     </Shell>
   );

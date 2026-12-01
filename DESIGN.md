@@ -40,6 +40,8 @@ Sections 22px radius, cards 18, controls 12, pills 99. Light: two soft shadow le
 - **Tasks, Campaigns, Asset library:** checklist rows with a round tick; campaign cards with a colour top edge; asset grid with inline name and tags.
 - **Composer autopilot (2026-12-01):** a drop zone on top (primary-filled icon tile, sunflower ring on drag-over) and a step list with round status dots (done / working spinner / needs you); quick-hashtag set chips (filled when every tag is in) and outlined "from your posts" chips; inline set editor.
 - **WhatsApp:** chat-mode strip on each WhatsApp message (green "bot is answering" / amber "with the team") with Take over / Hand back; Settings card with the bot switch and holding message.
+- **Pickers (2026-12-01):** our own date, time and range pop-ups (`DatePicker.tsx`); no browser date/time inputs anywhere. Popover on desktop, sheet above the tab bar on phones. Reports have presets + "Custom" range (`?p=custom&from&to`, `src/lib/range.ts`).
+- **Home (2026-12-01):** accounts strip (all-accounts card filled with primary, then one card per account: followers, change, all-time views, this week), "This week" metric tiles, then needs-you, tasks and top posts beside today, coming up, best times, what's new and line status.
 - **Today:** needs-you cards in an auto-fit grid, day timeline with a now-line, line status.
 
 ## Don't

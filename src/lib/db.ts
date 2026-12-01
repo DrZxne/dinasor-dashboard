@@ -61,6 +61,9 @@ const MIGRATIONS = [
   // 6: WhatsApp customer service: per-chat bot/human mode; draft claims so two syncs never answer twice
   `CREATE TABLE wa_chats(conversation_id TEXT PRIMARY KEY, mode TEXT NOT NULL DEFAULT 'bot', by_user TEXT, since TEXT, reason TEXT, handoff_sent_at TEXT);
    ALTER TABLE inbox ADD COLUMN claimed_at TEXT;`,
+  // 7: lifetime totals per daily snapshot (views gained between two days)
+  `ALTER TABLE metrics_daily ADD COLUMN total_views INTEGER;
+   ALTER TABLE metrics_daily ADD COLUMN total_posts INTEGER;`,
 ];
 
 export function openDb(file: string): Db {

@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "./Icon";
+import { DatePicker } from "./DatePicker";
 import { fmt, type Lang } from "@/lib/i18n";
 import type { Task } from "@/lib/tasks";
 
@@ -44,7 +45,7 @@ export function TasksBoard({ tasks, users, me, today, lang, canEdit, showForm }:
                 {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
               </select>
             </label>
-            <label className="field"><span>{L("الموعد", "Due")}</span><input className="input" type="date" value={due} onChange={(e) => setDue(e.target.value)} /></label>
+            <div className="field"><span>{L("الموعد", "Due")}</span><DatePicker lang={lang} value={due} onChange={setDue} clearable placeholder={L("بدون موعد", "No due date")} /></div>
             <label className="field grow"><span>{L("ملاحظة", "Note")}</span><input className="input" value={note} onChange={(e) => setNote(e.target.value)} dir="auto" /></label>
             <button className="btn primary" disabled={busy || !title.trim()}><Icon name="plus" size="sm" />{L("أضف", "Add")}</button>
           </div>

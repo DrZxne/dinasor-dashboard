@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "./Icon";
+import { DatePicker, TimePicker } from "./DatePicker";
 import { postAction, shareMedia } from "./TicketActions";
 import { translator, riyadhToIso, type Lang } from "@/lib/i18n";
 import { findEvergreenIssues } from "@/lib/evergreen";
@@ -65,8 +66,8 @@ export function PostEditor({ post, lang, canEdit }: { post: P; lang: Lang; canEd
       {editable && issues.length > 0 && <div className="alert bad"><Icon name="alert" size="sm" /><div>{t("evergreen_block")}<div className="issues">{[...new Set(issues.map((i) => i.match))].map((m) => <mark key={m}>{m}</mark>)}</div></div></div>}
       {editable && (
         <div className="grid2">
-          <label className="field"><span>{t("date")}</span><input className="input num" type="date" value={day} onChange={(e) => setDay(e.target.value)} /></label>
-          <label className="field"><span>{t("time")}</span><input className="input num" type="time" value={time} onChange={(e) => setTime(e.target.value)} step={300} /></label>
+          <div className="field"><span>{t("date")}</span><DatePicker lang={lang} value={day} onChange={setDay} /></div>
+          <div className="field"><span>{t("time")}</span><TimePicker lang={lang} value={time} onChange={setTime} /></div>
         </div>
       )}
       {editable && (

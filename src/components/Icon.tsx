@@ -22,6 +22,7 @@ const P: Record<string, React.ReactNode> = {
   close: <><path d="M6 6l12 12M18 6 6 18" /></>,
   chevron: <><path d="m10 6 6 6-6 6" /></>,
   refresh: <><path d="M19 12a7 7 0 1 1-2.1-5" /><path d="M19 4v4h-4" /></>,
+  play: <><path d="M8.5 5.8v12.4a.6.6 0 0 0 .9.5l9.6-6.2a.6.6 0 0 0 0-1L9.4 5.3a.6.6 0 0 0-.9.5Z" /></>,
   upload: <><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5" /><path d="M5 19h14" /></>,
   image: <><rect x="4" y="5" width="16" height="14" rx="3" /><circle cx="9.5" cy="10" r="1.8" /><path d="m5 17 4.5-4.5 3 3 2.5-2.5L19 17" /></>,
   copy: <><rect x="8" y="8" width="12" height="12" rx="2.5" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></>,

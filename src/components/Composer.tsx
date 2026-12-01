@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "./Icon";
+import { DatePicker, TimePicker } from "./DatePicker";
 import { translator, riyadhToIso, type Lang } from "@/lib/i18n";
 import { findEvergreenIssues } from "@/lib/evergreen";
 import { targetsFor, type Platform, type PostKind } from "@/lib/kinds";
@@ -356,8 +357,8 @@ export function Composer({ lang, templates, defaultDay, defaultTime, usable, cam
             ? <div className="alert bad" role="status"><Icon name="alert" size="sm" /><div>{t("evergreen_block")}<div className="issues">{[...new Set(issues.map((i) => i.match))].map((m) => <mark key={m}>{m}</mark>)}</div></div></div>
             : <div className="alert ok"><Icon name="check" size="sm" />{t("evergreen_ok")}</div>}
           <div className="grid2">
-            <label className="field"><span>{t("date")}</span><input className="input num" type="date" value={day} onChange={(e) => setDay(e.target.value)} /></label>
-            <label className="field"><span>{t("time")}</span><input className="input num" type="time" value={time} onChange={(e) => setTime(e.target.value)} step={300} /></label>
+            <div className="field"><span>{t("date")}</span><DatePicker lang={lang} value={day} onChange={setDay} min={new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10)} /></div>
+            <div className="field"><span>{t("time")}</span><TimePicker lang={lang} value={time} onChange={setTime} /></div>
           </div>
           {best.length > 0 && (
             <div className="best-chips"><small className="muted"><Icon name="sparkle" size="sm" />{L(["أفضل أوقاتك:", "Your best times:"])}</small>

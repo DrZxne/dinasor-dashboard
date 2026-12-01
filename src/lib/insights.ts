@@ -48,6 +48,9 @@ export async function snapshotMetrics(db: Db, z: ZernioApi, now = new Date()): P
   });
   const st = db.prepare("INSERT INTO metrics_daily(day,platform,followers,views,likes,comments,shares) VALUES(?,?,?,?,?,?,?) ON CONFLICT(day,platform) DO UPDATE SET followers=excluded.followers, views=excluded.views, likes=excluded.likes, comments=excluded.comments, shares=excluded.shares");
   for (const r of rows) st.run(r.day, r.platform, r.followers, r.views, r.likes, r.comments, r.shares);
+  // Lifetime totals (all posts we know) per day: the difference between two days is what the account gained in between.
+  const life = db.prepare("UPDATE metrics_daily SET total_views=(SELECT COALESCE(SUM(views),0) FROM library WHERE platform=?), total_posts=(SELECT COUNT(*) FROM library WHERE platform=?) WHERE day=? AND platform=?");
+  for (const r of rows) life.run(r.platform, r.platform, r.day, r.platform);
   return rows;
 }
 
@@ -102,7 +105,8 @@ export function latestReport(db: Db): { weekStart: string; body: string; created
   return (db.prepare("SELECT week_start weekStart, body, created_at createdAt FROM reports ORDER BY id DESC LIMIT 1").get() as { weekStart: string; body: string; createdAt: string } | undefined) ?? null;
 }
 
-export type Period = 7 | 30 | 365;
+export type Period = number;
+export type AllTime = { posts: number; views: number; likes: number; comments: number; shares: number; since: string | null };
 export type PeriodStats = {
   days: Period; from: string;
   platforms: (Totals & { platform: Platform; posts: number; followersChange: number | null })[];
@@ -110,6 +114,8 @@ export type PeriodStats = {
   previous: Totals | null;
   top: { id: string; platform: string; caption: string; permalink: string | null; thumbnail: string | null; mediaType: string | null; views: number; likes: number; comments: number; shares: number; publishedAt: string | null }[];
   updated: string | null;
+  /** Every post we have (up to a year back), per platform and in total: the account's lifetime numbers. */
+  allTime: Record<string, AllTime> & { total: AllTime };
 };
 
 /** Totals for posts published in the last `days`, the period before it (for change), followers now and their change. */
@@ -133,8 +139,13 @@ export function periodStats(db: Db, days: Period, now = new Date()): PeriodStats
   for (const r of platforms) total = { ...add(total, r), posts: total.posts + r.posts, followersChange: total.followersChange === null || r.followersChange === null ? null : total.followersChange + r.followersChange };
   const prevRows = plats.map((p) => sumQ.get(p, prevFrom, from) as Totals & { posts: number });
   const prevPosts = prevRows.reduce((n, r) => n + r.posts, 0);
-  const previous = prevPosts ? prevRows.reduce((t, r) => add(t, r), { ...ZERO }) : null;
+  // Comparing with a period that had almost nothing (e.g. before the account started) gives silly percentages: skip it.
+  const previous = prevPosts >= 3 ? prevRows.reduce((t, r) => add(t, r), { ...ZERO }) : null;
   const top = db.prepare(`SELECT remote_id id, platform, caption, permalink, thumbnail, media_type mediaType, views, likes, comments, shares, published_at publishedAt
     FROM library WHERE published_at>=? ORDER BY views DESC LIMIT 8`).all(from) as PeriodStats["top"];
-  return { days, from, platforms, total, previous, top, updated: latest };
+  const life = db.prepare("SELECT platform, COUNT(*) posts, COALESCE(SUM(views),0) views, COALESCE(SUM(likes),0) likes, COALESCE(SUM(comments),0) comments, COALESCE(SUM(shares),0) shares, MIN(published_at) since FROM library GROUP BY platform").all() as (AllTime & { platform: string })[];
+  const allTime = Object.fromEntries(life.map((r) => [r.platform, r])) as unknown as PeriodStats["allTime"];
+  allTime.total = life.reduce((t, r) => ({ posts: t.posts + r.posts, views: t.views + r.views, likes: t.likes + r.likes, comments: t.comments + r.comments, shares: t.shares + r.shares, since: !t.since || (r.since && r.since < t.since) ? r.since : t.since }),
+    { posts: 0, views: 0, likes: 0, comments: 0, shares: 0, since: null as string | null });
+  return { days, from, platforms, total, previous, top, updated: latest, allTime };
 }

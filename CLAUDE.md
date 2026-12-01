@@ -59,4 +59,5 @@ When something new is learned (editing style, what worked, a new rule), update t
 
 ## Open items
 - Owner: connect the WhatsApp number in Zernio (company Meta Business account) then Settings → WhatsApp → Check, and switch the bot on; partner café list; switch accounts to Business; set up Tailscale on the phone; Meta developer and X developer accounts (Zernio done); Anthropic API key; info sheet (cafés, FAQ).
-- Claude: import past posts (since Nov 2026) once accounts are connected, then analyze what works.
+- Claude: analyze what works once the Anthropic key is in (posts are imported: a full year back, the most Zernio allows; `scripts/import-history.ts` re-runs it).
+- Numbers: a period's views/likes count posts *published* in that period; all-time totals sit beside them. `metrics_daily.total_views` is recorded daily from 2026-12-01, so "views gained in a period" can be added once there is history.

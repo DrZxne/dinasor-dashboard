@@ -7,6 +7,12 @@ import { pageCtx, PLATFORM_LABEL } from "@/lib/page";
 import { runtime } from "@/lib/runtime";
 import { needsYou, listPostsBetween, type NeedsYou, type Post } from "@/lib/repo";
 import { fmt, fmtTime, riyadhDay, riyadhToIso, type translator } from "@/lib/i18n";
+import { home } from "@/lib/home";
+
+const nf = new Intl.NumberFormat("en");
+const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
+const n = (v: number) => (v >= 100_000 ? compact.format(v) : nf.format(v));
+const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : "±"}${nf.format(Math.abs(v))}`;
 
 export const dynamic = "force-dynamic";
 const VISIBLE = 4;
@@ -52,6 +58,22 @@ export default async function Today() {
   const pastCount = posts.filter((p) => p.scheduledAt <= now.toISOString()).length;
   const drafts = items.filter((i) => i.kind === "approve").length;
   const canEdit = ctx.can("editor");
+  const L = (ar: string, en: string) => (lang === "ar" ? ar : en);
+  const h = home(db, ctx.user.id, now);
+  const handle = (p: string) => ctx.lines.find((l) => l.platform === p)?.handle;
+  const changeText = (c: number | null, since: string | null) =>
+    c === null ? L("نبدأ التتبع من اليوم", "Tracking starts today")
+      : since ? `${signed(c)} ${L("منذ", "since")} ${fmt(lang, `${since}T12:00:00Z`, { day: "numeric", month: "short" })}` : `${signed(c)} ${L("هذا الأسبوع", "this week")}`;
+  const weekTiles: { key: "views" | "likes" | "comments" | "shares"; label: string }[] = [
+    { key: "views", label: t("views") }, { key: "likes", label: t("likes") }, { key: "comments", label: t("comments") }, { key: "shares", label: t("shares") },
+  ];
+  const pct = (k: "views" | "likes" | "comments" | "shares") => {
+    const prev = h.week.previous?.[k];
+    if (!prev) return null;
+    const p = Math.round(((h.week.total[k] - prev) / prev) * 100);
+    const amount = p >= 300 ? `×${(h.week.total[k] / prev).toFixed(1)}` : `${Math.abs(p)}%`;
+    return { text: `${p >= 0 ? "▲" : "▼"} ${amount} ${L("عن الأسبوع الماضي", "vs last week")}`, up: p >= 0 };
+  };
 
   return (
     <Shell ctx={ctx}>
@@ -62,6 +84,54 @@ export default async function Today() {
         </div>
         {canEdit && <Link href="/compose" className="btn primary"><Icon name="plus" />{t("nav_compose")}</Link>}
       </div>
+
+      {h.accounts.length > 0 ? (
+        <section className="acct-strip" aria-label={L("الحسابات", "Accounts")}>
+          <Link href="/reports?r=profiles" className="acct total">
+            <span className="acct-top"><span className="acct-ic"><img src="/brand/mascot.png" alt="" /></span><span className="acct-name">{L("كل الحسابات", "All accounts")}</span></span>
+            <b className="num">{nf.format(h.total.followers)}</b>
+            <span className="acct-sub">{t("followers")}</span>
+            <em className={h.total.change !== null && h.total.change < 0 ? "down" : "up"}>{changeText(h.total.change, h.total.since)}</em>
+            <small className="num">{n(h.total.allViews)} {L("مشاهدة منذ البداية", "views all time")}</small>
+            <small className="num">{n(h.total.views)} {t("views")} · {h.total.posts} {L("منشور هذا الأسبوع", "posts this week")}</small>
+          </Link>
+          {h.accounts.map((a) => (
+            <Link key={a.platform} href={`/reports?r=profiles`} className={`acct k-${a.platform}`}>
+              <span className="acct-top"><span className="acct-ic"><Icon name={a.platform} /></span>
+                <span className="acct-name">{PLATFORM_LABEL[a.platform]}{handle(a.platform) && <small><bdi dir="ltr">@{handle(a.platform)}</bdi></small>}</span></span>
+              <b className="num">{nf.format(a.followers)}</b>
+              <span className="acct-sub">{t("followers")}</span>
+              <em className={a.change !== null && a.change < 0 ? "down" : "up"}>{changeText(a.change, a.since)}</em>
+              <small className="num">{n(a.allViews)} {L("مشاهدة منذ البداية", "views all time")}</small>
+              <small className="num">{n(a.views)} {t("views")} · {a.posts} {L("منشور هذا الأسبوع", "posts this week")}</small>
+            </Link>
+          ))}
+        </section>
+      ) : (
+        <Link href="/settings" className="acct-empty"><Icon name="link" />{L("اربط حساباتك لتظهر أرقامها هنا", "Connect your accounts to see their numbers here")}</Link>
+      )}
+
+      {h.accounts.length > 0 && (
+        <section className="week" aria-labelledby="week">
+          <div className="section-title"><h2 id="week">{L("هذا الأسبوع", "This week")}</h2>
+            <Link href="/overview" className="btn quiet sm">{L("كل التقارير", "All reports")}<Icon name="chevron" size="sm" className="flip" /></Link></div>
+          <div className="metrics">
+            {weekTiles.map((w) => {
+              const c = pct(w.key);
+              return (
+                <Link key={w.key} href={`/overview?p=7&m=${w.key}`} className="metric">
+                  <span>{w.label}</span><b className="num">{n(h.week.total[w.key])}</b>
+                  <em className={c ? (c.up ? "up" : "down") : undefined}>{c?.text ?? " "}</em>
+                </Link>
+              );
+            })}
+            <Link href="/reports?r=posts&p=7" className="metric">
+              <span>{L("منشورات", "Posts")}</span><b className="num">{h.week.total.posts}</b>
+              <em>{h.upcoming.length ? L(`${h.upcoming.length} مجدولة قادمة`, `${h.upcoming.length} scheduled next`) : " "}</em>
+            </Link>
+          </div>
+        </section>
+      )}
 
       <div className="today">
         <section aria-labelledby="needs">
@@ -103,6 +173,38 @@ export default async function Today() {
               {items.length > VISIBLE && <p className="muted">+{items.length - VISIBLE} · <Link href="/calendar">{t("more")}</Link></p>}
             </div>
           )}
+
+          {h.tasks.length > 0 && (
+            <div className="home-block">
+              <div className="section-title"><h2>{L("مهامك", "Your tasks")}</h2><Link href="/tasks" className="btn quiet sm">{t("more")}<Icon name="chevron" size="sm" className="flip" /></Link></div>
+              <div className="panel rows">
+                {h.tasks.map((k) => (
+                  <Link key={k.id} href="/tasks" className="row" style={{ textDecoration: "none", color: "inherit" }}>
+                    <span className="r-main"><span className="plat"><Icon name="tasks" size="sm" /></span><span style={{ minWidth: 0 }} dir="auto">{k.title}</span></span>
+                    {k.due && <small className={`num ${k.due < day ? "due-late" : "muted"}`}>{fmt(lang, `${k.due}T12:00:00Z`, { day: "numeric", month: "short" })}</small>}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {h.week.top.length > 0 && (
+            <div className="home-block">
+              <div className="section-title"><h2>{L("الأفضل هذا الأسبوع", "Top this week")}</h2><Link href="/reports?r=posts&p=7&s=views" className="btn quiet sm">{t("more")}<Icon name="chevron" size="sm" className="flip" /></Link></div>
+              <div className="thumbs top3">
+                {h.week.top.slice(0, 3).map((p) => (
+                  <a key={p.id} className="thumb" href={p.permalink ?? "#"} target="_blank" rel="noreferrer">
+                    <span className="tframe">
+                      {p.thumbnail ? <img src={p.thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span className="tph"><img src="/brand/mascot.png" alt="" /></span>}
+                      <span className="tplat"><Icon name={p.platform} size="sm" /></span>
+                      <span className="tstat num"><span>▶ {n(p.views)}</span><span>♥ {n(p.likes)}</span></span>
+                    </span>
+                    <span className="tcap" dir="auto">{p.caption || (p.publishedAt ? fmt(lang, p.publishedAt, { day: "numeric", month: "short" }) : "")}</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
 
         <section aria-labelledby="todayposts" className="stack">
@@ -113,6 +215,34 @@ export default async function Today() {
             {posts.length > 0 && <div className="now" role="presentation"><span className="num">{fmtTime(lang, now.toISOString())}</span></div>}
             {posts.slice(pastCount).map((p) => <Slot key={p.id} p={p} t={t} lang={lang} past={false} />)}
           </div>
+          <div className="panel">
+            <div className="section-title" style={{ marginBottom: 6 }}><h2>{L("القادم", "Coming up")}</h2><Link href="/calendar?view=list" className="btn quiet sm">{t("nav_calendar")}<Icon name="chevron" size="sm" className="flip" /></Link></div>
+            {h.upcoming.length === 0 ? <p className="muted small">{L("لا شيء مجدول في الأيام السبعة القادمة.", "Nothing scheduled for the next 7 days.")}</p> : (
+              <div className="rows">
+                {h.upcoming.map((p) => (
+                  <Link key={p.id} href={`/posts/${p.id}`} className="row up-row" style={{ textDecoration: "none", color: "inherit" }}>
+                    <span className="r-main"><span className={`up-when num k-${p.kind}`}><b>{fmt(lang, p.scheduledAt, { weekday: "short" })}</b><small>{fmtTime(lang, p.scheduledAt)}</small></span>
+                      <span style={{ minWidth: 0 }}><span className="kind small">{t(`k_${p.kind}` as "k_post")} · {t(`s_${p.status}` as "s_draft")}</span>
+                        {p.caption && <span className="up-cap" dir="auto">{p.caption}</span>}</span></span>
+                    <span className="up-plats">{p.targets.map((x) => <Icon key={x.platform} name={x.platform} size="sm" label={PLATFORM_LABEL[x.platform]} />)}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
+            {h.best.length > 0 && canEdit && (
+              <div className="best-chips" style={{ marginTop: 12 }}><small className="muted"><Icon name="sparkle" size="sm" />{L("أفضل أوقاتك القادمة:", "Your next best times:")}</small>
+                {h.best.map((b) => <Link key={b.iso} href={`/compose?d=${b.day}&t=${b.time}`} className="chip ghost">{fmt(lang, `${b.day}T12:00:00Z`, { weekday: "short" })} · {b.time}</Link>)}
+              </div>
+            )}
+          </div>
+          {h.facts.length > 0 && (
+            <div className="panel">
+              <div className="section-title" style={{ marginBottom: 6 }}><h2>{L("الجديد", "What's new")}</h2><Link href="/facts" className="btn quiet sm">{t("more")}<Icon name="chevron" size="sm" className="flip" /></Link></div>
+              <div className="rows">
+                {h.facts.map((f) => <div key={f.id} className="row"><span className="r-main"><span className="plat"><Icon name="note" size="sm" /></span><span dir="auto">{f.summary ?? f.line}</span></span></div>)}
+              </div>
+            </div>
+          )}
           <div className="panel">
             <div className="section-title" style={{ marginBottom: 14 }}><h2>{t("line_status")}</h2></div>
             <LineStatus lines={ctx.lines} t={t} />

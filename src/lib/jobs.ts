@@ -46,7 +46,8 @@ export async function runJobs(db: Db, cfg: Config, now = new Date()): Promise<vo
     });
     await every(db, "metrics", 60 * 60_000, now, () => snapshotMetrics(db, z, now));
     await once(db, "library", t.day, async () => {
-      await importLibrary(db, z, "2026-11-01", now);
+      // A full year back (Zernio's longest range): older posts count toward the accounts' totals too.
+      await importLibrary(db, z, new Date(now.getTime() - 364 * 864e5).toISOString().slice(0, 10), now);
       if (ai) await tagLibrary(db, ai);
     });
   }
