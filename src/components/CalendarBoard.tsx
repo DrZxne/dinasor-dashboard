@@ -7,7 +7,7 @@ import { translator, fmtTime, type Lang } from "@/lib/i18n";
 
 export type CalPost = { id: string; kind: string; status: string; caption: string; scheduledAt: string; version: number; day: string; targets: { platform: string; status: string }[] };
 type Day = { day: string; dow: string; num: string; long: string };
-type Props = { view: "week" | "month"; days: Day[]; posts: CalPost[]; today: string; month: string; selected: string; anchor: string; lang: Lang; canEdit: boolean };
+type Props = { view: "week" | "month"; days: Day[]; posts: CalPost[]; today: string; month: string; selected: string; anchor: string; net?: string; lang: Lang; canEdit: boolean };
 
 const HOUR = 58;                    // px per hour, matches --hour
 const MOVABLE = ["draft", "approved", "scheduled", "missed"];
@@ -29,7 +29,7 @@ function lanes(list: CalPost[]) {
   return { placed, count: Math.max(1, ends.length) };
 }
 
-export function CalendarBoard({ view, days, posts, today, month, selected, anchor, lang, canEdit }: Props) {
+export function CalendarBoard({ view, days, posts, today, month, selected, anchor, net, lang, canEdit }: Props) {
   const t = translator(lang);
   const router = useRouter();
   const body = useRef<HTMLDivElement>(null);
@@ -124,7 +124,7 @@ export function CalendarBoard({ view, days, posts, today, month, selected, ancho
 
         <div className="strip">
           {days.map((d) => (
-            <Link key={d.day} href={`/calendar?view=week&d=${anchor}&day=${d.day}`} scroll={false} className={d.day === today ? "today" : undefined} aria-current={d.day === selected ? "page" : undefined}>
+            <Link key={d.day} href={`/calendar?view=week&d=${anchor}&day=${d.day}${net ? `&net=${net}` : ""}`} scroll={false} className={d.day === today ? "today" : undefined} aria-current={d.day === selected ? "page" : undefined}>
               <span className="dow">{d.dow}</span><span className="dnum num">{d.num}</span>
               <span className="mdots">{byDay(d.day).slice(0, 3).map((p) => <i key={p.id} className={`k-${p.kind}`} style={{ background: "var(--k)" }} />)}</span>
             </Link>
@@ -163,7 +163,7 @@ export function CalendarBoard({ view, days, posts, today, month, selected, ancho
                 onDragOver={canEdit ? (e) => { e.preventDefault(); setOver({ day: d.day }); } : undefined}
                 onDragLeave={canEdit ? () => setOver((o) => (o?.day === d.day ? null : o)) : undefined}
                 onDrop={canEdit ? (e) => { e.preventDefault(); setOver(null); const id = e.dataTransfer.getData("text/plain"); if (id) move(id, d.day); } : undefined}
-                onClick={(e) => { if (e.target === e.currentTarget || (e.target as HTMLElement).classList.contains("mnum")) router.push(`/calendar?view=week&d=${d.day}&day=${d.day}`); }}
+                onClick={(e) => { if (e.target === e.currentTarget || (e.target as HTMLElement).classList.contains("mnum")) router.push(`/calendar?view=week&d=${d.day}&day=${d.day}${net ? `&net=${net}` : ""}`); }}
                 style={{ cursor: "pointer" }}>
                 <span className="mnum num">{d.num}</span>
                 {list.slice(0, 3).map((p) => (

@@ -30,7 +30,7 @@ Sections 22px radius, cards 18, controls 12, pills 99. Light: two soft shadow le
 ## Components
 - **Shell:** translucent sidebar (264px) with the selected item as a filled pill; phone: translucent top bar + tab bar with a raised compose button and a "More" page.
 - **Segmented control** (`Segmented.tsx`, `.segmented` with `--n`/`--i`): calendar view, overview period, inbox filter, composer visual source.
-- **Calendar:** week = time grid (58px/hour, 24h, scrolls to now), posts placed at their minute in lanes, live now-line, drag to any day/time (15-min snap, ghost preview), click an empty slot to compose there; month = grid with up to 3 pills per day; phone = day strip + agenda.
+- **Calendar:** week = time grid (58px/hour, 24h, scrolls to now), posts placed at their minute in lanes, live now-line, drag to any day/time (15-min snap, ghost preview), click an empty slot to compose there; month = grid with up to 3 pills per day; phone = day strip + agenda. A platform filter row (All / Instagram / TikTok / Snapchat / X with counts for the period; icons only on phones) sits above every view (`?net=`).
 - **Overview:** metric tiles that double as the metric picker; ring chart (2px gaps, hover tooltip, total + change in the centre) beside share rows with bars; top posts as thumbnail tiles; weekly report.
 - **Inbox:** each item shows the post it belongs to (thumbnail + caption, tap to open), the comment as a bubble, and a reply box styled like a message composer.
 - **Navigation (2026-12-01):** sidebar grouped Engage / Publish / Analyze / Workspace with a Compose button on top; line status hides on short screens.

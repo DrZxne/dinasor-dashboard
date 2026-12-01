@@ -468,6 +468,18 @@ a.row:hover { background: var(--surface-2); }
 
 /* ---------- Smart Inbox ---------- */
 .net-bar { display: none; }
+/* Platform filter (calendar): one pill row, icon + count; names show on wide screens */
+.plat-filter { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 14px; }
+.plat-filter a { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 34px; padding: 0 14px; border-radius: 99px; background: var(--surface); box-shadow: var(--shadow-1); color: var(--fg); text-decoration: none; font-size: .86rem; font-weight: 600; transition: background .2s, transform .15s var(--glide); }
+.plat-filter a:hover { background: var(--surface-2); }
+.plat-filter a:active { transform: scale(.96); }
+.plat-filter a[aria-current="true"] { background: var(--primary); color: var(--on-primary); }
+.plat-filter .num { font-size: .72rem; opacity: .7; font-weight: 600; }
+@media (max-width: 820px) {
+  .plat-filter { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); flex-wrap: nowrap; }
+  .plat-filter a { padding: 0 6px; }
+  .plat-filter .nl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
 .inbox-layout { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 22px; align-items: start; }
 .filters { position: sticky; top: 24px; display: grid; gap: 18px; padding: 16px 10px; border-radius: var(--r-xl); background: var(--surface); box-shadow: var(--shadow-1); }
 .fgroup { display: grid; gap: 1px; }
@@ -769,7 +781,7 @@ a.row:hover { background: var(--surface-2); }
 }
 @media (max-width: 820px) {
   body { font-size: 15.5px; }
-  .shell { grid-template-columns: minmax(0, 1fr); }
+  .shell { grid-template-columns: minmax(0, 1fr); align-content: start; }
   .rail { display: none; }
   .topbar { display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 20; padding: 10px 16px; padding-top: calc(10px + env(safe-area-inset-top));
     background: var(--material); backdrop-filter: saturate(1.8) blur(22px); -webkit-backdrop-filter: saturate(1.8) blur(22px); border-bottom: 1px solid var(--line); }

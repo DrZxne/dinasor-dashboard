@@ -17,12 +17,13 @@ const weekStart = (day: string) => addDays(day, -new Date(`${day}T12:00:00Z`).ge
 const valid = (d?: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d ?? "") ? d! : null);
 const PL: Record<string, string> = { instagram: "Instagram", tiktok: "TikTok", x: "X", snapchat: "Snapchat" };
 
-export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ view?: string; d?: string; day?: string }> }) {
+export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ view?: string; d?: string; day?: string; net?: string }> }) {
   const ctx = await pageCtx();
   const { t, lang } = ctx;
   const L = (ar: string, en: string) => (lang === "ar" ? ar : en);
   const sp = await searchParams;
   const view = sp.view === "month" ? "month" : sp.view === "list" ? "list" : "week";
+  const net = sp.net && sp.net in PL ? sp.net : undefined;
   const today = riyadhDay(new Date());
   const anchor = valid(sp.d) ?? today;
   const { db } = runtime();
@@ -49,15 +50,18 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   }
   const selected = valid(sp.day) && days.includes(sp.day!) ? sp.day! : days.includes(today) ? today : days[0];
   const raw = listPostsBetween(db, riyadhToIso(days[0], "00:00"), riyadhToIso(days[days.length - 1], "23:59"));
-  const posts: CalPost[] = raw.map((p) => ({
+  const all: CalPost[] = raw.map((p) => ({
     id: p.id, kind: p.kind, status: p.status, caption: p.caption, scheduledAt: p.scheduledAt, version: p.version, day: riyadhDay(p.scheduledAt),
     targets: p.targets.map((x) => ({ platform: x.platform, status: x.status })),
   }));
+  // Platform filter: only posts going to that platform (counts are for the period on screen).
+  const posts = net ? all.filter((p) => p.targets.some((x) => x.platform === net)) : all;
+  const countFor = (n: string) => all.filter((p) => p.targets.some((x) => x.platform === n)).length;
   const notes = notesBetween(db, days[0], days[days.length - 1]);
   const campaignOf = new Map((db.prepare("SELECT p.id, c.name, c.color FROM posts p JOIN campaigns c ON c.id=p.campaign_id WHERE p.scheduled_at>=? AND p.scheduled_at<=?")
     .all(riyadhToIso(days[0], "00:00"), riyadhToIso(days[days.length - 1], "23:59")) as { id: string; name: string; color: string }[]).map((r) => [r.id, r]));
   const dayLabels = days.map((d) => ({ day: d, dow: fmt(lang, `${d}T12:00:00Z`, { weekday: "short" }), num: fmt(lang, `${d}T12:00:00Z`, { day: "numeric" }), long: fmt(lang, `${d}T12:00:00Z`, { weekday: "long", day: "numeric", month: "long" }) }));
-  const q = (v: string, d: string) => `/calendar?view=${v}&d=${d}`;
+  const q = (v: string, d: string, n: string | undefined = net) => `/calendar?view=${v}&d=${d}${n ? `&net=${n}` : ""}`;
   const byDay = days.map((d) => ({ d, posts: posts.filter((p) => p.day === d).sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt)), notes: notes.filter((n) => n.day === d) })).filter((x) => x.posts.length || x.notes.length);
   return (
     <Shell ctx={ctx}>
@@ -73,9 +77,17 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           {ctx.can("editor") && <Link className="btn primary hide-phone" href={`/compose?d=${selected}`}><Icon name="plus" size="sm" />{t("nav_compose")}</Link>}
         </div>
       </div>
+      <nav className="plat-filter" aria-label={L("المنصة", "Platform")}>
+        <Link href={q(view, anchor, "")} scroll={false} aria-current={!net ? "true" : undefined}>{L("الكل", "All")}<span className="num">{all.length}</span></Link>
+        {(["instagram", "tiktok", "snapchat", "x"] as const).map((n) => (
+          <Link key={n} href={q(view, anchor, n)} scroll={false} aria-current={net === n ? "true" : undefined} aria-label={PL[n]} title={PL[n]}>
+            <Icon name={n} size="sm" /><span className="nl">{PL[n]}</span><span className="num">{countFor(n)}</span>
+          </Link>
+        ))}
+      </nav>
       <CalNotes notes={view === "list" ? [] : notes} lang={lang} canEdit={ctx.can("editor")} defaultDay={selected} />
       {view === "list" ? (
-        byDay.length === 0 ? <p className="empty-line">{L("لا منشورات في هذه الفترة", "Nothing scheduled in this period")}</p> : (
+        byDay.length === 0 ? <p className="empty-line">{net ? L(`لا منشورات على ${PL[net]} في هذه الفترة`, `Nothing scheduled on ${PL[net]} in this period`) : L("لا منشورات في هذه الفترة", "Nothing scheduled in this period")}</p> : (
           <div className="qlist">
             {byDay.map(({ d, posts: ps, notes: ns }) => (
               <section key={d} className="qday">
@@ -100,7 +112,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
             ))}
           </div>
         )
-      ) : <CalendarBoard view={view} days={dayLabels} posts={posts} today={today} month={anchor.slice(0, 7)} selected={selected} anchor={anchor} lang={lang} canEdit={ctx.can("editor")} />}
+      ) : <CalendarBoard view={view} days={dayLabels} posts={posts} today={today} month={anchor.slice(0, 7)} selected={selected} anchor={anchor} net={net} lang={lang} canEdit={ctx.can("editor")} />}
     </Shell>
   );
 }
