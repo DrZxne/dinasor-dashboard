@@ -38,7 +38,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <Connections lang={lang} isAdmin={ctx.can("admin")} lines={ctx.lines} keys={keys}
             redirects={{ instagram: callbackUri("instagram"), x: callbackUri("x") }} />
           <WhatsAppCard lang={lang} isAdmin={ctx.can("admin")} account={getWaAccount(db)} settings={waSettings(db)} zernio={keys.zernio_api_key}
-            waiting={(db.prepare("SELECT COUNT(*) n FROM inbox WHERE platform='whatsapp' AND status IN ('new','drafted','needs_owner','failed')").get() as { n: number }).n} />
+            waiting={(db.prepare("SELECT COUNT(DISTINCT CASE WHEN kind='dm' AND conversation_id IS NOT NULL THEN 'c:'||conversation_id ELSE id END) n FROM inbox WHERE platform='whatsapp' AND status IN ('new','drafted','needs_owner','failed')").get() as { n: number }).n} />
         </div>
         <aside className="stack">
           <section className="panel stack">

@@ -39,10 +39,10 @@ export async function runJobs(db: Db, cfg: Config, now = new Date()): Promise<vo
 
   if (z) {
     await every(db, "inbox", 2 * 60_000, now, async () => {
-      const before = inboxWaiting(db);
       const r = await syncInbox(db, z, ai, now);
-      const urgent = (db.prepare("SELECT COUNT(*) n FROM inbox WHERE status='needs_owner'").get() as { n: number }).n;
-      if (r.added && inboxWaiting(db) > before) await notifyAll(db, { title: "ديناصور · Inbox", body: urgent ? `${urgent} تحتاجك` : `${r.added} جديد`, url: "/inbox", tag: "inbox" });
+      const urgent = (db.prepare("SELECT COUNT(DISTINCT CASE WHEN kind='dm' AND conversation_id IS NOT NULL THEN 'c:'||conversation_id ELSE id END) n FROM inbox WHERE status='needs_owner'").get() as { n: number }).n;
+      // Alert for anything new that wasn't answered automatically (a new message in an open chat counts too).
+      if (r.added > r.autoSent) await notifyAll(db, { title: "ديناصور · Inbox", body: urgent ? `${urgent} تحتاجك` : `${r.added} جديد`, url: "/inbox", tag: "inbox" });
     });
     await every(db, "metrics", 60 * 60_000, now, () => snapshotMetrics(db, z, now));
     await once(db, "library", t.day, async () => {

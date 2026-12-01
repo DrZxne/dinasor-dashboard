@@ -34,6 +34,7 @@ Sections 22px radius, cards 18, controls 12, pills 99. Light: two soft shadow le
 - **Overview:** metric tiles that double as the metric picker; ring chart (2px gaps, hover tooltip, total + change in the centre) beside share rows with bars; top posts as thumbnail tiles; weekly report.
 - **Inbox:** each item shows the post it belongs to (thumbnail + caption, tap to open), the comment as a bubble, and a reply box styled like a message composer.
 - **Navigation (2026-12-01):** sidebar grouped Engage / Publish / Analyze / Workspace with a Compose button on top; line status hides on short screens.
+- **DM chats (2026-12-01):** DMs from one chat are one card: newest message as the main bubble, earlier messages (and our replies) as smaller bubbles above it, "N new messages" in the header; DM avatar = initial on a stable token colour (no profile photos from Zernio). Counts and badges count chats.
 - **Smart Inbox:** filter panel (status, assignee, network, type, tags; a scrolling chip row on narrow screens) beside the stream; each message has an assignee picker, tag chips, history, a collision warning, saved replies and Task / Complete / Send.
 - **Reports:** a tab row of reports (`ReportsNav`) shared with Overview; `LineChart` (2.25px lines, crosshair tooltip, legend for 2+ series, kept LTR in Arabic); best-times heatmap scaled on slots with 2+ posts; sortable tables; CSV on every report.
 - **Tasks, Campaigns, Asset library:** checklist rows with a round tick; campaign cards with a colour top edge; asset grid with inline name and tags.

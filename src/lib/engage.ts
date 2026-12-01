@@ -13,7 +13,45 @@ export type Filters = {
   net?: "instagram" | "tiktok" | "whatsapp"; type?: "comment" | "dm"; st?: "open" | "done" | "all";
   who?: "me" | "none" | "all"; tag?: string; text?: string; id?: string;
 };
-export type Row = InboxItem & { assignee: string | null; tags: string[] };
+export type ThreadMsg = { id: string; text: string; reply: string | null; createdAt: string };
+/** One card. DMs from the same chat are grouped: `thread` holds the earlier messages, `count` the open ones. */
+export type Row = InboxItem & { assignee: string | null; tags: string[]; thread?: ThreadMsg[]; count?: number };
+
+/** Counting unit: a DM chat counts once, a comment counts once. */
+export const UNIT = "COUNT(DISTINCT CASE WHEN kind='dm' AND conversation_id IS NOT NULL THEN 'c:'||conversation_id ELSE id END)";
+const RANK: Record<string, number> = { needs_owner: 0, failed: 1 };
+
+/** Expands item ids to every open message in the same DM chats (so one action covers the whole chat). */
+export function chatIds(db: Db, ids: string[]): string[] {
+  if (!ids.length) return [];
+  const ph = ids.map(() => "?").join(",");
+  const more = db.prepare(`SELECT id FROM inbox WHERE status IN (${q(OPEN)}) AND kind='dm' AND conversation_id IN (SELECT conversation_id FROM inbox WHERE id IN (${ph}) AND kind='dm' AND conversation_id IS NOT NULL)`)
+    .all(...ids) as { id: string }[];
+  return [...new Set([...ids, ...more.map((r) => r.id)])];
+}
+
+/** Groups DM rows by chat: the newest message carries the card (its draft answers the chat); the most urgent status wins. */
+function groupChats(db: Db, rows: Row[]): Row[] {
+  const groups = new Map<string, Row[]>();
+  const order: string[] = [];
+  for (const r of rows) {
+    const key = r.kind === "dm" && r.conversationId ? `c:${r.conversationId}` : r.id;
+    if (!groups.has(key)) { groups.set(key, []); order.push(key); }
+    groups.get(key)!.push(r);
+  }
+  const thread = db.prepare("SELECT id, text, reply, created_at FROM inbox WHERE conversation_id=? AND kind='dm' AND created_at<? ORDER BY created_at DESC LIMIT 6");
+  return order.map((key) => {
+    const g = groups.get(key)!;
+    if (!key.startsWith("c:")) return g[0];
+    const latest = g.reduce((a, b) => (b.createdAt > a.createdAt ? b : a));
+    const urgent = g.reduce((a, b) => ((RANK[b.status] ?? 9) < (RANK[a.status] ?? 9) ? b : a));
+    const card: Row = { ...latest, count: g.length, tags: [...new Set(g.flatMap((x) => x.tags))], assignee: latest.assignee ?? g.find((x) => x.assignee)?.assignee ?? null };
+    if ((RANK[urgent.status] ?? 9) < (RANK[latest.status] ?? 9)) Object.assign(card, { status: urgent.status, reason: urgent.reason, category: urgent.category, error: urgent.error });
+    card.thread = (thread.all(latest.conversationId, latest.createdAt) as { id: string; text: string; reply: string | null; created_at: string }[])
+      .reverse().map((t) => ({ id: t.id, text: t.text, reply: t.reply, createdAt: t.created_at }));
+    return card;
+  });
+}
 
 const toRow = (r: Record<string, string | null>): Row => {
   const it = {
@@ -37,12 +75,12 @@ export function inboxStream(db: Db, f: Filters, me: string, limit = 200): Row[] 
   if (f.text) { where.push("(text LIKE ? OR author LIKE ? OR author_name LIKE ? OR post_caption LIKE ?)"); const like = `%${f.text}%`; args.push(like, like, like, like); }
   const sql = `SELECT * FROM inbox ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
     ORDER BY CASE status WHEN 'needs_owner' THEN 0 WHEN 'failed' THEN 1 ELSE 2 END, created_at DESC LIMIT ?`;
-  return (db.prepare(sql).all(...args, limit) as Record<string, string | null>[]).map(toRow);
+  return groupChats(db, (db.prepare(sql).all(...args, limit) as Record<string, string | null>[]).map(toRow));
 }
 
 /** Counts for the filter panel (open items only). */
 export function inboxCounts(db: Db, me: string) {
-  const one = (sql: string, ...a: string[]) => (db.prepare(sql).get(...a) as { n: number }).n;
+  const one = (sql: string, ...a: string[]) => (db.prepare(sql.replace("COUNT(*)", UNIT)).get(...a) as { n: number }).n;
   const open = `status IN (${q(OPEN)})`;
   return {
     open: one(`SELECT COUNT(*) n FROM inbox WHERE ${open}`),
@@ -63,7 +101,7 @@ export function allTags(db: Db): string[] {
 export function assign(db: Db, ids: string[], userId: string | null, by: User): void {
   requireRole(by, "editor");
   const st = db.prepare("UPDATE inbox SET assignee=? WHERE id=?");
-  for (const id of ids) st.run(userId, id);
+  for (const id of chatIds(db, ids)) st.run(userId, id);
   logActivity(db, by.id, "inbox.assign", ids.length === 1 ? { type: "inbox", id: ids[0] } : null, { count: ids.length, to: userId });
 }
 
@@ -71,7 +109,8 @@ const cleanTag = (t: string) => t.trim().replace(/^#/, "").slice(0, 32);
 export function setTags(db: Db, id: string, tags: string[], by: User): string[] {
   requireRole(by, "editor");
   const clean = [...new Set(tags.map(cleanTag).filter(Boolean))].slice(0, 8);
-  db.prepare("UPDATE inbox SET tags=? WHERE id=?").run(clean.length ? JSON.stringify(clean) : null, id);
+  const st = db.prepare("UPDATE inbox SET tags=? WHERE id=?");
+  for (const x of chatIds(db, [id])) st.run(clean.length ? JSON.stringify(clean) : null, x);
   return clean;
 }
 
@@ -80,7 +119,7 @@ export function complete(db: Db, ids: string[], by: User): number {
   requireRole(by, "editor");
   const st = db.prepare(`UPDATE inbox SET status='dismissed', replied_by=? WHERE id=? AND status IN (${q(OPEN)})`);
   let n = 0;
-  for (const id of ids) n += Number(st.run(by.id, id).changes);
+  for (const id of chatIds(db, ids)) n += Number(st.run(by.id, id).changes);
   logActivity(db, by.id, "inbox.complete", ids.length === 1 ? { type: "inbox", id: ids[0] } : null, { count: n });
   return n;
 }

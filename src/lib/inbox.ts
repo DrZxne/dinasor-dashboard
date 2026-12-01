@@ -129,8 +129,8 @@ async function draftPending(db: Db, z: ZernioApi, ai: Ai, rep: SyncReport, now: 
     const claimed = db.prepare("UPDATE inbox SET claimed_at=? WHERE id=? AND status='new' AND (claimed_at IS NULL OR claimed_at<?)").run(now.toISOString(), it.id, stale);
     if (Number(claimed.changes) !== 1) continue;
     try {
-      // Several WhatsApp messages in a row get one answer, to the last of them.
-      if (it.platform === "whatsapp" && db.prepare("SELECT 1 FROM inbox WHERE conversation_id=? AND status='new' AND created_at>? LIMIT 1").get(it.conversationId, it.createdAt)) {
+      // Several DMs in a row get one answer, to the last of them (the card shows the whole chat).
+      if (it.kind === "dm" && db.prepare("SELECT 1 FROM inbox WHERE conversation_id=? AND status='new' AND created_at>? LIMIT 1").get(it.conversationId, it.createdAt)) {
         db.prepare("UPDATE inbox SET status='dismissed', reason='Answered together with the next message' WHERE id=?").run(it.id);
         continue;
       }
@@ -197,6 +197,10 @@ export async function sendReply(db: Db, z: ZernioApi, id: string, text: string, 
     db.prepare("UPDATE inbox SET status='failed', error=? WHERE id=?").run(msg, id);
     throw new Error(msg);
   }
+  // One reply answers the whole chat: earlier open messages in it count as answered too.
+  if (it.kind === "dm" && it.conversationId)
+    db.prepare("UPDATE inbox SET status='sent', replied_by=?, replied_at=? WHERE conversation_id=? AND kind='dm' AND id<>? AND created_at<=? AND status IN ('new','drafted','needs_owner','failed')")
+      .run(by.id, now.toISOString(), it.conversationId, it.id, it.createdAt);
   // A person answering a WhatsApp chat takes it over: the bot stays quiet there until handed back (or 24 h pass).
   if (it.platform === "whatsapp" && it.conversationId) takeOver(db, it.conversationId, by, "reply", now);
   return getItem(db, id)!;
@@ -213,4 +217,5 @@ export function listInbox(db: Db, filter: InboxFilter, limit = 100): InboxItem[]
   const where = filter === "needs" ? "status IN ('new','drafted','needs_owner','failed')" : filter === "auto" ? "status='auto_sent'" : "1=1";
   return (db.prepare(`SELECT * FROM inbox WHERE ${where} ORDER BY CASE status WHEN 'needs_owner' THEN 0 WHEN 'failed' THEN 1 ELSE 2 END, created_at DESC LIMIT ?`).all(limit) as Row[]).map(toItem);
 }
-export const inboxWaiting = (db: Db) => (db.prepare("SELECT COUNT(*) n FROM inbox WHERE status IN ('new','drafted','needs_owner','failed')").get() as { n: number }).n;
+/** Open work: a DM chat counts once, however many messages it has. */
+export const inboxWaiting = (db: Db) => (db.prepare("SELECT COUNT(DISTINCT CASE WHEN kind='dm' AND conversation_id IS NOT NULL THEN 'c:'||conversation_id ELSE id END) n FROM inbox WHERE status IN ('new','drafted','needs_owner','failed')").get() as { n: number }).n;

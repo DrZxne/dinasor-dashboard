@@ -89,7 +89,7 @@ function Item({ it, lang, canEdit, users, saved, replyingName, selected, onSelec
                 ? <span className="pthumb"><img src={it.postPicture} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setImgOk(false)} /></span>
                 : <span className={`pthumb round dm-av av-${hue(it.authorName ?? it.author ?? "")}`} aria-hidden="true">{((it.authorName ?? it.author ?? "").match(/[\p{L}\p{N}]/u)?.[0] ?? "·").toUpperCase()}</span>}
               <span style={{ minWidth: 0 }}><b>{it.platform === "whatsapp" ? L("محادثة واتساب", "WhatsApp chat") : t("dm_label")}</b>
-                <small><Icon name={it.platform} size="sm" />{PL[it.platform]}{it.postPicture && imgOk ? ` · ${L("أرسل صورة", "sent a picture")}` : ""}</small></span>
+                <small><Icon name={it.platform} size="sm" /><bdi>{PL[it.platform]}</bdi>{(it.count ?? 1) > 1 ? ` · ${L(`${it.count} رسائل جديدة`, `${it.count} new messages`)}` : ""}{it.postPicture && imgOk ? ` · ${L("أرسل صورة", "sent a picture")}` : ""}</small></span>
             </>
           )}
           <Icon name="chevron" size="sm" className="flip" />
@@ -111,6 +111,16 @@ function Item({ it, lang, canEdit, users, saved, replyingName, selected, onSelec
           </div>
         )}
         {other && open && <p className="collide" role="status"><Icon name="user" size="sm" />{L(`${other} يرد على هذه الرسالة الآن`, `${other} is replying to this right now`)}</p>}
+        {it.thread && it.thread.length > 0 && (
+          <div className="thread" aria-label={L("الرسائل السابقة في المحادثة", "Earlier messages in this chat")}>
+            {it.thread.map((m) => (
+              <div key={m.id} className="thread-pair">
+                <p className="bubble small" dir="auto">{m.text}</p>
+                {m.reply && <p className="bubble me small" dir="auto">{m.reply}</p>}
+              </div>
+            ))}
+          </div>
+        )}
         <p className="bubble" dir="auto">{it.text}</p>
         {it.reply && !open && <p className="bubble me" dir="auto">{it.reply}</p>}
 

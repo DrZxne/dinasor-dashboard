@@ -496,6 +496,9 @@ a.row:hover { background: var(--surface-2); }
 .pick-box { width: 20px; height: 20px; margin: 0; margin-inline-start: 16px; align-self: center; accent-color: var(--primary); flex: none; }
 .msg-post .pthumb.round { height: 60px; border-radius: 50%; }
 .dm-av { font-size: 1.45rem; font-weight: 700; }
+.thread { display: grid; gap: 6px; }
+.thread-pair { display: grid; gap: 6px; }
+.bubble.small { font-size: .9rem; padding: 8px 13px; opacity: .82; }
 .dm-av.av-0 { background: var(--accent-soft); color: var(--accent-text); }
 .dm-av.av-1 { background: var(--ok-bg); color: var(--ok); }
 .dm-av.av-2 { background: var(--wait-bg); color: var(--wait); }
