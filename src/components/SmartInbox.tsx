@@ -4,8 +4,9 @@ import { useRouter } from "next/navigation";
 import { Icon } from "./Icon";
 import { translator, fmt, type Lang } from "@/lib/i18n";
 import type { Row, SavedReply } from "@/lib/engage";
+import type { ChatMode } from "@/lib/whatsapp";
 
-const PL: Record<string, string> = { instagram: "Instagram", tiktok: "TikTok", x: "X", snapchat: "Snapchat" };
+const PL: Record<string, string> = { instagram: "Instagram", tiktok: "TikTok", x: "X", snapchat: "Snapchat", whatsapp: "WhatsApp" };
 type Person = { id: string; name: string };
 const OPEN = new Set(["new", "drafted", "needs_owner", "failed"]);
 
@@ -16,8 +17,8 @@ async function post(url: string, data: unknown) {
   return j;
 }
 
-function Item({ it, lang, canEdit, users, saved, replyingName, selected, onSelect, me }: {
-  it: Row; lang: Lang; canEdit: boolean; users: Person[]; saved: SavedReply[]; replyingName?: string; selected: boolean; onSelect: (v: boolean) => void; me: string;
+function Item({ it, lang, canEdit, users, saved, replyingName, selected, onSelect, me, mode, waBot }: {
+  it: Row; lang: Lang; canEdit: boolean; users: Person[]; saved: SavedReply[]; replyingName?: string; selected: boolean; onSelect: (v: boolean) => void; me: string; mode?: ChatMode; waBot?: boolean;
 }) {
   const t = translator(lang);
   const L = (ar: string, en: string) => (lang === "ar" ? ar : en);
@@ -76,8 +77,8 @@ function Item({ it, lang, canEdit, users, saved, replyingName, selected, onSelec
             </>
           ) : (
             <>
-              <span className="pthumb round"><Icon name="send" /></span>
-              <span><b>{t("dm_label")}</b><small><Icon name={it.platform} size="sm" />{PL[it.platform]}</small></span>
+              <span className="pthumb round"><Icon name={it.platform === "whatsapp" ? "whatsapp" : "send"} /></span>
+              <span><b>{it.platform === "whatsapp" ? L("محادثة واتساب", "WhatsApp chat") : t("dm_label")}</b><small><Icon name={it.platform} size="sm" />{PL[it.platform]}</small></span>
             </>
           )}
           <Icon name="chevron" size="sm" className="flip" />
@@ -89,6 +90,15 @@ function Item({ it, lang, canEdit, users, saved, replyingName, selected, onSelec
           <span className="who-name"><b><bdi>{it.authorName ?? it.author ?? "—"}</bdi></b>{it.author && <span className="muted"> <bdi dir="ltr">@{it.author}</bdi></span>} <span className="muted num">· {when}</span></span>
           {state && <span className={`chip ${state[0]}`}><span className="dot" />{state[1]}</span>}
         </div>
+        {it.platform === "whatsapp" && it.conversationId && waBot && mode && (
+          <div className={`wa-mode ${mode.mode}`}>
+            <span><Icon name={mode.mode === "bot" ? "sparkle" : "user"} size="sm" />
+              {mode.mode === "bot" ? L("البوت يرد على هذه المحادثة", "The bot is answering this chat")
+                : `${L("مع الفريق", "With the team")}${mode.by ? ` · ${users.find((u) => u.id === mode.by)?.name ?? ""}` : mode.reason && mode.reason !== "manual" && mode.reason !== "reply" ? ` · ${mode.reason}` : ""}`}</span>
+            {canEdit && <button className="chip ghost" disabled={busy} onClick={() => run(() => post("/api/whatsapp", { action: mode.mode === "bot" ? "takeover" : "handback", conversationId: it.conversationId }))}>
+              {mode.mode === "bot" ? L("أتولّى المحادثة", "Take over") : L("أرجعها للبوت", "Hand back to bot")}</button>}
+          </div>
+        )}
         {other && open && <p className="collide" role="status"><Icon name="user" size="sm" />{L(`${other} يرد على هذه الرسالة الآن`, `${other} is replying to this right now`)}</p>}
         <p className="bubble" dir="auto">{it.text}</p>
         {it.reply && !open && <p className="bubble me" dir="auto">{it.reply}</p>}
@@ -158,7 +168,7 @@ function Item({ it, lang, canEdit, users, saved, replyingName, selected, onSelec
   );
 }
 
-export function SmartInbox({ items, lang, canEdit, users, saved, replying, me }: { items: Row[]; lang: Lang; canEdit: boolean; users: Person[]; saved: SavedReply[]; replying: Record<string, string>; me: string }) {
+export function SmartInbox({ items, lang, canEdit, users, saved, replying, me, modes = {}, waBot = false }: { items: Row[]; lang: Lang; canEdit: boolean; users: Person[]; saved: SavedReply[]; replying: Record<string, string>; me: string; modes?: Record<string, ChatMode>; waBot?: boolean }) {
   const t = translator(lang);
   const L = (ar: string, en: string) => (lang === "ar" ? ar : en);
   const router = useRouter();
@@ -233,7 +243,7 @@ export function SmartInbox({ items, lang, canEdit, users, saved, replying, me }:
       )}
       {items.length === 0 && <div className="clear"><img src="/brand/04-sleepy.png" alt="" /><div><h2>{t("inbox_empty")}</h2></div></div>}
       {items.map((it) => (
-        <Item key={it.id} it={it} lang={lang} canEdit={canEdit} users={users} saved={saved} replyingName={replying[it.id]} me={me}
+        <Item key={it.id} it={it} lang={lang} canEdit={canEdit} users={users} saved={saved} replyingName={replying[it.id]} me={me} waBot={waBot} mode={it.conversationId ? modes[it.conversationId] : undefined}
           selected={sel.has(it.id)} onSelect={(v) => setSel((s) => { const n = new Set(s); if (v) n.add(it.id); else n.delete(it.id); return n; })} />
       ))}
     </div>

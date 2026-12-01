@@ -30,6 +30,8 @@ Owner request (2026-11-30): "all the features Sprout provides". We match Sprout'
 | Report export | Built | CSV on every report |
 | Weekly report to Slack | Built earlier | Sunday 19:00 |
 | Mobile app | PWA + push | add to home screen |
+| Hashtag groups / suggestions | Built | composer quick hashtags (sets + "from your posts"), AI picks |
+| WhatsApp customer care | Built | Smart Inbox `net=whatsapp`, AI bot with handoff and takeover (via Zernio) |
 | Shared calendar for outside reviewers | Not built | the private UI is tailnet-only; would need a new public Funnel path (owner decision) |
 | Link in bio page | Not built | same reason as above |
 | Social listening, competitor reports, review management | Can't build safely | Zernio doesn't provide the data; scraping risks bans |

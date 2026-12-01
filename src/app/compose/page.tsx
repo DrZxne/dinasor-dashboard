@@ -7,6 +7,7 @@ import { riyadhDay, fmt } from "@/lib/i18n";
 import { bestTimes } from "@/lib/reports";
 import { listCampaigns } from "@/lib/publishing";
 import { getCred } from "@/lib/connect";
+import { getSets, topTags } from "@/lib/hashtags";
 
 export const dynamic = "force-dynamic";
 
@@ -31,13 +32,15 @@ export default async function ComposePage({ searchParams }: { searchParams: Prom
     const day = d.toISOString().slice(0, 10), time = `${String(b.hour).padStart(2, "0")}:00`;
     return { day, time, label: `${fmt(lang, `${day}T12:00:00Z`, { weekday: "short", day: "numeric", month: "short" })} · ${time}` };
   });
+  const sets = getSets(db);
+  const inSets = new Set(sets.flatMap((s) => s.tags.map((x) => x.toLowerCase())));
   const media = sp.media && /^[\w-]+$/.test(sp.media) ? (db.prepare("SELECT id, mime FROM media WHERE id=?").get(sp.media) as { id: string; mime: string } | undefined) ?? null : null;
   return (
     <Shell ctx={ctx}>
       <div className="page-head"><div><h1>{t("compose_title")}</h1></div></div>
       <Composer lang={lang} templates={templates} defaultDay={/^\d{4}-\d{2}-\d{2}$/.test(sp.d ?? "") ? sp.d! : riyadhDay(next)} defaultTime={/^\d{2}:\d{2}$/.test(sp.t ?? "") ? sp.t! : `${hh}:00`}
         usable={ctx.lines.filter((l) => l.state === "on" || l.state === "hand").map((l) => l.platform)}
-        campaigns={listCampaigns(db).map((c) => ({ id: c.id, name: c.name, color: c.color }))} best={best} initialMedia={media} hasAi={!!getCred(db, cfg, "anthropic_api_key")} />
+        campaigns={listCampaigns(db).map((c) => ({ id: c.id, name: c.name, color: c.color }))} best={best} initialMedia={media} hasAi={!!getCred(db, cfg, "anthropic_api_key")} hashtagSets={sets} topTags={topTags(db, 20).filter((x) => !inSets.has(x.tag.toLowerCase())).slice(0, 8)} />
     </Shell>
   );
 }

@@ -10,7 +10,7 @@ export const DONE: InboxStatus[] = ["sent", "auto_sent", "dismissed"];
 const q = (xs: string[]) => xs.map((x) => `'${x}'`).join(",");
 
 export type Filters = {
-  net?: "instagram" | "tiktok"; type?: "comment" | "dm"; st?: "open" | "done" | "all";
+  net?: "instagram" | "tiktok" | "whatsapp"; type?: "comment" | "dm"; st?: "open" | "done" | "all";
   who?: "me" | "none" | "all"; tag?: string; text?: string; id?: string;
 };
 export type Row = InboxItem & { assignee: string | null; tags: string[] };
@@ -48,6 +48,7 @@ export function inboxCounts(db: Db, me: string) {
     open: one(`SELECT COUNT(*) n FROM inbox WHERE ${open}`),
     instagram: one(`SELECT COUNT(*) n FROM inbox WHERE ${open} AND platform='instagram'`),
     tiktok: one(`SELECT COUNT(*) n FROM inbox WHERE ${open} AND platform='tiktok'`),
+    whatsapp: one(`SELECT COUNT(*) n FROM inbox WHERE ${open} AND platform='whatsapp'`),
     comment: one(`SELECT COUNT(*) n FROM inbox WHERE ${open} AND kind='comment'`),
     dm: one(`SELECT COUNT(*) n FROM inbox WHERE ${open} AND kind='dm'`),
     me: one(`SELECT COUNT(*) n FROM inbox WHERE ${open} AND assignee=?`, me),

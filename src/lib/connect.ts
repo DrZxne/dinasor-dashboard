@@ -7,6 +7,7 @@ import { logActivity } from "./activity";
 import { IG_API } from "../publish/instagram";
 import { X_API } from "../publish/x";
 import { ZERNIO_API } from "../publish/zernio";
+import { pickWhatsApp, setWaAccount } from "./whatsapp";
 
 /* ---------- app credentials: Settings (admin UI) wins over .env, so a new admin never edits files ---------- */
 export const CRED_KEYS = ["ig_app_id", "ig_app_secret", "x_client_id", "x_client_secret", "zernio_api_key", "anthropic_api_key"] as const;
@@ -149,7 +150,9 @@ export async function connectZernio(db: Db, apiKey: string, by: User, fetchFn: t
     saveAccount(db, { platform: p, handle: a.username ?? a.displayName ?? null, token: { accountId: a._id, via: "zernio" }, status: a.needsReconnection ? "reconnect_needed" : "connected" });
     connected.push(p);
   }
-  logActivity(db, by.id, "connect.zernio", null, { connected, missing });
+  const wa = pickWhatsApp(accounts);
+  setWaAccount(db, wa);
+  logActivity(db, by.id, "connect.zernio", null, { connected, missing, whatsapp: !!wa });
   return { connected, missing };
 }
 

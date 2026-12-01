@@ -24,6 +24,13 @@ Apologize → ask for details (café, time, screenshot) → promise a reply time
 - Instagram DMs: reply within 24h (7 days for a human reply).
 - TikTok DMs: no API in Saudi Arabia, so reply in the app.
 - Snapchat: no API, so reply in the app.
+- WhatsApp (customer service, via Zernio): free-form replies only within 24h of the customer's last message; after that only an approved template. Meta charges per reply beyond 1,000 a month.
+
+## WhatsApp bot (2026-12-01)
+- Bot on (Settings → WhatsApp): it answers simple questions at once (how it works, cafés, links, general questions). Several messages in a row get one answer.
+- Anything else (complaints, billing, partners, press, negativity, unclear) switches that chat to the team: one holding message, a push alert, and the bot stays quiet in that chat.
+- A teammate replying also takes the chat over. "Hand back to bot" in the Inbox, or 24h without a team reply, returns it to the bot.
+- The bot only works while the company PC is on.
 
 ## Examples
 - «أخضر؟ 🤔» → «صح عليك 👏 البن قبل التحميص لونه أخضر، والتحميص هو اللي يعطيه اللون البني والريحة اللي نحبها ☕»

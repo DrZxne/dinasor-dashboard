@@ -437,11 +437,11 @@ a.row:hover { background: var(--surface-2); }
 .msg-post .pthumb img { width: 100%; height: 100%; object-fit: cover; }
 .msg-post .pcap { font-size: .86rem; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .msg-post small { color: var(--muted); font-size: .76rem; display: flex; align-items: center; gap: 6px; margin-top: 3px; }
-.msg-body { padding: 16px 18px 18px; display: grid; gap: 12px; }
+.msg-body { padding: 16px 18px 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .who { display: flex; align-items: center; gap: 10px; font-size: .86rem; }
 .who .avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); font-weight: 700; flex: none; }
 .who b { font-weight: 650; }
-.who .chip { margin-inline-start: auto; }
+.who .chip { margin-inline-start: auto; flex: none; }
 .bubble { justify-self: start; max-width: 88%; padding: 10px 15px; border-radius: 20px; border-start-start-radius: 6px; background: var(--fill); font-size: 1rem; line-height: 1.55; }
 .bubble.me { justify-self: end; border-start-start-radius: 20px; border-start-end-radius: 6px; background: var(--primary); color: var(--on-primary); }
 .reply-box { display: grid; gap: 8px; padding: 10px 12px; border-radius: 18px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow .2s; }
@@ -633,6 +633,57 @@ a.row:hover { background: var(--surface-2); }
 .ideas { display: grid; gap: 8px; }
 .idea { text-align: start; padding: 12px 14px; border-radius: 14px; border: 0; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; line-height: 1.6; color: var(--fg); transition: box-shadow .2s, background .2s; animation: settle .35s var(--glide) both; }
 .idea:hover { box-shadow: inset 0 0 0 1.5px var(--accent); background: var(--surface); }
+/* WhatsApp card (settings) */
+.row-head { display: flex; align-items: center; gap: 12px; }
+.row-head h2 { margin: 0; }
+.row-head p { margin: 2px 0 0; }
+.check.big { align-items: flex-start; gap: 12px; line-height: 1.5; }
+.check.big input { margin-top: 4px; }
+.facts { margin: 0; padding-inline-start: 18px; display: grid; gap: 4px; }
+.btn .badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--accent); color: var(--on-accent); font-size: .68rem; font-weight: 700; display: inline-grid; place-items: center; }
+/* WhatsApp chat mode (inbox) */
+.wa-mode { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 12px; font-size: .84rem; }
+.wa-mode > span { display: inline-flex; align-items: center; gap: 6px; }
+.wa-mode.bot { background: var(--ok-bg); color: var(--ok); }
+.wa-mode.human { background: var(--accent-soft); color: var(--hand); }
+.wa-mode .chip.ghost { color: inherit; }
+/* Drop-a-file autopilot + quick hashtags (composer) */
+.drop { position: relative; display: flex; align-items: center; gap: 16px; padding: 22px; border-radius: 22px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); outline: 2px dashed transparent; cursor: pointer; transition: box-shadow .25s var(--glide), background .25s, transform .25s var(--glide); }
+.drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.drop:hover, .drop:focus-within { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.drop.over { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); transform: scale(1.01); }
+.drop.done { padding: 14px 18px; }
+.drop-icon { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: var(--primary); color: var(--on-primary); }
+.drop.done .drop-icon { width: 38px; height: 38px; border-radius: 12px; }
+.drop-text { display: grid; gap: 3px; }
+.drop-text b { font-size: 1.05rem; }
+.drop.done .drop-text b { font-size: .95rem; }
+.drop-text small { color: var(--muted); font-size: .84rem; line-height: 1.5; }
+.drop.done .drop-text small { display: none; }
+.autopilot { list-style: none; margin: 0; padding: 6px 18px; border-radius: 18px; background: var(--surface); display: grid; }
+.autopilot li { display: flex; align-items: center; gap: 10px; padding: 8px 0; font-size: .9rem; animation: settle .35s var(--glide) both; }
+.autopilot li + li { border-top: 1px solid var(--line); }
+.autopilot .dot { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--ok-bg); color: var(--ok); }
+.autopilot li.busy .dot { background: var(--fill); color: var(--muted); }
+.autopilot li.skip { color: var(--muted); }
+.autopilot li.skip .dot { background: var(--wait-bg); color: var(--wait); }
+.spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-inline-end-color: transparent; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
+.tags-pick { display: grid; gap: 8px; }
+.tags-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tags-head small { display: inline-flex; gap: 5px; align-items: center; }
+.link-btn { border: 0; background: none; padding: 2px 0; font: inherit; font-size: .8rem; font-weight: 600; color: var(--muted); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.link-btn:hover { color: var(--fg); }
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.from-posts { font-size: .76rem; }
+.chip.set { border: 0; font: inherit; font-size: .8rem; font-weight: 650; height: 30px; padding: 0 12px; cursor: pointer; background: var(--fill); color: var(--fg); transition: background .2s, transform .15s var(--glide); }
+.chip.set:hover { background: var(--fill-2); }
+.chip.set:active, .chip.ghost:active { transform: scale(.96); }
+.chip.set[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
+.chip.set .n { font-size: .7rem; opacity: .6; }
+.set-editor { display: grid; gap: 8px; padding: 12px; border-radius: 16px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
+.set-row { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(160px, 3fr) auto auto; gap: 8px; align-items: center; }
+@media (max-width: 640px) { .set-row { grid-template-columns: 1fr auto auto; } .set-row > .input:nth-child(2) { grid-column: 1 / -1; grid-row: 2; } .drop { padding: 16px; } }
 .best-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .best-chips small { display: inline-flex; gap: 5px; align-items: center; }
 

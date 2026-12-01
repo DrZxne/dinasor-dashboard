@@ -37,6 +37,8 @@ Sections 22px radius, cards 18, controls 12, pills 99. Light: two soft shadow le
 - **Smart Inbox:** filter panel (status, assignee, network, type, tags; a scrolling chip row on narrow screens) beside the stream; each message has an assignee picker, tag chips, history, a collision warning, saved replies and Task / Complete / Send.
 - **Reports:** a tab row of reports (`ReportsNav`) shared with Overview; `LineChart` (2.25px lines, crosshair tooltip, legend for 2+ series, kept LTR in Arabic); best-times heatmap scaled on slots with 2+ posts; sortable tables; CSV on every report.
 - **Tasks, Campaigns, Asset library:** checklist rows with a round tick; campaign cards with a colour top edge; asset grid with inline name and tags.
+- **Composer autopilot (2026-12-01):** a drop zone on top (primary-filled icon tile, sunflower ring on drag-over) and a step list with round status dots (done / working spinner / needs you); quick-hashtag set chips (filled when every tag is in) and outlined "from your posts" chips; inline set editor.
+- **WhatsApp:** chat-mode strip on each WhatsApp message (green "bot is answering" / amber "with the team") with Take over / Hand back; Settings card with the bot switch and holding message.
 - **Today:** needs-you cards in an auto-fit grid, day timeline with a now-line, line status.
 
 ## Don't

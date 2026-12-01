@@ -6,17 +6,21 @@ import { getSetting, setSetting, type Platform } from "./repo";
 import { requireRole, type User } from "./users";
 import { logActivity } from "./activity";
 import { factsForAi } from "./facts";
+import { getWaAccount, waSettings, chatMode, takeOver, claimHandoff, waError, WA_BOT_CATEGORIES } from "./whatsapp";
+
+/** Inbox channels: the publishing platforms plus WhatsApp (customer service only). */
+export type Channel = Platform | "whatsapp";
 
 export type InboxStatus = "new" | "drafted" | "needs_owner" | "sent" | "auto_sent" | "dismissed" | "failed";
 export type InboxItem = {
-  id: string; kind: "comment" | "dm"; platform: Platform; accountId: string; postId: string | null; commentId: string | null; conversationId: string | null;
+  id: string; kind: "comment" | "dm"; platform: Channel; accountId: string; postId: string | null; commentId: string | null; conversationId: string | null;
   author: string | null; authorName: string | null; text: string; postCaption: string | null; postPicture: string | null; permalink: string | null; createdAt: string;
   status: InboxStatus; draft: string | null; action: "auto" | "wait" | null; category: string | null; reason: string | null;
   reply: string | null; repliedBy: string | null; repliedAt: string | null; error: string | null;
 };
 type Row = Record<string, string | null>;
 const toItem = (r: Row): InboxItem => ({
-  id: r.id!, kind: r.kind as InboxItem["kind"], platform: r.platform as Platform, accountId: r.account_id!, postId: r.post_id, commentId: r.comment_id, conversationId: r.conversation_id,
+  id: r.id!, kind: r.kind as InboxItem["kind"], platform: r.platform as Channel, accountId: r.account_id!, postId: r.post_id, commentId: r.comment_id, conversationId: r.conversation_id,
   author: r.author, authorName: r.author_name, text: r.text!, postCaption: r.post_caption, postPicture: r.post_picture, permalink: r.permalink, createdAt: r.created_at!,
   status: r.status as InboxStatus, draft: r.draft, action: r.action as InboxItem["action"], category: r.category, reason: r.reason,
   reply: r.reply, repliedBy: r.replied_by, repliedAt: r.replied_at, error: r.error,
@@ -45,11 +49,37 @@ function insert(db: Db, i: Omit<InboxItem, "status" | "draft" | "action" | "cate
   return Number(r.changes) === 1;
 }
 
-export type SyncReport = { added: number; drafted: number; autoSent: number; errors: string[] };
+export type SyncReport = { added: number; drafted: number; autoSent: number; handoffs: number; errors: string[] };
+
+/** New DMs from one account's conversations (Instagram or WhatsApp). */
+async function pullDms(db: Db, z: ZernioApi, platform: "instagram" | "whatsapp", accountId: string, since: string, now: Date, rep: SyncReport) {
+  const key = `inbox_dm_since_${accountId}`;
+  const dmSince = getSetting(db, key) ?? since;
+  for (const conv of await z.conversations(accountId, dmSince)) {
+    for (const m of await z.messages(conv.id, accountId)) {
+      if (m.direction !== "incoming" || !m.message || m.createdAt < since) continue;
+      const author = platform === "whatsapp" ? (conv.whatsappUsername ?? conv.participantId ?? conv.participantUsername ?? null) : (conv.participantUsername ?? null);
+      if (insert(db, { id: `${platform}:m:${m.id}`, kind: "dm", platform, accountId, postId: null, commentId: null, conversationId: conv.id,
+        author, authorName: conv.participantName ?? m.senderName ?? null, text: m.message, postCaption: null, postPicture: null, permalink: conv.url ?? null, createdAt: m.createdAt })) rep.added++;
+    }
+  }
+  setSetting(db, key, now.toISOString());
+}
+
+/** WhatsApp only: called by the webhook so customers get an answer in seconds, not minutes. */
+export async function syncWhatsApp(db: Db, z: ZernioApi, ai: Ai | null, now = new Date()): Promise<SyncReport> {
+  const rep: SyncReport = { added: 0, drafted: 0, autoSent: 0, handoffs: 0, errors: [] };
+  const wa = getWaAccount(db);
+  if (!wa) return rep;
+  try { await pullDms(db, z, "whatsapp", wa.accountId, new Date(now.getTime() - LOOKBACK_DAYS * 864e5).toISOString(), now, rep); }
+  catch (e) { rep.errors.push(`whatsapp: ${(e as Error).message}`); }
+  if (ai) await draftPending(db, z, ai, rep, now);
+  return rep;
+}
 
 /** One pass: pull new comments/DMs, draft replies for new items, auto-send only what is allowed. */
 export async function syncInbox(db: Db, z: ZernioApi, ai: Ai | null, now = new Date()): Promise<SyncReport> {
-  const rep: SyncReport = { added: 0, drafted: 0, autoSent: 0, errors: [] };
+  const rep: SyncReport = { added: 0, drafted: 0, autoSent: 0, handoffs: 0, errors: [] };
   if (!getSetting(db, "learning_until")) setSetting(db, "learning_until", new Date(now.getTime() + LEARNING_DAYS * 864e5).toISOString());
   const since = new Date(now.getTime() - LOOKBACK_DAYS * 864e5).toISOString();
   for (const acc of zernioAccounts(db)) {
@@ -64,19 +94,13 @@ export async function syncInbox(db: Db, z: ZernioApi, ai: Ai | null, now = new D
             author: c.from?.username ?? null, authorName: c.from?.name ?? null, text: c.message, postCaption: post.content ?? null, postPicture: post.picture ?? null, permalink: post.permalink ?? null, createdAt: c.createdTime })) rep.added++;
         }
       }
-      if (acc.platform === "instagram") {
-        const key = `inbox_dm_since_${acc.accountId}`;
-        const dmSince = getSetting(db, key) ?? since;
-        for (const conv of await z.conversations(acc.accountId, dmSince)) {
-          for (const m of await z.messages(conv.id, acc.accountId)) {
-            if (m.direction !== "incoming" || !m.message || m.createdAt < since) continue;
-            if (insert(db, { id: `instagram:m:${m.id}`, kind: "dm", platform: "instagram", accountId: acc.accountId, postId: null, commentId: null, conversationId: conv.id,
-              author: conv.participantUsername ?? null, authorName: conv.participantName ?? m.senderName ?? null, text: m.message, postCaption: null, postPicture: null, permalink: conv.url ?? null, createdAt: m.createdAt })) rep.added++;
-          }
-        }
-        setSetting(db, key, now.toISOString());
-      }
+      if (acc.platform === "instagram") await pullDms(db, z, "instagram", acc.accountId, since, now, rep);
     } catch (e) { rep.errors.push(`${acc.platform}: ${(e as Error).message}`); }
+  }
+  const wa = getWaAccount(db);
+  if (wa) {
+    try { await pullDms(db, z, "whatsapp", wa.accountId, since, now, rep); }
+    catch (e) { rep.errors.push(`whatsapp: ${(e as Error).message}`); }
   }
   if (ai) await draftPending(db, z, ai, rep, now);
   return rep;
@@ -87,19 +111,51 @@ async function draftPending(db: Db, z: ZernioApi, ai: Ai, rep: SyncReport, now: 
   if (!pending.length) return;
   const facts = factsForAi(db, now.toISOString().slice(0, 10));
   const examples = (db.prepare("SELECT text, reply FROM inbox WHERE status='sent' AND reply IS NOT NULL AND reply<>COALESCE(draft,'') ORDER BY replied_at DESC LIMIT 10").all() as { text: string; reply: string }[]);
+  const stale = new Date(now.getTime() - 5 * 60_000).toISOString();
   for (const it of pending) {
+    // Claim first: the webhook and the 2-minute sync can run at the same time; only one may answer.
+    const claimed = db.prepare("UPDATE inbox SET claimed_at=? WHERE id=? AND status='new' AND (claimed_at IS NULL OR claimed_at<?)").run(now.toISOString(), it.id, stale);
+    if (Number(claimed.changes) !== 1) continue;
     try {
-      const history = it.kind === "dm" ? (db.prepare("SELECT text FROM inbox WHERE conversation_id=? AND id<>? ORDER BY created_at DESC LIMIT 5").all(it.conversationId, it.id) as { text: string }[]).map((r) => r.text).reverse() : undefined;
+      // Several WhatsApp messages in a row get one answer, to the last of them.
+      if (it.platform === "whatsapp" && db.prepare("SELECT 1 FROM inbox WHERE conversation_id=? AND status='new' AND created_at>? LIMIT 1").get(it.conversationId, it.createdAt)) {
+        db.prepare("UPDATE inbox SET status='dismissed', reason='Answered together with the next message' WHERE id=?").run(it.id);
+        continue;
+      }
+      const history = it.kind === "dm" ? (db.prepare("SELECT text, reply FROM inbox WHERE conversation_id=? AND id<>? AND created_at<=? ORDER BY created_at DESC LIMIT 6").all(it.conversationId, it.id, it.createdAt) as { text: string; reply: string | null }[])
+        .reverse().flatMap((r) => [`Customer: ${r.text}`, ...(r.reply ? [`Dinasor: ${r.reply}`] : [])]) : undefined;
       const d = await ai.draftReply({ platform: it.platform, kind: it.kind, text: it.text, author: it.authorName ?? it.author ?? "a follower", postCaption: it.postCaption ?? undefined, history, facts, examples });
       const status: InboxStatus = d.action === "wait" ? "needs_owner" : "drafted";
       db.prepare("UPDATE inbox SET status=?, draft=?, action=?, category=?, reason=? WHERE id=?").run(status, d.reply, d.action, d.category, d.reason, it.id);
       rep.drafted++;
+      if (it.platform === "whatsapp") { await whatsappBot(db, z, { ...it, draft: d.reply }, d, rep, now); continue; }
       if (d.action === "auto" && AUTO_CATEGORIES.has(d.category) && autoSendAllowed(db, now)) {
         await deliver(db, z, { ...it, draft: d.reply }, d.reply, null, now);
         db.prepare("UPDATE inbox SET status='auto_sent' WHERE id=?").run(it.id);
         rep.autoSent++;
       }
     } catch (e) { rep.errors.push(`draft ${it.id}: ${(e as Error).message}`); }
+  }
+}
+
+/** Bot on: answer simple questions now; anything risky goes to a person with a holding message. Bot off: drafts only. */
+async function whatsappBot(db: Db, z: ZernioApi, it: InboxItem, d: { reply: string; action: string; category: string }, rep: SyncReport, now: Date) {
+  const s = waSettings(db);
+  const conv = it.conversationId!;
+  if (!s.bot) return;
+  if (chatMode(db, conv, now).mode === "human") { db.prepare("UPDATE inbox SET status='needs_owner' WHERE id=?").run(it.id); return; }
+  if (d.action === "auto" && WA_BOT_CATEGORIES.has(d.category)) {
+    await deliver(db, z, it, d.reply, null, now);
+    db.prepare("UPDATE inbox SET status='auto_sent' WHERE id=?").run(it.id);
+    rep.autoSent++;
+    return;
+  }
+  takeOver(db, conv, null, d.category, now);
+  db.prepare("UPDATE inbox SET status='needs_owner' WHERE id=?").run(it.id);
+  rep.handoffs++;
+  if (claimHandoff(db, conv, now)) {
+    try { await z.sendMessage(conv, it.accountId, s.handoff, `handoff:${it.id}`); logActivity(db, null, "whatsapp.handoff", { type: "inbox", id: it.id }, { category: d.category }, now); }
+    catch (e) { rep.errors.push(`handoff ${it.id}: ${waError((e as Error).message)}`); }
   }
 }
 
@@ -124,7 +180,13 @@ export async function sendReply(db: Db, z: ZernioApi, id: string, text: string, 
   const body = text.trim();
   if (!body) throw new Error("Write a reply first");
   try { await deliver(db, z, it, body, by.id, now); }
-  catch (e) { db.prepare("UPDATE inbox SET status='failed', error=? WHERE id=?").run((e as Error).message, id); throw e; }
+  catch (e) {
+    const msg = it.platform === "whatsapp" ? waError((e as Error).message) : (e as Error).message;
+    db.prepare("UPDATE inbox SET status='failed', error=? WHERE id=?").run(msg, id);
+    throw new Error(msg);
+  }
+  // A person answering a WhatsApp chat takes it over: the bot stays quiet there until handed back (or 24 h pass).
+  if (it.platform === "whatsapp" && it.conversationId) takeOver(db, it.conversationId, by, "reply", now);
   return getItem(db, id)!;
 }
 

@@ -50,6 +50,12 @@ export const LibraryTags = z.object({
 /** The brand rules every call sees. Stable text first so it caches. */
 export const CaptionIdeas = z.object({ captions: z.array(z.string()).describe("3 caption options in Saudi Arabic, no prices or numbers") });
 export type CaptionIdeas = z.infer<typeof CaptionIdeas>;
+export const PostKit = z.object({
+  seen: z.string().describe("One line in English: what the frames show"),
+  captions: z.array(z.string()).describe("3 caption options in Saudi Arabic about what the video shows, no hashtags, no prices or numbers"),
+  hashtags: z.array(z.string()).describe("3-6 hashtags, mostly from TAG POOL; at most 2 new ones, Arabic, relevant"),
+});
+export type PostKit = z.infer<typeof PostKit>;
 
 export function brandSystem(): string {
   const read = (p: string) => { try { return fs.readFileSync(p, "utf8"); } catch { return ""; } };
@@ -68,6 +74,7 @@ export interface Ai {
   weeklyPlan(input: { weekStart: string; facts: string; whatWorks: string; lastWeek: string }): Promise<WeeklyPlan>;
   weeklyReport(input: { weekStart: string; stats: string }): Promise<WeeklyReport>;
   captionIdeas?(input: { kind: string; idea: string; facts: string; whatWorks: string }): Promise<CaptionIdeas>;
+  postKit?(input: { kind: string; idea: string; frames: string[]; facts: string; whatWorks: string; tagPool: string[] }): Promise<PostKit>;
   tagLibrary(posts: { id: string; platform: string; caption: string; views: number; likes: number; comments: number; shares: number }[]): Promise<z.infer<typeof LibraryTags>>;
 }
 
@@ -76,7 +83,7 @@ export function claudeAi(apiKey: string | undefined): Ai | null {
   if (!apiKey) return null;
   const client = new Anthropic({ apiKey });
   const system = [{ type: "text" as const, text: brandSystem(), cache_control: { type: "ephemeral" as const } }];
-  async function ask<T extends z.ZodType>(schema: T, user: string, effort: "low" | "medium" | "high", maxTokens = 8000): Promise<z.infer<T>> {
+  async function ask<T extends z.ZodType>(schema: T, user: string | Anthropic.ContentBlockParam[], effort: "low" | "medium" | "high", maxTokens = 8000): Promise<z.infer<T>> {
     const r = await client.messages.parse({
       model: MODEL, max_tokens: maxTokens, system,
       output_config: { effort, format: zodOutputFormat(schema) },
@@ -111,6 +118,15 @@ ${i.facts}`, `WHAT WORKS:
 ${i.whatWorks || "(no data yet)"}`,
       `Write 3 different captions for a ${i.kind} about: «${i.idea || "a coffee moment with Dinasor"}». Saudi Arabic, short, warm, 1-2 emojis from ☕ 💛 🌿 🦖, end with a soft call to the app. No prices, discounts or numbers.`,
     ].join("\n\n"), "low", 2000),
+    postKit: (i) => ask(PostKit, [
+      ...i.frames.slice(0, 4).map((data) => ({ type: "image" as const, source: { type: "base64" as const, media_type: "image/jpeg" as const, data } })),
+      { type: "text" as const, text: [
+        `FACTS:\n${i.facts}`, `WHAT WORKS:\n${i.whatWorks || "(no data yet)"}`, `TAG POOL:\n${i.tagPool.join(" ") || "(none)"}`,
+        `These are frames from a ${i.kind} we are about to post.${i.idea ? ` The owner's note: «${i.idea}».` : ""}`,
+        "Write 3 different captions in Saudi Arabic that fit what the frames actually show: short hook first line, warm, 1-2 emojis from ☕ 💛 🌿 🦖, end with a soft call to the app. Don't name a café unless it is in FACTS and clearly visible. No hashtags in the captions, no prices, discounts or numbers.",
+        "Then pick 3-6 hashtags, mostly from TAG POOL.",
+      ].join("\n\n") },
+    ], "low", 3000),
     tagLibrary: (posts) => ask(LibraryTags, `Tag each post (format, hook, topic, café if any) and summarize what works. Posts (JSON):\n${JSON.stringify(posts)}`, "medium", 16000),
   };
 }

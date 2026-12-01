@@ -4,7 +4,8 @@ import { ZERNIO_API } from "../publish/zernio";
 
 export type ZComment = { id: string; message: string; createdTime: string; from?: { id?: string; name?: string; username?: string; isOwner?: boolean }; replies?: ZComment[]; parentId?: string; canReply?: boolean };
 export type ZCommentedPost = { id: string; platform: string; accountId: string; content?: string; permalink?: string; picture?: string; createdTime: string; commentCount?: number };
-export type ZConversation = { id: string; platform: string; accountId: string; participantName?: string; participantUsername?: string; lastMessage?: string; updatedTime?: string; url?: string };
+export type ZConversation = { id: string; platform: string; accountId: string; participantName?: string; participantUsername?: string; participantId?: string; whatsappUsername?: string; lastMessage?: string; updatedTime?: string; url?: string };
+export type ZAccount = { _id: string; platform: string; username?: string; displayName?: string; isActive?: boolean; needsReconnection?: boolean; selectedPhoneNumber?: unknown; phoneNumber?: unknown; verifiedName?: string };
 export type ZMessage = { id: string; conversationId: string; message?: string; direction: "incoming" | "outgoing"; senderName?: string; createdAt: string };
 export type ZAnalyticsPost = { _id: string; content?: string; publishedAt?: string; platform: string; platformPostUrl?: string; isExternal?: boolean; thumbnailUrl?: string; mediaType?: string;
   analytics?: { views?: number; likes?: number; comments?: number; shares?: number; saves?: number; impressions?: number; reach?: number } };
@@ -45,6 +46,10 @@ export function zernioApi(apiKey: string, fetchFn: typeof fetch = fetch, sleep: 
       call<{ messages: ZMessage[] }>(`/inbox/conversations/${encodeURIComponent(conversationId)}/messages?${q({ accountId, limit: 20, sortOrder: "desc" })}`).then((r) => r.messages ?? []),
     sendMessage: (conversationId: string, accountId: string, message: string, idempotencyKey?: string) =>
       call<{ data?: { messageId?: string } }>(`/inbox/conversations/${encodeURIComponent(conversationId)}/messages`, { method: "POST", json: { accountId, message }, idempotencyKey }),
+    accounts: () => call<{ accounts: ZAccount[] }>(`/accounts`).then((r) => r.accounts ?? []),
+    /** Registers a webhook (docs.zernio.com/webhooks/create-webhook-settings). */
+    createWebhook: (w: { name: string; url: string; events: string[]; accountIds?: string[] }) =>
+      call<{ _id?: string; id?: string; webhook?: { _id?: string; id?: string } }>(`/webhooks/settings`, { method: "POST", json: { ...w, isActive: true } }),
     analytics: (accountId: string, fromDate: string, toDate: string, page = 1) =>
       call<{ posts: ZAnalyticsPost[]; pagination?: { page: number; limit: number; total: number } }>(`/analytics?${q({ accountId, fromDate, toDate, source: "all", limit: 100, page })}`),
     followers: (accountIds: string[]) =>

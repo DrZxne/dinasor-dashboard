@@ -5,6 +5,7 @@ import { Icon } from "./Icon";
 import { translator, riyadhToIso, type Lang } from "@/lib/i18n";
 import { findEvergreenIssues } from "@/lib/evergreen";
 import { targetsFor, type Platform, type PostKind } from "@/lib/kinds";
+import { addTags, hasTag, tagsIn, toggleSet, parseTags, type HashtagSet, type TopTag } from "@/lib/hashtags";
 
 export type TemplateMeta = { id: string; w: number; h: number; ground: "bean" | "sun" | "photo"; fields: string[] };
 type Media = { id: string; mime: string };
@@ -40,7 +41,36 @@ const DEFAULTS: Record<string, Record<string, string>> = {
 export type BestSlot = { day: string; time: string; label: string };
 export type CampaignOpt = { id: number; name: string; color: string };
 
-export function Composer({ lang, templates, defaultDay, defaultTime, usable, campaigns = [], best = [], initialMedia = null, hasAi = false }: { lang: Lang; templates: TemplateMeta[]; defaultDay: string; defaultTime: string; usable: Platform[]; campaigns?: CampaignOpt[]; best?: BestSlot[]; initialMedia?: Media | null; hasAi?: boolean }) {
+/** Reads size and a few frames (base64 JPEG) from a picked file, in the browser. Never throws. */
+async function readFile(file: File): Promise<{ w: number; h: number; frames: string[] }> {
+  const url = URL.createObjectURL(file);
+  const shot = (el: CanvasImageSource, w: number, h: number) => {
+    const k = Math.min(1, 640 / Math.max(w, h)); const c = document.createElement("canvas");
+    c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext("2d")!.drawImage(el, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.72).split(",")[1];
+  };
+  const until = <T,>(p: Promise<T>, ms = 8000) => Promise.race([p, new Promise<never>((_, bad) => setTimeout(() => bad(new Error("timeout")), ms))]);
+  try {
+    if (file.type.startsWith("image/")) {
+      const img = new Image(); img.src = url; await until(img.decode());
+      return { w: img.naturalWidth, h: img.naturalHeight, frames: [shot(img, img.naturalWidth, img.naturalHeight)] };
+    }
+    const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = url;
+    await until(new Promise((ok, bad) => { v.onloadeddata = ok; v.onerror = bad; }));
+    const w = v.videoWidth, h = v.videoHeight, frames: string[] = [];
+    for (const f of [0.12, 0.45, 0.8]) {
+      v.currentTime = Math.max(0, (Number.isFinite(v.duration) ? v.duration : 1) * f);
+      await until(new Promise((ok) => { v.onseeked = ok; }), 5000);
+      frames.push(shot(v, w, h));
+    }
+    return { w, h, frames };
+  } catch { return { w: 0, h: 0, frames: [] }; } finally { URL.revokeObjectURL(url); }
+}
+
+type Step = { key: string; label: string; state: "done" | "busy" | "skip" };
+const STEP_ORDER = ["up", "kind", "net", "time", "cap"];
+
+export function Composer({ lang, templates, defaultDay, defaultTime, usable, campaigns = [], best = [], initialMedia = null, hasAi = false, hashtagSets = [], topTags = [] }: { lang: Lang; templates: TemplateMeta[]; defaultDay: string; defaultTime: string; usable: Platform[]; campaigns?: CampaignOpt[]; best?: BestSlot[]; initialMedia?: Media | null; hasAi?: boolean; hashtagSets?: HashtagSet[]; topTags?: TopTag[] }) {
   const t = translator(lang);
   const L = (pair: [string, string]) => (lang === "ar" ? pair[0] : pair[1]);
   const router = useRouter();
@@ -65,6 +95,12 @@ export function Composer({ lang, templates, defaultDay, defaultTime, usable, cam
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState<"" | "render" | "upload" | "save">("");
   const [msg, setMsg] = useState<{ kind: "bad" | "ok"; text: string } | null>(null);
+  const [sets, setSets] = useState<HashtagSet[]>(hashtagSets);
+  const [editSets, setEditSets] = useState(false);
+  const [draftSets, setDraftSets] = useState<{ name: string; tags: string; auto: boolean }[]>([]);
+  const [steps, setSteps] = useState<Step[]>([]);
+  const [dragging, setDragging] = useState(false);
+  const autoTags = sets.filter((s) => s.auto).flatMap((s) => s.tags);
 
   const tpl = templates.find((x) => x.id === tplId)!;
   const allowed = targetsFor(kind);
@@ -78,7 +114,7 @@ export function Composer({ lang, templates, defaultDay, defaultTime, usable, cam
   const canApprove = canSave && issues.length === 0 && !xOver && tiktokOk;
 
   function pickKind(k: PostKind) {
-    setKind(k); setPlatforms(defaults(k)); setMedia(null); setPhoto(null);
+    setKind(k); setPlatforms(defaults(k)); setMedia(null); setPhoto(null); setSteps([]);
     const first = TPL_FOR[k][0]; setTplId(first); setFields(DEFAULTS[first] ?? {});
     setMode(k === "reel" || k === "video" ? "upload" : "template");
   }
@@ -116,6 +152,55 @@ export function Composer({ lang, templates, defaultDay, defaultTime, usable, cam
     } catch (e) { setMsg({ kind: "bad", text: (e as Error).message }); setBusy(""); }
   }
 
+  /** Drop a file: format, networks, best time, caption and hashtags are filled in. */
+  async function autopilot(file: File) {
+    if (!/^(image\/(png|jpeg|webp)|video\/(mp4|quicktime))$/.test(file.type)) { setMsg({ kind: "bad", text: L(["استخدم فيديو MP4 أو MOV، أو صورة PNG أو JPG", "Use an MP4/MOV video or a PNG/JPG photo"]) }); return; }
+    setMsg(null); setIdeas([]); setSteps([]);
+    const isVid = file.type.startsWith("video/");
+    const step = (key: string, label: string, state: Step["state"]) => setSteps((cur) => [...cur.filter((x) => x.key !== key), { key, label, state }]);
+    step("up", L(["جارٍ الرفع…", "Uploading…"]), "busy");
+    const info = await readFile(file);
+    const tall = info.h > info.w * 1.05, story = !isVid && info.h > 0 && info.h / Math.max(1, info.w) > 1.6;
+    const k: PostKind = isVid ? (tall || !info.w ? "reel" : "video") : story ? "story" : "post";
+    const nets = defaults(k);
+    setKind(k); setPlatforms(nets); setMode("upload"); setPhoto(null); setMedia(null);
+    const first = TPL_FOR[k][0]; setTplId(first); setFields(DEFAULTS[first] ?? {});
+    step("kind", `${L(["النوع:", "Format:"])} ${t(`k_${k}` as "k_post")}`, "done");
+    step("net", nets.length ? nets.map((p) => PLABEL[p]).join(" · ") : L(["لا توجد حسابات متصلة", "No connected accounts"]), nets.length ? "done" : "skip");
+    if (best[0]) { setDay(best[0].day); setTime(best[0].time); step("time", `${L(["أفضل وقت:", "Best time:"])} ${best[0].label}`, "done"); }
+    else step("time", L(["الساعة القادمة (لا توجد بيانات أوقات بعد)", "Next hour (no best-time data yet)"]), "done");
+    const uploading = upload(file).then(() => step("up", L(["تم الرفع", "Uploaded"]), "done"));
+    if (k === "story") { setCaption(""); await uploading; return; }
+    setCaption(addTags("", autoTags));
+    if (hasAi && info.frames.length) {
+      step("cap", L(["Claude يشاهد الفيديو ويكتب النص والوسوم…", "Claude is watching and writing the caption and hashtags…"]), "busy");
+      try {
+        const r = await fetch("/api/ai/post-kit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: k, idea, frames: info.frames }) });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.message ?? t("err_generic"));
+        const tags = [...autoTags, ...(j.hashtags ?? [])];
+        setCaption(addTags(j.captions?.[0] ?? "", tags));
+        setIdeas(j.captions ?? []);
+        step("cap", L(["النص والوسوم جاهزة. راجعها ثم اضغط جدولة", "Caption and hashtags ready. Check them, then Schedule"]), "done");
+      } catch (e) { step("cap", (e as Error).message, "skip"); }
+    } else {
+      step("cap", hasAi ? L(["تعذّرت قراءة الفيديو؛ اكتب النص", "Couldn't read the video; write the caption"]) : L(["أضفنا الوسوم. النص التلقائي يحتاج مفتاح Anthropic في الإعدادات", "Hashtags added. Auto-captions need the Anthropic key in Settings"]), "skip");
+    }
+    await uploading;
+  }
+  function onDrop(e: React.DragEvent) {
+    e.preventDefault(); setDragging(false);
+    const f = e.dataTransfer.files?.[0]; if (f) void autopilot(f);
+  }
+  async function saveSetsNow() {
+    const next = draftSets.map((d) => ({ name: d.name.trim(), tags: parseTags(d.tags), auto: d.auto })).filter((d) => d.name && d.tags.length);
+    const r = await fetch("/api/hashtags", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ sets: next }) });
+    const j = await r.json();
+    if (!r.ok) { setMsg({ kind: "bad", text: j.message ?? t("err_generic") }); return; }
+    setSets(j.sets); setEditSets(false);
+  }
+  const ordered = steps.slice().sort((a, b) => STEP_ORDER.indexOf(a.key) - STEP_ORDER.indexOf(b.key));
+
   async function getIdeas() {
     setIdeaBusy(true); setMsg(null);
     try {
@@ -137,8 +222,21 @@ export function Composer({ lang, templates, defaultDay, defaultTime, usable, cam
 
   const frame = kind === "post" ? (tplId === "x-card" && mode === "template" ? "wide" : "feed") : "";
   return (
-    <div className="compose">
+    <div className="compose" onDragOver={(e) => { e.preventDefault(); if (!dragging) setDragging(true); }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false); }} onDrop={onDrop}>
       <div className="stack">
+        <label className={`drop${dragging ? " over" : ""}${steps.length ? " done" : ""}`}>
+          <input type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime" onChange={(e) => { const f = e.target.files?.[0]; if (f) void autopilot(f); e.target.value = ""; }} />
+          <span className="drop-icon"><Icon name="upload" /></span>
+          <span className="drop-text">
+            <b>{steps.length ? L(["أسقط ملفًا آخر للبدء من جديد", "Drop another file to start over"]) : L(["اسحب فيديو أو صورة هنا", "Drop a video or photo here"])}</b>
+            <small>{L(["نختار النوع والحسابات وأفضل وقت، ونكتب النص والوسوم. أنت تراجع وتضغط جدولة.", "We pick the format, accounts and best time, and write the caption and hashtags. You check and press Schedule."])}</small>
+          </span>
+        </label>
+        {ordered.length > 0 && (
+          <ol className="autopilot" aria-live="polite">
+            {ordered.map((s) => <li key={s.key} className={s.state}><span className="dot">{s.state === "done" ? <Icon name="check" size="sm" /> : s.state === "busy" ? <span className="spin" /> : <Icon name="alert" size="sm" />}</span>{s.label}</li>)}
+          </ol>
+        )}
         <section className="panel stack">
           <div className="field"><span>{t("kind")}</span>
             <div className="pick" role="group">{KINDS.map((k) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => pickKind(k)}>{t(`k_${k}` as "k_post")}</button>)}</div>
@@ -154,7 +252,7 @@ export function Composer({ lang, templates, defaultDay, defaultTime, usable, cam
           </div>
         </section>
 
-        <section className="panel stack">
+        {!(steps.length > 0 && mode === "upload") && <section className="panel stack">
           <div className="field"><span>{t("visual")}</span>
             <div className="segmented" role="tablist" style={{ ["--n" as string]: isVideoKind ? 1 : 2, ["--i" as string]: isVideoKind || mode === "template" ? 0 : 1, width: "max-content" }}>
               {!isVideoKind && <button type="button" role="tab" aria-pressed={mode === "template"} onClick={() => { setMode("template"); setMedia(null); }}>{t("template")}</button>}
@@ -191,7 +289,7 @@ export function Composer({ lang, templates, defaultDay, defaultTime, usable, cam
               {busy === "upload" && <small>{t("uploading")}</small>}
             </label>
           )}
-        </section>
+        </section>}
 
         <section className="panel stack">
           {kind === "story" ? <p className="muted">{t("story_no_caption")}</p> : (
@@ -201,6 +299,42 @@ export function Composer({ lang, templates, defaultDay, defaultTime, usable, cam
             </label>
           )}
           {kind !== "story" && (
+            <div className="tags-pick">
+              <div className="tags-head"><small className="muted"><Icon name="tag" size="sm" />{L(["وسوم سريعة", "Quick hashtags"])}</small>
+                <button type="button" className="link-btn" onClick={() => { setDraftSets(sets.map((s) => ({ name: s.name, tags: s.tags.join(" "), auto: s.auto }))); setEditSets((v) => !v); }}>{editSets ? L(["إغلاق", "Close"]) : L(["تعديل المجموعات", "Edit sets"])}</button>
+              </div>
+              <div className="chip-row">
+                {sets.map((s) => (
+                  <button type="button" key={s.name} className="chip set" aria-pressed={s.tags.every((x) => hasTag(caption, x))} title={s.tags.join(" ")} onClick={() => setCaption((c) => toggleSet(c, s.tags))}>
+                    {s.auto && <Icon name="sparkle" size="sm" />}{s.name}<span className="n num">{s.tags.length}</span>
+                  </button>
+                ))}
+              </div>
+              {topTags.length > 0 && (
+                <div className="chip-row">
+                  <small className="muted from-posts">{L(["من منشوراتك:", "From your posts:"])}</small>
+                  {topTags.map((x) => <button type="button" key={x.tag} className="chip ghost" dir="auto" aria-pressed={hasTag(caption, x.tag)} title={L([`في ${x.posts} منشورات`, `In ${x.posts} posts`])} onClick={() => setCaption((c) => toggleSet(c, [x.tag]))}>{x.tag}</button>)}
+                </div>
+              )}
+              {editSets && (
+                <div className="set-editor">
+                  {draftSets.map((d, i) => (
+                    <div key={i} className="set-row">
+                      <input className="input" dir="auto" value={d.name} placeholder={L(["الاسم", "Name"])} onChange={(e) => setDraftSets((cur) => cur.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+                      <input className="input" dir="auto" value={d.tags} placeholder="#قهوة #ديناصور" onChange={(e) => setDraftSets((cur) => cur.map((x, j) => (j === i ? { ...x, tags: e.target.value } : x)))} />
+                      <label className="check" title={L(["يُضاف تلقائيًا لكل منشور", "Added to every post automatically"])}><input type="checkbox" checked={d.auto} onChange={(e) => setDraftSets((cur) => cur.map((x, j) => (j === i ? { ...x, auto: e.target.checked } : x)))} />{L(["تلقائي", "Auto"])}</label>
+                      <button type="button" className="btn quiet" aria-label={L(["حذف", "Delete"])} onClick={() => setDraftSets((cur) => cur.filter((_, j) => j !== i))}><Icon name="close" size="sm" /></button>
+                    </div>
+                  ))}
+                  <div className="actions-bar">
+                    <button type="button" className="btn quiet" onClick={() => setDraftSets((cur) => [...cur, { name: "", tags: tagsIn(caption).join(" "), auto: false }])}><Icon name="plus" size="sm" />{L(["مجموعة جديدة", "New set"])}</button>
+                    <button type="button" className="btn dark" onClick={saveSetsNow}>{t("save")}</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+          {kind !== "story" && (
             <div className="assist">
               <div className="assist-row">
                 <input className="input" value={idea} onChange={(e) => setIdea(e.target.value)} dir="auto" placeholder={L(["فكرة المنشور (اختياري)… مثل: افتتاح مقهى في الخبر", "Post idea (optional)… e.g. new café in Khobar"])} />
@@ -208,7 +342,7 @@ export function Composer({ lang, templates, defaultDay, defaultTime, usable, cam
                 <button type="button" className="btn quiet" onClick={() => setUtmOpen((v) => !v)}><Icon name="link" size="sm" />{L(["رابط متتبَّع", "Tracked link"])}</button>
               </div>
               {!hasAi && <small className="muted">{L(["اقتراحات النصوص تعمل بعد إضافة مفتاح Anthropic في الإعدادات.", "Caption ideas work once the Anthropic key is added in Settings."])}</small>}
-              {ideas.length > 0 && <div className="ideas">{ideas.map((c, i) => <button type="button" key={i} className="idea" dir="auto" onClick={() => setCaption(c)}>{c}</button>)}</div>}
+              {ideas.length > 0 && <div className="ideas">{ideas.map((c, i) => <button type="button" key={i} className="idea" dir="auto" onClick={() => setCaption((cur) => addTags(c, tagsIn(cur)))}>{c}</button>)}</div>}
               {utmOpen && (
                 <div className="assist-row">
                   <input className="input" dir="ltr" value={utmUrl} onChange={(e) => setUtmUrl(e.target.value)} placeholder="https://…" />
@@ -241,7 +375,7 @@ export function Composer({ lang, templates, defaultDay, defaultTime, usable, cam
           {platforms.includes("tiktok") && <label className="check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />{t("tiktok_consent")}</label>}
           {msg && <p className={`alert ${msg.kind}`} role="alert">{msg.text}</p>}
           <div className="actions-bar">
-            <button type="button" className="btn primary" disabled={!canApprove} onClick={() => save(true)}><Icon name="check" size="sm" />{t("approve")}</button>
+            <button type="button" className="btn primary" disabled={!canApprove} onClick={() => save(true)}><Icon name="check" size="sm" />{L(["جدولة", "Schedule"])}</button>
             <button type="button" className="btn" disabled={!canSave} onClick={() => save(false)}>{t("save_draft")}</button>
           </div>
         </section>

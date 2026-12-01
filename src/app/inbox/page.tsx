@@ -8,6 +8,7 @@ import { autoSendAllowed } from "@/lib/inbox";
 import { inboxStream, inboxCounts, allTags, listSaved, activeReplies, type Filters } from "@/lib/engage";
 import { listUsers } from "@/lib/users";
 import { getCred } from "@/lib/connect";
+import { getWaAccount, chatModes, waSettings } from "@/lib/whatsapp";
 
 export const dynamic = "force-dynamic";
 type SP = { id?: string; net?: string; type?: string; st?: string; who?: string; tag?: string; q?: string };
@@ -18,7 +19,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
   const L = (ar: string, en: string) => (lang === "ar" ? ar : en);
   const sp = await searchParams;
   const f: Filters = {
-    net: sp.net === "instagram" || sp.net === "tiktok" ? sp.net : undefined,
+    net: sp.net === "instagram" || sp.net === "tiktok" || sp.net === "whatsapp" ? sp.net : undefined,
     type: sp.type === "comment" || sp.type === "dm" ? sp.type : undefined,
     st: sp.st === "done" || sp.st === "all" ? sp.st : "open",
     who: sp.who === "me" || sp.who === "none" ? sp.who : "all",
@@ -28,6 +29,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
   const items = inboxStream(db, f, user.id);
   const counts = inboxCounts(db, user.id);
   const tags = allTags(db);
+  const wa = getWaAccount(db);
   const users = listUsers(db).filter((u) => u.status === "active").map((u) => ({ id: u.id, name: u.name }));
   const hasAi = !!getCred(db, cfg, "anthropic_api_key");
   const href = (patch: Partial<SP>) => {
@@ -67,6 +69,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
             {opt(L("الكل", "All"), href({ net: undefined }), !f.net)}
             {opt(<><Icon name="instagram" size="sm" />Instagram</>, href({ net: "instagram" }), f.net === "instagram", counts.instagram)}
             {opt(<><Icon name="tiktok" size="sm" />TikTok</>, href({ net: "tiktok" }), f.net === "tiktok", counts.tiktok)}
+            {(wa || counts.whatsapp > 0) && opt(<><Icon name="whatsapp" size="sm" />WhatsApp</>, href({ net: "whatsapp" }), f.net === "whatsapp", counts.whatsapp)}
           </div>
           <div className="fgroup">
             <span className="flabel">{L("النوع", "Type")}</span>
@@ -83,7 +86,8 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
           )}
         </aside>
         <SmartInbox lang={lang} canEdit={ctx.can("editor")} me={user.id} users={users} saved={listSaved(db)} replying={activeReplies(db)}
-          items={items.map((i) => ({ ...i }))} />
+          items={items.map((i) => ({ ...i }))} waBot={waSettings(db).bot}
+          modes={chatModes(db, items.filter((i) => i.platform === "whatsapp" && i.conversationId).map((i) => i.conversationId!))} />
       </div>
     </Shell>
   );
