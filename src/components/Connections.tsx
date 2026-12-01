@@ -10,10 +10,12 @@ const LABEL = { instagram: "Instagram", x: "X", tiktok: "TikTok", snapchat: "Sna
 const STATE_KEY = { on: "st_on_time", stopped: "st_stopped", off: "st_off", hand: "st_hand" } as const;
 const CHIP = { on: "published", stopped: "failed", off: "", hand: "manual" } as const;
 
-export function Connections({ lang, isAdmin, lines, keys, redirects }: { lang: Lang; isAdmin: boolean; lines: Line[]; keys: Keys; redirects: { instagram: string | null; x: string | null } }) {
+export function Connections({ lang, isAdmin, lines, keys, redirects, bundleSet = false }: { lang: Lang; isAdmin: boolean; lines: Line[]; keys: Keys; redirects: { instagram: string | null; x: string | null }; bundleSet?: boolean }) {
   const t = translator(lang);
+  const L = (ar: string, en: string) => (lang === "ar" ? ar : en);
   const router = useRouter();
   const [zkey, setZkey] = useState("");
+  const [bkey, setBkey] = useState("");
   const [vals, setVals] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ kind: "ok" | "bad"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -30,6 +32,10 @@ export function Connections({ lang, isAdmin, lines, keys, redirects }: { lang: L
 
   const action = (l: Line) => {
     if (!isAdmin) return null;
+    // Snapchat goes through bundle.social: key first (card below), then Snapchat's own login.
+    if (l.platform === "snapchat")
+      return bundleSet ? <a className={`btn sm${l.state === "on" ? "" : " primary"}`} href="/api/connect/bundle/snapchat"><Icon name="link" size="sm" />{l.state === "on" ? t("reconnect") : t("connect")}</a>
+        : <a className="btn sm quiet" href="#bundle-key"><Icon name="key" size="sm" />{L("أضف مفتاح bundle.social", "Add the bundle.social key")}</a>;
     // Instagram goes through Zernio unless a Meta app is set up (Advanced); X needs its own app.
     if (l.platform === "x" || (l.platform === "instagram" && keys.ig_app_id))
       return <a className={`btn sm${l.state === "on" ? "" : " primary"}`} href={`/api/connect/${l.platform}`}><Icon name="link" size="sm" />{l.state === "off" ? t("connect") : t("reconnect")}</a>;
@@ -45,11 +51,11 @@ export function Connections({ lang, isAdmin, lines, keys, redirects }: { lang: L
             <div key={l.platform} className="row">
               <div className="r-main"><span className="plat"><Icon name={l.platform} /></span>
                 <div><b>{LABEL[l.platform]}</b>
-                  <p className="muted" style={{ fontSize: ".85rem" }}>{l.handle ? t("connected_as", { handle: l.handle }) : l.platform === "snapchat" ? t("snap_manual_note") : (l.platform === "tiktok" || l.platform === "instagram") ? "Zernio" : l.platform === "x" ? t("x_paused") : ""}</p></div>
+                  <p className="muted" style={{ fontSize: ".85rem" }}>{l.handle ? t("connected_as", { handle: l.handle }) : l.platform === "snapchat" ? L("يُنشر يدويًا من الجوال حتى تربطه عبر bundle.social.", "Posted by hand from the phone until you connect it through bundle.social.") : (l.platform === "tiktok" || l.platform === "instagram") ? "Zernio" : l.platform === "x" ? t("x_paused") : ""}</p></div>
               </div>
               <div className="r-act">
                 <span className={`chip ${CHIP[l.state]}`}><span className="dot" />{t(STATE_KEY[l.state])}</span>
-                {l.platform !== "snapchat" && action(l)}
+                {action(l)}
                 {isAdmin && l.state !== "off" && l.state !== "hand" && <button className="btn sm quiet danger" disabled={busy} onClick={() => confirm(`${t("disconnect")} ${LABEL[l.platform]}?`) && send(`/api/connections?platform=${l.platform}`, "DELETE")}>{t("disconnect")}</button>}
               </div>
             </div>
@@ -61,10 +67,28 @@ export function Connections({ lang, isAdmin, lines, keys, redirects }: { lang: L
       {isAdmin ? (
         <>
           <section className="panel stack">
-            <div><h2>{t("zernio_key")}</h2><p className="muted" style={{ fontSize: ".9rem" }}>{keys.zernio_api_key ? `${t("is_set")} ✓` : t("not_set")} · TikTok{lang === "ar" ? "، " : ", "}Snapchat</p></div>
+            <div><h2>{t("zernio_key")}</h2><p className="muted" style={{ fontSize: ".9rem" }}>{keys.zernio_api_key ? `${t("is_set")} ✓` : t("not_set")} · Instagram{lang === "ar" ? "، " : ", "}TikTok</p></div>
             <div className="actions-bar">
               <input className="input" style={{ flex: 1, minWidth: 220 }} type="password" placeholder="sk_…" value={zkey} onChange={(e) => setZkey(e.target.value)} autoComplete="off" dir="ltr" />
               <button className="btn dark" disabled={busy} onClick={async () => { if (await send("/api/connect/zernio", "POST", zkey ? { apiKey: zkey } : {})) setZkey(""); }}>{t("zernio_check")}</button>
+            </div>
+          </section>
+          <section className="panel stack" id="bundle-key">
+            <div><h2>{L("مفتاح bundle.social", "bundle.social key")}</h2>
+              <p className="muted" style={{ fontSize: ".9rem" }}>{bundleSet ? `${t("is_set")} ✓` : t("not_set")} · Snapchat ({L("قصص وسبوتلايت", "Stories and Spotlight")})</p></div>
+            {!bundleSet && (
+              <ol className="steps small">
+                <li>{L("أنشئ حسابًا في bundle.social بإيميل الشركة (الخطة المجانية: ٢٠ منشورًا في الشهر).", "Create a bundle.social account with the company email (free plan: 20 posts a month).")}</li>
+                <li>{L("من Settings ← API Keys أنشئ مفتاحًا والصقه هنا.", "In Settings → API Keys, create a key and paste it here.")}</li>
+                <li>{L("اضغط «ربط» في صف سناب شات وسجّل دخول سناب (يلزم حساب عام Public Profile).", "Press Connect on the Snapchat row and sign in to Snapchat (a Public Profile is required).")}</li>
+              </ol>
+            )}
+            <div className="actions-bar">
+              <input className="input" style={{ flex: 1, minWidth: 220 }} type="password" placeholder={bundleSet ? "••••••" : "API key"} value={bkey} onChange={(e) => setBkey(e.target.value)} autoComplete="off" dir="ltr" />
+              <button className="btn dark" disabled={busy || (!bkey && !bundleSet)} onClick={async () => {
+                const j = await send("/api/connect/bundle", "POST", bkey ? { apiKey: bkey } : {}, L("تم حفظ المفتاح. الآن اضغط «ربط» في صف سناب شات.", "Key saved. Now press Connect on the Snapchat row."));
+                if (j) { setBkey(""); if (j.snapchat) setMsg({ kind: "ok", text: t("connected_as", { handle: j.snapchat }) }); }
+              }}>{t("zernio_check")}</button>
             </div>
           </section>
           <details className="panel stack">

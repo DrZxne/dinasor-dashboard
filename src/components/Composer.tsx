@@ -71,7 +71,7 @@ async function readFile(file: File): Promise<{ w: number; h: number; frames: str
 type Step = { key: string; label: string; state: "done" | "busy" | "skip" };
 const STEP_ORDER = ["up", "kind", "net", "time", "cap"];
 
-export function Composer({ lang, templates, defaultDay, defaultTime, usable, campaigns = [], best = [], initialMedia = null, hasAi = false, hashtagSets = [], topTags = [] }: { lang: Lang; templates: TemplateMeta[]; defaultDay: string; defaultTime: string; usable: Platform[]; campaigns?: CampaignOpt[]; best?: BestSlot[]; initialMedia?: Media | null; hasAi?: boolean; hashtagSets?: HashtagSet[]; topTags?: TopTag[] }) {
+export function Composer({ lang, templates, defaultDay, defaultTime, usable, campaigns = [], best = [], initialMedia = null, hasAi = false, hashtagSets = [], topTags = [], manual = [] }: { lang: Lang; templates: TemplateMeta[]; defaultDay: string; defaultTime: string; usable: Platform[]; campaigns?: CampaignOpt[]; best?: BestSlot[]; initialMedia?: Media | null; hasAi?: boolean; hashtagSets?: HashtagSet[]; topTags?: TopTag[]; manual?: Platform[] }) {
   const t = translator(lang);
   const L = (pair: [string, string]) => (lang === "ar" ? pair[0] : pair[1]);
   const router = useRouter();
@@ -249,7 +249,7 @@ export function Composer({ lang, templates, defaultDay, defaultTime, usable, cam
                 return <button key={p} type="button" aria-pressed={platforms.includes(p)} aria-disabled={!ok} disabled={!ok} onClick={() => toggle(p)} title={usable.includes(p) ? undefined : t("not_connected_hint")}><Icon name={p} size="sm" />{PLABEL[p]}</button>;
               })}
             </div>
-            {platforms.includes("snapchat") && <small>{t("snap_note")}</small>}
+            {platforms.includes("snapchat") && manual.includes("snapchat") && <small>{t("snap_note")}</small>}
           </div>
         </section>
 

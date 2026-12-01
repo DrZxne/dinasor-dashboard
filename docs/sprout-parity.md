@@ -36,4 +36,5 @@ Owner request (2026-11-30): "all the features Sprout provides". We match Sprout'
 | Link in bio page | Not built | same reason as above |
 | Social listening, competitor reports, review management | Can't build safely | Zernio doesn't provide the data; scraping risks bans |
 | Employee advocacy, influencer marketing, paid ads | Not relevant now | small team, organic only |
-| X / Snapchat analytics | Waiting | X paused; Snapchat not on Zernio yet |
+| Snapchat publishing | Built | through bundle.social (Stories + Spotlight); analytics not yet |
+| X analytics | Waiting | X paused |

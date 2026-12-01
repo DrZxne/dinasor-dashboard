@@ -147,6 +147,7 @@ export async function connectZernio(db: Db, apiKey: string, by: User, fetchFn: t
     if (!a) { missing.push(p); continue; }
     const existing = getAccount(db, p);
     if (existing && (existing.token as { accessToken?: string }).accessToken && existing.status === "connected") continue; // keep a working direct login
+    if (existing && (existing.token as { via?: string }).via === "bundle" && existing.status === "connected") continue; // Snapchat linked through bundle.social
     saveAccount(db, { platform: p, handle: a.username ?? a.displayName ?? null, token: { accountId: a._id, via: "zernio" }, status: a.needsReconnection ? "reconnect_needed" : "connected" });
     connected.push(p);
   }

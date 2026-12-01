@@ -1,11 +1,12 @@
 import type { Db } from "./db";
 import type { Config } from "./config";
-import { dueTargets, getPost, recordAttempt, setPostStatus, setAccountStatus, getAccount, saveAccount, type Platform, type PublishResult } from "./repo";
+import { dueTargets, getPost, recordAttempt, setPostStatus, setAccountStatus, getAccount, saveAccount, getSetting, type Platform, type PublishResult } from "./repo";
 import { getMedia, mediaUrl } from "./media";
 import type { Publisher, PublishJob } from "../publish/types";
 import { createInstagramPublisher } from "../publish/instagram";
 import { createXPublisher, type XToken } from "../publish/x";
 import { createZernioPublisher } from "../publish/zernio";
+import { createBundlePublisher } from "../publish/bundle";
 import { getCred } from "./connect";
 
 export const LATE_LIMIT_MS = 2 * 3600_000;
@@ -115,7 +116,13 @@ export function buildPublishers(db: Db, cfg: Partial<Config>, fetchFn: typeof fe
     clientId: getCred(db, cfg, "x_client_id"), clientSecret: getCred(db, cfg, "x_client_secret"),
     onToken: (t: XToken) => saveAccount(db, { ...x, token: t }),
   });
+  // Snapchat through bundle.social when linked there (Zernio's Snapchat is still closed beta).
+  const snap = ok("snapchat");
+  const bundleKey = getSetting(db, "bundle_api_key");
+  const snapToken = snap?.token as { via?: string; teamId?: string } | undefined;
+  if (snap && snapToken?.via === "bundle" && bundleKey && snapToken.teamId) out.snapchat = createBundlePublisher(bundleKey, snapToken.teamId, fetchFn);
   for (const p of ["tiktok", "snapchat"] as const) {
+    if (out[p]) continue;
     const a = ok(p);
     const accountId = (a?.token as { accountId?: string } | undefined)?.accountId;
     if (a && key && accountId) out[p] = createZernioPublisher(p, key, accountId, fetchFn);

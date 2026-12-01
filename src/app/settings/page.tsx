@@ -19,6 +19,7 @@ const ERRORS: Record<string, [string, string]> = {
   bad_state: ["انتهت محاولة الربط. حاول مرة أخرى.", "The connect attempt expired. Try again."],
   instagram_denied: ["لم تتم الموافقة في إنستغرام.", "Instagram access wasn't approved."], x_denied: ["لم تتم الموافقة في إكس.", "X access wasn't approved."],
   instagram_failed: ["تعذّر ربط إنستغرام:", "Couldn't connect Instagram:"], x_failed: ["تعذّر ربط إكس:", "Couldn't connect X:"],
+  snapchat_failed: ["تعذّر ربط سناب شات:", "Couldn't connect Snapchat:"],
 };
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
@@ -36,7 +37,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <div className="stack">
           {banner && <p className={`alert ${banner.kind}`} role="status">{banner.text}</p>}
           <Connections lang={lang} isAdmin={ctx.can("admin")} lines={ctx.lines} keys={keys}
-            redirects={{ instagram: callbackUri("instagram"), x: callbackUri("x") }} />
+            redirects={{ instagram: callbackUri("instagram"), x: callbackUri("x") }} bundleSet={!!getSetting(db, "bundle_api_key")} />
           <WhatsAppCard lang={lang} isAdmin={ctx.can("admin")} account={getWaAccount(db)} settings={waSettings(db)} zernio={keys.zernio_api_key}
             waiting={(db.prepare("SELECT COUNT(DISTINCT CASE WHEN kind='dm' AND conversation_id IS NOT NULL THEN 'c:'||conversation_id ELSE id END) n FROM inbox WHERE platform='whatsapp' AND status IN ('new','drafted','needs_owner','failed')").get() as { n: number }).n} />
         </div>

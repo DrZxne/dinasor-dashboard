@@ -40,7 +40,7 @@ export default async function ComposePage({ searchParams }: { searchParams: Prom
       <div className="page-head"><div><h1>{t("compose_title")}</h1></div></div>
       <Composer lang={lang} templates={templates} defaultDay={/^\d{4}-\d{2}-\d{2}$/.test(sp.d ?? "") ? sp.d! : riyadhDay(next)} defaultTime={/^\d{2}:\d{2}$/.test(sp.t ?? "") ? sp.t! : `${hh}:00`}
         usable={ctx.lines.filter((l) => l.state === "on" || l.state === "hand").map((l) => l.platform)}
-        campaigns={listCampaigns(db).map((c) => ({ id: c.id, name: c.name, color: c.color }))} best={best} initialMedia={media} hasAi={!!getCred(db, cfg, "anthropic_api_key")} hashtagSets={sets} topTags={topTags(db, 20).filter((x) => !inSets.has(x.tag.toLowerCase())).slice(0, 8)} />
+        campaigns={listCampaigns(db).map((c) => ({ id: c.id, name: c.name, color: c.color }))} best={best} initialMedia={media} hasAi={!!getCred(db, cfg, "anthropic_api_key")} hashtagSets={sets} manual={ctx.lines.filter((l) => l.state === "hand").map((l) => l.platform)} topTags={topTags(db, 20).filter((x) => !inSets.has(x.tag.toLowerCase())).slice(0, 8)} />
     </Shell>
   );
 }
