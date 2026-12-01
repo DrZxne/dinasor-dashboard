@@ -6,7 +6,8 @@ export type ZComment = { id: string; message: string; createdTime: string; from?
 export type ZCommentedPost = { id: string; platform: string; accountId: string; content?: string; permalink?: string; picture?: string; createdTime: string; commentCount?: number };
 export type ZConversation = { id: string; platform: string; accountId: string; participantName?: string; participantUsername?: string; participantId?: string; whatsappUsername?: string; lastMessage?: string; updatedTime?: string; url?: string };
 export type ZAccount = { _id: string; platform: string; username?: string; displayName?: string; isActive?: boolean; needsReconnection?: boolean; selectedPhoneNumber?: unknown; phoneNumber?: unknown; verifiedName?: string };
-export type ZMessage = { id: string; conversationId: string; message?: string; direction: "incoming" | "outgoing"; senderName?: string; createdAt: string };
+export type ZAttachment = { type?: string; url?: string; payload?: { url?: string } };
+export type ZMessage = { id: string; conversationId: string; message?: string; direction: "incoming" | "outgoing"; senderName?: string; createdAt: string; attachments?: ZAttachment[] };
 export type ZAnalyticsPost = { _id: string; content?: string; publishedAt?: string; platform: string; platformPostUrl?: string; isExternal?: boolean; thumbnailUrl?: string; mediaType?: string;
   analytics?: { views?: number; likes?: number; comments?: number; shares?: number; saves?: number; impressions?: number; reach?: number } };
 

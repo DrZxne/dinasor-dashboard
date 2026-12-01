@@ -495,6 +495,11 @@ a.row:hover { background: var(--surface-2); }
 .msg-top .msg-post { flex: 1; min-width: 0; background: transparent; border-bottom: 0; }
 .pick-box { width: 20px; height: 20px; margin: 0; margin-inline-start: 16px; align-self: center; accent-color: var(--primary); flex: none; }
 .msg-post .pthumb.round { height: 60px; border-radius: 50%; }
+.dm-av { font-size: 1.45rem; font-weight: 700; }
+.dm-av.av-0 { background: var(--accent-soft); color: var(--accent-text); }
+.dm-av.av-1 { background: var(--ok-bg); color: var(--ok); }
+.dm-av.av-2 { background: var(--wait-bg); color: var(--wait); }
+.dm-av.av-3 { background: var(--fill-2); color: var(--fg); }
 .who-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .collide { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: var(--wait-bg); color: var(--wait); font-size: .84rem; font-weight: 600; animation: pop .35s var(--glide); }
 .msg-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }

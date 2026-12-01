@@ -8,6 +8,8 @@ import type { ChatMode } from "@/lib/whatsapp";
 
 const PL: Record<string, string> = { instagram: "Instagram", tiktok: "TikTok", x: "X", snapchat: "Snapchat", whatsapp: "WhatsApp" };
 type Person = { id: string; name: string };
+/** Stable colour slot (0-3) for a person's initial. */
+const hue = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 4;
 const OPEN = new Set(["new", "drafted", "needs_owner", "failed"]);
 /** AI categories in the team's language (the AI's own reason is English). */
 const CAT: Record<string, [string, string]> = {
@@ -83,8 +85,11 @@ function Item({ it, lang, canEdit, users, saved, replyingName, selected, onSelec
             </>
           ) : (
             <>
-              <span className="pthumb round"><Icon name={it.platform === "whatsapp" ? "whatsapp" : "send"} /></span>
-              <span><b>{it.platform === "whatsapp" ? L("محادثة واتساب", "WhatsApp chat") : t("dm_label")}</b><small><Icon name={it.platform} size="sm" />{PL[it.platform]}</small></span>
+              {it.postPicture && imgOk
+                ? <span className="pthumb"><img src={it.postPicture} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setImgOk(false)} /></span>
+                : <span className={`pthumb round dm-av av-${hue(it.authorName ?? it.author ?? "")}`} aria-hidden="true">{((it.authorName ?? it.author ?? "").match(/[\p{L}\p{N}]/u)?.[0] ?? "·").toUpperCase()}</span>}
+              <span style={{ minWidth: 0 }}><b>{it.platform === "whatsapp" ? L("محادثة واتساب", "WhatsApp chat") : t("dm_label")}</b>
+                <small><Icon name={it.platform} size="sm" />{PL[it.platform]}{it.postPicture && imgOk ? ` · ${L("أرسل صورة", "sent a picture")}` : ""}</small></span>
             </>
           )}
           <Icon name="chevron" size="sm" className="flip" />

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { openDb, type Db } from "@/lib/db";
 import { createAdmin, type User } from "@/lib/users";
 import { saveAccount, setSetting } from "@/lib/repo";
-import { syncInbox, sendReply, listInbox, autoSendAllowed } from "@/lib/inbox";
+import { syncInbox, sendReply, listInbox, autoSendAllowed, dmPicture } from "@/lib/inbox";
 import { factsForAi, logFact } from "@/lib/facts";
 import type { Ai, ReplyDraft } from "@/lib/ai";
 import type { ZernioApi } from "@/lib/zernio-api";
@@ -103,5 +103,15 @@ describe("zernio api", () => {
     const r = await zernioApi("k", f, async (ms) => { waits.push(ms); }).followers(["a"]);
     expect(r[0].currentFollowers).toBe(5);
     expect(waits).toEqual([2000, 2000]);
+  });
+});
+
+describe("dm pictures", () => {
+  it("uses the first picture a customer sent", () => {
+    const m = (attachments: unknown[]) => ({ id: "1", conversationId: "C", direction: "incoming" as const, createdAt: recent, attachments: attachments as never });
+    expect(dmPicture(m([{ type: "image", url: "https://cdn.example/a.jpg" }]))).toBe("https://cdn.example/a.jpg");
+    expect(dmPicture(m([{ type: "share", payload: { url: "https://cdn.example/p.jpg" } }]))).toBe("https://cdn.example/p.jpg");
+    expect(dmPicture(m([{ type: "audio", url: "https://cdn.example/a.mp4" }, { type: "file", url: "http://x" }]))).toBeNull();
+    expect(dmPicture(m([]))).toBeNull();
   });
 });

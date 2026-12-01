@@ -1,7 +1,7 @@
 // Comments and DMs from Zernio (Instagram comments + DMs, TikTok comments), Claude drafts, human or auto send.
 import type { Db } from "./db";
 import type { Ai } from "./ai";
-import type { ZernioApi } from "./zernio-api";
+import type { ZernioApi, ZMessage } from "./zernio-api";
 import { getSetting, setSetting, type Platform } from "./repo";
 import { requireRole, type User } from "./users";
 import { logActivity } from "./activity";
@@ -51,16 +51,28 @@ function insert(db: Db, i: Omit<InboxItem, "status" | "draft" | "action" | "cate
 
 export type SyncReport = { added: number; drafted: number; autoSent: number; handoffs: number; errors: string[] };
 
+/** First picture a customer sent (photo, shared post, story reply). Instagram only: WhatsApp media links need the API key. */
+export function dmPicture(m: ZMessage): string | null {
+  for (const a of m.attachments ?? []) {
+    const u = a.url ?? a.payload?.url;
+    if (u && /^https:\/\//.test(u) && /image|share|story|photo|ig_reel|reel|video/i.test(a.type ?? "")) return u;
+  }
+  return null;
+}
+
 /** New DMs from one account's conversations (Instagram or WhatsApp). */
 async function pullDms(db: Db, z: ZernioApi, platform: "instagram" | "whatsapp", accountId: string, since: string, now: Date, rep: SyncReport) {
   const key = `inbox_dm_since_${accountId}`;
   const dmSince = getSetting(db, key) ?? since;
   for (const conv of await z.conversations(accountId, dmSince)) {
     for (const m of await z.messages(conv.id, accountId)) {
-      if (m.direction !== "incoming" || !m.message || m.createdAt < since) continue;
+      const pic = platform === "instagram" ? dmPicture(m) : null;
+      if (m.direction !== "incoming" || (!m.message && !pic) || m.createdAt < since) continue;
+      // Picture links expire: refresh them on items we already have.
+      if (pic) db.prepare("UPDATE inbox SET post_picture=? WHERE id=?").run(pic, `${platform}:m:${m.id}`);
       const author = platform === "whatsapp" ? (conv.whatsappUsername ?? conv.participantId ?? conv.participantUsername ?? null) : (conv.participantUsername ?? null);
       if (insert(db, { id: `${platform}:m:${m.id}`, kind: "dm", platform, accountId, postId: null, commentId: null, conversationId: conv.id,
-        author, authorName: conv.participantName ?? m.senderName ?? null, text: m.message, postCaption: null, postPicture: null, permalink: conv.url ?? null, createdAt: m.createdAt })) rep.added++;
+        author, authorName: conv.participantName ?? m.senderName ?? null, text: m.message || "📷", postCaption: null, postPicture: pic, permalink: conv.url ?? null, createdAt: m.createdAt })) rep.added++;
     }
   }
   setSetting(db, key, now.toISOString());
