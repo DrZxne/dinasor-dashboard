@@ -33,6 +33,10 @@ Sections 22px radius, cards 18, controls 12, pills 99. Light: two soft shadow le
 - **Calendar:** week = time grid (58px/hour, 24h, scrolls to now), posts placed at their minute in lanes, live now-line, drag to any day/time (15-min snap, ghost preview), click an empty slot to compose there; month = grid with up to 3 pills per day; phone = day strip + agenda.
 - **Overview:** metric tiles that double as the metric picker; ring chart (2px gaps, hover tooltip, total + change in the centre) beside share rows with bars; top posts as thumbnail tiles; weekly report.
 - **Inbox:** each item shows the post it belongs to (thumbnail + caption, tap to open), the comment as a bubble, and a reply box styled like a message composer.
+- **Navigation (2026-12-01):** sidebar grouped Engage / Publish / Analyze / Workspace with a Compose button on top; line status hides on short screens.
+- **Smart Inbox:** filter panel (status, assignee, network, type, tags; a scrolling chip row on narrow screens) beside the stream; each message has an assignee picker, tag chips, history, a collision warning, saved replies and Task / Complete / Send.
+- **Reports:** a tab row of reports (`ReportsNav`) shared with Overview; `LineChart` (2.25px lines, crosshair tooltip, legend for 2+ series, kept LTR in Arabic); best-times heatmap scaled on slots with 2+ posts; sortable tables; CSV on every report.
+- **Tasks, Campaigns, Asset library:** checklist rows with a round tick; campaign cards with a colour top edge; asset grid with inline name and tags.
 - **Today:** needs-you cards in an auto-fit grid, day timeline with a now-line, line status.
 
 ## Don't

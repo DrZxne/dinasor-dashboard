@@ -37,18 +37,28 @@ const DEFAULTS: Record<string, Record<string, string>> = {
   "feed-post": { label: "ديناصور", cta: "حمّل تطبيق ديناصور" }, "x-card": { label: "ديناصور" }, "video-cover": { label: "ديناصور" },
 };
 
-export function Composer({ lang, templates, defaultDay, defaultTime, usable }: { lang: Lang; templates: TemplateMeta[]; defaultDay: string; defaultTime: string; usable: Platform[] }) {
+export type BestSlot = { day: string; time: string; label: string };
+export type CampaignOpt = { id: number; name: string; color: string };
+
+export function Composer({ lang, templates, defaultDay, defaultTime, usable, campaigns = [], best = [], initialMedia = null, hasAi = false }: { lang: Lang; templates: TemplateMeta[]; defaultDay: string; defaultTime: string; usable: Platform[]; campaigns?: CampaignOpt[]; best?: BestSlot[]; initialMedia?: Media | null; hasAi?: boolean }) {
   const t = translator(lang);
   const L = (pair: [string, string]) => (lang === "ar" ? pair[0] : pair[1]);
   const router = useRouter();
   const [kind, setKind] = useState<PostKind>("story");
   const defaults = (k: PostKind) => targetsFor(k).filter((p) => usable.includes(p));
   const [platforms, setPlatforms] = useState<Platform[]>(defaults("story"));
-  const [mode, setMode] = useState<"template" | "upload">("template");
+  const [mode, setMode] = useState<"template" | "upload">(initialMedia ? "upload" : "template");
   const [tplId, setTplId] = useState("story-fact");
   const [fields, setFields] = useState<Record<string, string>>(DEFAULTS["story-fact"]);
   const [photo, setPhoto] = useState<Media | null>(null);
-  const [media, setMedia] = useState<Media | null>(null);
+  const [media, setMedia] = useState<Media | null>(initialMedia);
+  const [campaignId, setCampaignId] = useState<number | "">("");
+  const [idea, setIdea] = useState("");
+  const [ideas, setIdeas] = useState<string[]>([]);
+  const [ideaBusy, setIdeaBusy] = useState(false);
+  const [utmOpen, setUtmOpen] = useState(false);
+  const [utmUrl, setUtmUrl] = useState("");
+  const [utmCamp, setUtmCamp] = useState("");
   const [caption, setCaption] = useState("");
   const [day, setDay] = useState(defaultDay);
   const [time, setTime] = useState(defaultTime);
@@ -99,11 +109,30 @@ export function Composer({ lang, templates, defaultDay, defaultTime, usable }: {
     try {
       const mediaIds = [media!.id];
       const r = await fetch("/api/posts", { method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ kind, caption: kind === "story" ? "" : caption, platforms, mediaIds, scheduledAt: riyadhToIso(day, time), approve }) });
+        body: JSON.stringify({ kind, caption: kind === "story" ? "" : caption, platforms, mediaIds, scheduledAt: riyadhToIso(day, time), approve, campaignId: campaignId || null }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.message ?? t("err_generic"));
       router.push(`/posts/${j.post.id}?saved=${approve ? "approved" : "draft"}`);
     } catch (e) { setMsg({ kind: "bad", text: (e as Error).message }); setBusy(""); }
+  }
+
+  async function getIdeas() {
+    setIdeaBusy(true); setMsg(null);
+    try {
+      const r = await fetch("/api/ai/captions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind, idea }) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.message ?? t("err_generic"));
+      setIdeas(j.captions ?? []);
+    } catch (e) { setMsg({ kind: "bad", text: (e as Error).message }); } finally { setIdeaBusy(false); }
+  }
+  function addUtm() {
+    try {
+      const u = new URL(utmUrl.trim());
+      const src = platforms[0] ?? "social";
+      u.searchParams.set("utm_source", src); u.searchParams.set("utm_medium", "social");
+      if (utmCamp.trim()) u.searchParams.set("utm_campaign", utmCamp.trim().toLowerCase().replace(/\s+/g, "_"));
+      setCaption((c) => `${c.trim()}${c.trim() ? "\n" : ""}${u.toString()}`); setUtmOpen(false); setUtmUrl("");
+    } catch { setMsg({ kind: "bad", text: L(["الرابط غير صحيح", "That link doesn't look right"]) }); }
   }
 
   const frame = kind === "post" ? (tplId === "x-card" && mode === "template" ? "wide" : "feed") : "";
@@ -171,6 +200,24 @@ export function Composer({ lang, templates, defaultDay, defaultTime, usable }: {
               {platforms.includes("x") && <span className={`counter num${xOver ? " over" : ""}`}>{[...caption].length} / 280 · {t("x_limit")}</span>}
             </label>
           )}
+          {kind !== "story" && (
+            <div className="assist">
+              <div className="assist-row">
+                <input className="input" value={idea} onChange={(e) => setIdea(e.target.value)} dir="auto" placeholder={L(["فكرة المنشور (اختياري)… مثل: افتتاح مقهى في الخبر", "Post idea (optional)… e.g. new café in Khobar"])} />
+                <button type="button" className="btn" onClick={getIdeas} disabled={ideaBusy || !hasAi} title={hasAi ? undefined : L(["أضف مفتاح Anthropic في الإعدادات", "Add the Anthropic key in Settings"])}><Icon name="sparkle" size="sm" />{ideaBusy ? "…" : L(["اقترح نصوصًا", "Suggest captions"])}</button>
+                <button type="button" className="btn quiet" onClick={() => setUtmOpen((v) => !v)}><Icon name="link" size="sm" />{L(["رابط متتبَّع", "Tracked link"])}</button>
+              </div>
+              {!hasAi && <small className="muted">{L(["اقتراحات النصوص تعمل بعد إضافة مفتاح Anthropic في الإعدادات.", "Caption ideas work once the Anthropic key is added in Settings."])}</small>}
+              {ideas.length > 0 && <div className="ideas">{ideas.map((c, i) => <button type="button" key={i} className="idea" dir="auto" onClick={() => setCaption(c)}>{c}</button>)}</div>}
+              {utmOpen && (
+                <div className="assist-row">
+                  <input className="input" dir="ltr" value={utmUrl} onChange={(e) => setUtmUrl(e.target.value)} placeholder="https://…" />
+                  <input className="input" dir="auto" value={utmCamp} onChange={(e) => setUtmCamp(e.target.value)} placeholder={L(["اسم الحملة", "Campaign name"])} />
+                  <button type="button" className="btn" onClick={addUtm} disabled={!utmUrl.trim()}>{L(["أضف للنص", "Add to caption"])}</button>
+                </div>
+              )}
+            </div>
+          )}
           {issues.length > 0
             ? <div className="alert bad" role="status"><Icon name="alert" size="sm" /><div>{t("evergreen_block")}<div className="issues">{[...new Set(issues.map((i) => i.match))].map((m) => <mark key={m}>{m}</mark>)}</div></div></div>
             : <div className="alert ok"><Icon name="check" size="sm" />{t("evergreen_ok")}</div>}
@@ -178,6 +225,19 @@ export function Composer({ lang, templates, defaultDay, defaultTime, usable }: {
             <label className="field"><span>{t("date")}</span><input className="input num" type="date" value={day} onChange={(e) => setDay(e.target.value)} /></label>
             <label className="field"><span>{t("time")}</span><input className="input num" type="time" value={time} onChange={(e) => setTime(e.target.value)} step={300} /></label>
           </div>
+          {best.length > 0 && (
+            <div className="best-chips"><small className="muted"><Icon name="sparkle" size="sm" />{L(["أفضل أوقاتك:", "Your best times:"])}</small>
+              {best.map((b) => <button type="button" key={b.label} className="chip ghost" aria-pressed={day === b.day && time === b.time} onClick={() => { setDay(b.day); setTime(b.time); }}>{b.label}</button>)}
+            </div>
+          )}
+          {campaigns.length > 0 && (
+            <label className="field"><span>{L(["الحملة", "Campaign"])}</span>
+              <select className="select" value={campaignId} onChange={(e) => setCampaignId(e.target.value ? Number(e.target.value) : "")}>
+                <option value="">{L(["بدون حملة", "No campaign"])}</option>
+                {campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </label>
+          )}
           {platforms.includes("tiktok") && <label className="check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />{t("tiktok_consent")}</label>}
           {msg && <p className={`alert ${msg.kind}`} role="alert">{msg.text}</p>}
           <div className="actions-bar">

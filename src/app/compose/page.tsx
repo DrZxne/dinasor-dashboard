@@ -1,24 +1,43 @@
 import { Shell } from "@/components/Shell";
-import { Composer, type TemplateMeta } from "@/components/Composer";
+import { Composer, type TemplateMeta, type BestSlot } from "@/components/Composer";
 import { pageCtx } from "@/lib/page";
+import { runtime } from "@/lib/runtime";
 import { TEMPLATES, type TemplateId } from "@/templates";
-import { riyadhDay } from "@/lib/i18n";
+import { riyadhDay, fmt } from "@/lib/i18n";
+import { bestTimes } from "@/lib/reports";
+import { listCampaigns } from "@/lib/publishing";
+import { getCred } from "@/lib/connect";
 
 export const dynamic = "force-dynamic";
 
-export default async function ComposePage({ searchParams }: { searchParams: Promise<{ d?: string; t?: string }> }) {
+export default async function ComposePage({ searchParams }: { searchParams: Promise<{ d?: string; t?: string; media?: string; mime?: string }> }) {
   const sp = await searchParams;
   const ctx = await pageCtx("editor");
   const { t, lang } = ctx;
+  const { db, cfg } = runtime();
   const templates: TemplateMeta[] = (Object.keys(TEMPLATES) as TemplateId[]).map((id) => ({ id, w: TEMPLATES[id].w, h: TEMPLATES[id].h, ground: TEMPLATES[id].ground, fields: TEMPLATES[id].fields }));
   // Default slot: next whole hour, Riyadh time.
-  const next = new Date(Date.now() + 3600_000);
+  const now = new Date();
+  const next = new Date(now.getTime() + 3600_000);
   const hh = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Riyadh", hour: "2-digit", hour12: false }).format(next);
+  // Best times from this account's history → the next date each one comes round.
+  const todayRiyadh = riyadhDay(now);
+  const todayDow = new Date(`${todayRiyadh}T12:00:00Z`).getUTCDay();
+  const riyadhHour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Riyadh", hour: "2-digit", hour12: false }).format(now));
+  const best: BestSlot[] = bestTimes(db).best.map((b) => {
+    let add = (b.dow - todayDow + 7) % 7;
+    if (add === 0 && b.hour <= riyadhHour) add = 7;
+    const d = new Date(`${todayRiyadh}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + add);
+    const day = d.toISOString().slice(0, 10), time = `${String(b.hour).padStart(2, "0")}:00`;
+    return { day, time, label: `${fmt(lang, `${day}T12:00:00Z`, { weekday: "short", day: "numeric", month: "short" })} · ${time}` };
+  });
+  const media = sp.media && /^[\w-]+$/.test(sp.media) ? (db.prepare("SELECT id, mime FROM media WHERE id=?").get(sp.media) as { id: string; mime: string } | undefined) ?? null : null;
   return (
     <Shell ctx={ctx}>
       <div className="page-head"><div><h1>{t("compose_title")}</h1></div></div>
       <Composer lang={lang} templates={templates} defaultDay={/^\d{4}-\d{2}-\d{2}$/.test(sp.d ?? "") ? sp.d! : riyadhDay(next)} defaultTime={/^\d{2}:\d{2}$/.test(sp.t ?? "") ? sp.t! : `${hh}:00`}
-        usable={ctx.lines.filter((l) => l.state === "on" || l.state === "hand").map((l) => l.platform)} />
+        usable={ctx.lines.filter((l) => l.state === "on" || l.state === "hand").map((l) => l.platform)}
+        campaigns={listCampaigns(db).map((c) => ({ id: c.id, name: c.name, color: c.color }))} best={best} initialMedia={media} hasAi={!!getCred(db, cfg, "anthropic_api_key")} />
     </Shell>
   );
 }

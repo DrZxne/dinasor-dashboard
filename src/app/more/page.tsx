@@ -10,8 +10,9 @@ export default async function MorePage() {
   const ctx = await pageCtx();
   const { t } = ctx;
   const links = [
-    ["/overview", "activity", t("nav_overview")], ["/plan", "calendar", t("nav_plan")], ["/facts", "plus", t("nav_facts")],
-    ["/calendar", "calendar", t("nav_calendar")], ["/activity", "clock", t("nav_activity")], ["/team", "team", t("nav_team")], ["/settings", "settings", t("nav_settings")],
+    ["/tasks", "tasks", t("nav_tasks")], ["/overview", "chart", t("nav_reports")], ["/campaigns", "flag", t("nav_campaigns")], ["/library", "folder", t("nav_library")],
+    ["/plan", "edit", t("nav_plan")], ["/facts", "note", t("nav_facts")], ["/calendar", "calendar", t("nav_calendar")],
+    ["/activity", "history", t("nav_activity")], ["/team", "team", t("nav_team")], ["/settings", "settings", t("nav_settings")],
   ] as const;
   return (
     <Shell ctx={ctx}>

@@ -11,7 +11,7 @@ const q = (xs: string[]) => xs.map((x) => `'${x}'`).join(",");
 
 export type Filters = {
   net?: "instagram" | "tiktok"; type?: "comment" | "dm"; st?: "open" | "done" | "all";
-  who?: "me" | "none" | "all"; tag?: string; text?: string;
+  who?: "me" | "none" | "all"; tag?: string; text?: string; id?: string;
 };
 export type Row = InboxItem & { assignee: string | null; tags: string[] };
 
@@ -27,7 +27,8 @@ const toRow = (r: Record<string, string | null>): Row => {
 /** The inbox stream with Sprout-style filters. Open items: waiting-for-owner and failed first, then newest. */
 export function inboxStream(db: Db, f: Filters, me: string, limit = 200): Row[] {
   const where: string[] = []; const args: (string | number)[] = [];
-  const st = f.st ?? "open";
+  const st = f.id ? "all" : f.st ?? "open";
+  if (f.id) { where.push("id=?"); args.push(f.id); }
   if (st === "open") where.push(`status IN (${q(OPEN)})`); else if (st === "done") where.push(`status IN (${q(DONE)})`);
   if (f.net) { where.push("platform=?"); args.push(f.net); }
   if (f.type) { where.push("kind=?"); args.push(f.type); }

@@ -10,7 +10,7 @@ import { listUsers } from "@/lib/users";
 import { getCred } from "@/lib/connect";
 
 export const dynamic = "force-dynamic";
-type SP = { net?: string; type?: string; st?: string; who?: string; tag?: string; q?: string };
+type SP = { id?: string; net?: string; type?: string; st?: string; who?: string; tag?: string; q?: string };
 
 export default async function InboxPage({ searchParams }: { searchParams: Promise<SP> }) {
   const ctx = await pageCtx();
@@ -22,7 +22,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
     type: sp.type === "comment" || sp.type === "dm" ? sp.type : undefined,
     st: sp.st === "done" || sp.st === "all" ? sp.st : "open",
     who: sp.who === "me" || sp.who === "none" ? sp.who : "all",
-    tag: sp.tag || undefined, text: sp.q?.trim() || undefined,
+    tag: sp.tag || undefined, text: sp.q?.trim() || undefined, id: sp.id || undefined,
   };
   const { db, cfg } = runtime();
   const items = inboxStream(db, f, user.id);

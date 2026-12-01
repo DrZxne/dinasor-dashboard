@@ -4,6 +4,7 @@ import { Icon } from "@/components/Icon";
 import { Segmented } from "@/components/Segmented";
 import { Ring } from "@/components/Ring";
 import { OverviewActions } from "@/components/OverviewActions";
+import { ReportsNav } from "@/components/ReportsNav";
 import { pageCtx, PLATFORM_LABEL } from "@/lib/page";
 import { runtime } from "@/lib/runtime";
 import { periodStats, latestReport, type Period, type Totals } from "@/lib/insights";
@@ -47,6 +48,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
         </div>
       </div>
 
+      <ReportsNav active="overview" lang={lang} period={days} />
       <div className="metrics">
         {METRICS.map((m) => {
           const c = change(m);

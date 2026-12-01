@@ -86,7 +86,7 @@ function Item({ it, lang, canEdit, users, saved, replyingName, selected, onSelec
       <div className="msg-body">
         <div className="who">
           <span className="avatar">{[...(it.authorName ?? it.author ?? "·")][0]}</span>
-          <span className="who-name"><b>{it.authorName ?? it.author ?? "—"}</b>{it.author && <span className="muted" dir="ltr"> @{it.author}</span>} <span className="muted num">· {when}</span></span>
+          <span className="who-name"><b><bdi>{it.authorName ?? it.author ?? "—"}</bdi></b>{it.author && <span className="muted"> <bdi dir="ltr">@{it.author}</bdi></span>} <span className="muted num">· {when}</span></span>
           {state && <span className={`chip ${state[0]}`}><span className="dot" />{state[1]}</span>}
         </div>
         {other && open && <p className="collide" role="status"><Icon name="user" size="sm" />{L(`${other} يرد على هذه الرسالة الآن`, `${other} is replying to this right now`)}</p>}
