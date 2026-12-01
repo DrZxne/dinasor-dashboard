@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>منصة ديناصور للتواصل الاجتماعي: دليل فريق تقنية المعلومات</title>
+<style>
+@font-face{font-family:'Readex Pro';font-weight:160 700;src:url('../../public/fonts/readex-pro-arabic.woff2') format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFC,U+200C-200F;}
+@font-face{font-family:'Readex Pro';font-weight:160 700;src:url('../../public/fonts/readex-pro-latin.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2190-2199,U+2212,U+2215,U+FEFF;}
+@page{size:A4;margin:0}
+:root{--bean:#4A2A20;--ink:#1E1411;--muted:#6E5F56;--faint:#A69990;--sun:#FFC425;--sun-soft:#FFF1C7;--milk:#FFF4E3;--kraft:#CDA06A;--sage:#8BA88A;--line:rgba(74,42,32,.13);--fill:rgba(74,42,32,.055);--ok:#2E7D32;--ok-bg:#E7F3E8;--wait:#8A5A00;--wait-bg:#FFF2D6;--blue:#2a78d6;--blue-bg:#E6F0FB}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#d9d2cb}
+body{font-family:'Readex Pro',system-ui,sans-serif;color:var(--ink);font-size:9.7pt;line-height:1.62;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-variant-numeric:tabular-nums}
+.page{width:210mm;height:297mm;padding:16mm 17mm 16mm;background:#fff;position:relative;overflow:hidden;margin:0 auto 8mm;page-break-after:always;break-after:page;display:flex;flex-direction:column}
+.page:last-child{page-break-after:auto;break-after:auto}
+@media print{html,body{background:#fff}.page{margin:0}}
+.pg-foot{position:absolute;left:17mm;right:17mm;bottom:8mm;display:flex;justify-content:space-between;font-size:7.4pt;color:var(--faint);border-top:1px solid var(--line);padding-top:2.2mm}
+.pg-foot b{color:var(--muted);font-weight:600}
+.kicker{font-size:8pt;font-weight:700;color:var(--kraft);margin-bottom:1.5mm}
+h1{font-size:23pt;line-height:1.3;font-weight:700;color:var(--bean)}
+h2{font-size:15.5pt;line-height:1.35;font-weight:700;color:var(--bean);margin-bottom:3mm}
+h3{font-size:11pt;font-weight:700;color:var(--ink);margin:4mm 0 1.4mm}
+h4{font-size:9.8pt;font-weight:700;margin:2.4mm 0 .8mm}
+p{margin-bottom:2mm}
+.lead{font-size:10.6pt;color:var(--muted);line-height:1.7;margin-bottom:4mm}
+.muted{color:var(--muted)} .small{font-size:8.5pt} .xs{font-size:7.8pt}
+b,strong{font-weight:650}
+.en,.mono{direction:ltr;unicode-bidi:isolate}
+.mono{font-family:'Cascadia Mono',Consolas,monospace;font-size:8pt;background:var(--fill);padding:.2mm 1.2mm;border-radius:1.2mm;color:var(--bean)}
+ul,ol{padding-inline-start:5mm;margin-bottom:2mm} li{margin-bottom:.8mm} li::marker{color:var(--kraft)}
+table{width:100%;border-collapse:collapse;font-size:8.5pt;line-height:1.5;margin:1.4mm 0 3mm}
+th{text-align:start;font-size:7.8pt;color:var(--muted);font-weight:650;padding:1.5mm 2mm;border-bottom:1.5px solid var(--bean)}
+td{padding:1.7mm 2mm;border-bottom:1px solid var(--line);vertical-align:top;text-align:start}
+tr.total td{border-top:1.5px solid var(--bean);border-bottom:0;font-weight:700}
+th.num{text-align:left;white-space:nowrap} td.num{direction:ltr;text-align:left;white-space:nowrap}
+.chip{display:inline-block;font-size:7.2pt;font-weight:700;padding:.2mm 2mm;border-radius:9mm;white-space:nowrap;vertical-align:1px}
+.c-must{background:var(--ok-bg);color:var(--ok)} .c-should{background:var(--wait-bg);color:var(--wait)} .c-later{background:var(--blue-bg);color:var(--blue)}
+.box{border-radius:3mm;padding:3.4mm 4.2mm;margin:2mm 0 3mm;background:var(--milk)}
+.box.sun{background:var(--sun-soft)} .box.bean{background:var(--bean);color:var(--milk)} .box.bean b{color:var(--sun)}
+.box.line{background:#fff;border:1px solid var(--line)}
+.box h4:first-child,.box h3:first-child{margin-top:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:4mm} .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:3.5mm}
+.kpi{border-radius:3mm;background:var(--milk);padding:3.4mm 4mm}
+.kpi .k{font-size:8pt;font-weight:650;color:var(--muted)}
+.kpi .v{font-size:17pt;font-weight:700;color:var(--bean);line-height:1.25;margin:.6mm 0 .4mm;direction:ltr;text-align:right}
+.kpi .d{font-size:8pt;color:var(--muted);line-height:1.5}
+.kpi.sun{background:var(--sun)} .kpi.sun .k,.kpi.sun .d{color:var(--bean)}
+.story{border-inline-start:2.4px solid var(--kraft);padding-block:1mm;padding-inline-start:3.4mm;margin:0 0 2.4mm}
+.story .as{font-weight:600}
+.story .ac{font-size:8.2pt;color:var(--muted);margin-top:.4mm}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-inline-start:8mm;margin-bottom:1.7mm}
+.steps>li::before{content:counter(s);position:absolute;inset-inline-start:0;top:.4mm;width:5.2mm;height:5.2mm;border-radius:50%;background:var(--sun);color:var(--bean);font-weight:700;font-size:7.6pt;display:grid;place-items:center}
+.who{display:inline-block;font-size:7.2pt;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:9mm;padding:0 1.8mm;margin-inline-start:1mm}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:6mm;margin-bottom:4mm;padding-bottom:3mm;border-bottom:1.5px solid var(--bean)}
+.sec-head .no{font-size:30pt;font-weight:700;color:var(--sun);line-height:.9;-webkit-text-stroke:.6px var(--bean)}
+.flow{display:flex;align-items:stretch;gap:2mm;margin:2mm 0 2.6mm}
+.flow .n{flex:1;border-radius:2.4mm;background:var(--milk);padding:2.4mm 2.6mm;font-size:8pt;line-height:1.45}
+.flow .n b{display:block;font-size:8.8pt;color:var(--bean)}
+.flow .n.hi{background:var(--sun)}
+.flow .arr{align-self:center;color:var(--kraft);font-weight:700}
+.cover{background:var(--bean);color:var(--milk);padding:0}
+.cover .top{padding:20mm 18mm 0;display:flex;justify-content:space-between;align-items:center}
+.cover .wm{height:13mm}
+.cover .body{padding:24mm 18mm 0;flex:1}
+.cover h1{color:var(--milk);font-size:31pt;line-height:1.35;max-width:160mm}
+.cover h1 span{color:var(--sun)}
+.cover .sub{font-size:12.5pt;color:rgba(255,244,227,.8);margin-top:5mm;max-width:150mm;line-height:1.7}
+.cover .meta{display:grid;grid-template-columns:repeat(3,auto);gap:3mm 12mm;margin-top:12mm;font-size:9pt}
+.cover .meta .k{color:var(--kraft);font-weight:650;font-size:7.8pt}
+.cover .mascot{position:absolute;left:12mm;bottom:22mm;width:78mm;transform:scaleX(-1)}
+.cover .band{position:absolute;left:0;right:0;bottom:0;height:16mm;background:var(--sun);display:flex;align-items:center;padding:0 18mm;color:var(--bean);font-weight:650;font-size:8.8pt;justify-content:space-between}
+.toc{list-style:none;padding:0;margin-top:1.5mm}
+.toc li{display:flex;gap:4mm;align-items:baseline;padding:.7mm 0;border-bottom:1px solid var(--line);font-size:9.3pt;margin:0}
+.toc .n{font-weight:700;color:var(--kraft);width:6mm}
+.toc .t{flex:1;font-weight:600}
+.toc .p{color:var(--muted);font-size:8.6pt}
+table.tight td{padding:1.15mm 2mm}
+.legend{display:flex;gap:5mm;flex-wrap:wrap;margin:0 0 3mm;font-size:8.2pt;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<!-- 1 COVER -->
+<section class="page cover">
+  <div class="top"><img class="wm" src="../../public/brand/wordmark-cream.png" alt="ديناصور"><span class="xs" style="color:rgba(255,244,227,.65);font-weight:650">داخلي · لفريق تقنية المعلومات</span></div>
+  <div class="body">
+    <h1>منصة التواصل الاجتماعي وخدمة العملاء: <span>دليل فريق تقنية المعلومات</span></h1>
+    <p class="sub">ما نحتاجه، وأفضل أداة لكل جزء، والتكلفة الشهرية، وطريقة البناء، وخطوات الإعداد والتشغيل خطوة بخطوة.</p>
+    <div class="meta">
+      <div><div class="k">الإصدار</div>1.0</div>
+      <div><div class="k">التاريخ</div>1 ديسمبر 2026</div>
+      <div><div class="k">صاحب الطلب</div>إدارة التواصل الاجتماعي</div>
+      <div><div class="k">المنصات</div><span class="en">Instagram · TikTok · Snapchat · WhatsApp</span> · <span class="en">YouTube</span> لاحقًا</div>
+      <div><div class="k">الحالة</div>طلب جديد للتنفيذ</div>
+      <div><div class="k">الأسعار</div>بالدولار، مراجعة في 1 ديسمبر 2026</div>
+    </div>
+  </div>
+  <img class="mascot" src="../../public/brand/02-wave.png" alt="">
+  <div class="band"><span>Dinasor · ديناصور</span><span>الأسعار تتغير: راجعوا المصادر في القسم 11 قبل الشراء</span></div>
+</section>
+
+<!-- 2 SUMMARY -->
+<section class="page">
+  <div class="kicker">ابدأ من هنا</div>
+  <h2>الملخص</h2>
+  <p class="lead" style="margin-bottom:3mm">نريد منصة واحدة خاصة بديناصور ندير منها كل حساباتنا: ننشر ونجدول، ونرد على التعليقات والرسائل بمساعدة الذكاء الاصطناعي، ونشغّل بوت واتساب يحوّل الحالات الحساسة لموظف، ونتابع الأرقام. يشرح الدليل أفضل الأدوات لكل جزء وتكلفتها وطريقة البناء والإعداد.</p>
+  <div class="grid3" style="margin-bottom:3mm">
+    <div class="kpi sun"><div class="k">التكلفة الشهرية المقترحة</div><div class="v">≈ $31–182</div><div class="d">بحسب كثافة النشر على سناب شات واختيار الذكاء الاصطناعي. القسم 6.</div></div>
+    <div class="kpi"><div class="k">لو اشترينا أداة جاهزة</div><div class="v">$400–800+</div><div class="d">Sprout Social مع الرد بالذكاء الاصطناعي <span class="en">$399</span> لكل مستخدم، ولا يدعم بوت واتساب ولا النشر على سناب شات.</div></div>
+    <div class="kpi"><div class="k">مدة التنفيذ التقديرية</div><div class="v">4–8 أسابيع</div><div class="d">مطوّر واحد للنسخة الأساسية، إضافة لأيام انتظار موافقات Meta وSnap.</div></div>
+  </div>
+  <h3 style="margin-top:2mm">الأدوات المقترحة باختصار</h3>
+  <table class="tight">
+    <tr><th style="width:31%">الحاجة</th><th>الأداة</th><th class="num">شهريًا</th></tr>
+    <tr><td>النشر على Instagram وTikTok وYouTube (ولاحقًا Facebook وThreads وLinkedIn) مع التعليقات والرسائل</td><td><b class="en">Zernio</b>: واجهة برمجية واحدة لكل المنصات</td><td class="num">أول حسابين مجانًا، ثم <span class="en">$6</span> للحساب</td></tr>
+    <tr><td>النشر على Snapchat (قصص وسبوتلايت)</td><td><b class="en">bundle.social</b>: شريك معتمد من Snap</td><td class="num">مجاني (20 منشورًا) أو <span class="en">$100</span></td></tr>
+    <tr><td>خدمة العملاء على واتساب</td><td><b>واتساب عبر <span class="en">Zernio</span></b> + رسوم Meta على الرسائل</td><td class="num"><span class="en">$6</span> + ≈ <span class="en">$0–15</span></td></tr>
+    <tr><td>الذكاء الاصطناعي للردود والبوت والنصوص</td><td><b class="en">Anthropic Claude</b> (نموذج <span class="en">Sonnet 5.5</span>)</td><td class="num">≈ <span class="en">$10–40</span></td></tr>
+    <tr><td>الاستضافة</td><td>خادم سحابي صغير (<span class="en">DigitalOcean</span> أو <span class="en">Hetzner</span>)</td><td class="num">≈ <span class="en">$15</span></td></tr>
+    <tr><td>دخول الموظفين بشكل خاص وآمن</td><td><b class="en">Tailscale</b> (مجاني حتى 6 مستخدمين)</td><td class="num"><span class="en">$0</span></td></tr>
+    <tr><td>التنبيهات والتقرير الأسبوعي</td><td>إشعارات الجوال (<span class="en">Web Push</span>) + <span class="en">Slack</span></td><td class="num"><span class="en">$0</span></td></tr>
+  </table>
+  <h3 style="margin-top:1mm">المحتويات</h3>
+  <ol class="toc">
+    <li><span class="n">1</span><span class="t">ما الذي نريده ولماذا نبنيه</span><span class="p">ص 3</span></li>
+    <li><span class="n">2</span><span class="t">المتطلبات على شكل قصص مستخدم</span><span class="p">ص 4–5</span></li>
+    <li><span class="n">3</span><span class="t">الهيكل المقترح وطريقة البناء</span><span class="p">ص 6</span></li>
+    <li><span class="n">4</span><span class="t">أفضل أداة لكل متطلب (مع البدائل)</span><span class="p">ص 7–8</span></li>
+    <li><span class="n">5</span><span class="t">اختيار الذكاء الاصطناعي لخدمة العملاء</span><span class="p">ص 9</span></li>
+    <li><span class="n">6</span><span class="t">التكلفة الشهرية بالتفصيل</span><span class="p">ص 10</span></li>
+    <li><span class="n">7</span><span class="t">خطوات الإعداد</span><span class="p">ص 11–13</span></li>
+    <li><span class="n">8</span><span class="t">ملاحظات تقنية للمطورين</span><span class="p">ص 14</span></li>
+    <li><span class="n">9</span><span class="t">قائمة التحقق قبل الإطلاق</span><span class="p">ص 15</span></li>
+    <li><span class="n">10</span><span class="t">التشغيل والأمان والتسليم</span><span class="p">ص 16</span></li>
+    <li><span class="n">11</span><span class="t">المصادر</span><span class="p">ص 17</span></li>
+  </ol>
+  <div class="pg-foot"><span><b>ديناصور</b> · دليل تقنية المعلومات 1.0</span><span>2</span></div>
+</section>
+
+<!-- 3 VISION -->
+<section class="page">
+  <div class="sec-head"><div><div class="kicker">القسم 1</div><h2 style="margin:0">ما الذي نريده ولماذا نبنيه</h2></div><div class="no">1</div></div>
+  <p>ديناصور تطبيق اشتراك شهري للقهوة في السعودية. حساباتنا <span class="en">@dinasorapp</span> على إنستغرام وتيك توك وسناب شات وإكس، ونريد إضافة يوتيوب لاحقًا. فريق التواصل صغير، والرسائل والتعليقات كثيرة، ونريد أن يكون العمل كله من مكان واحد.</p>
+  <h3>الهدف</h3>
+  <ul>
+    <li><b>مكان واحد</b> للنشر والجدولة والرد ومتابعة الأرقام، بدل التنقل بين التطبيقات.</li>
+    <li><b>نشر أسرع:</b> نرفع الفيديو، والنظام يقترح نوع المنشور والحسابات وأفضل وقت والنص والوسوم، ونحن نراجع ونعتمد.</li>
+    <li><b>ردود أسرع:</b> الذكاء الاصطناعي يكتب مسودة الرد بلهجتنا السعودية، والأسئلة البسيطة يمكن أن تُرسل تلقائيًا.</li>
+    <li><b>خدمة عملاء على واتساب</b> تعمل على مدار الساعة، وتحوّل الحالات الحساسة لموظف فورًا.</li>
+    <li><b>أداة للشركة</b> يستخدمها أكثر من موظف في نفس الوقت، ويسهل تسليمها لشخص جديد.</li>
+  </ul>
+  <h3>مبادئ لا نتنازل عنها</h3>
+  <div class="grid2">
+    <div class="box line small" style="margin:0"><b>واجهات رسمية فقط.</b> لا سحب بيانات، ولا بوتات تتظاهر بأنها أشخاص، ولا أدوات غير رسمية. أي شيء يعرّض الحسابات للحظر مرفوض.</div>
+    <div class="box line small" style="margin:0"><b>حسابات الشركة.</b> كل خدمة خارجية تُفتح بإيميل الشركة، مع مسؤولَين اثنين على الأقل، ولا تعتمد على حساب شخصي.</div>
+    <div class="box line small" style="margin:0"><b>بدون أسعار.</b> لا تذكر المنشورات ولا الردود أي سعر أو خصم أو رقم باقة؛ نوجّه الناس للتطبيق. يجب أن يمنع النظام ذلك تلقائيًا.</div>
+    <div class="box line small" style="margin:0"><b>الإنسان يقرر في الحساس.</b> الشكاوى والدفع والشراكات والصحافة والسلبية تذهب دائمًا لموظف.</div>
+  </div>
+  <h3>لماذا نبني بدل أن نشتري؟</h3>
+  <table>
+    <tr><th style="width:24%"></th><th>شراء أداة جاهزة</th><th>بناء منصتنا فوق واجهات جاهزة <span class="chip c-must">المقترح</span></th></tr>
+    <tr><td>التكلفة الشهرية</td><td>Sprout Social Advanced: <span class="en">$399</span> لكل مستخدم. Hootsuite: من <span class="en">$99</span> لكل مستخدم. وأداة واتساب منفصلة (WATI من <span class="en">$59</span>).</td><td>≈ <span class="en">$31–182</span> للفريق كله، بدون حد للمستخدمين.</td></tr>
+    <tr><td>سناب شات</td><td>غالبًا غير مدعوم للنشر.</td><td>مدعوم عبر <span class="en">bundle.social</span>.</td></tr>
+    <tr><td>بوت واتساب مع تحويل لموظف</td><td>أداة ثانية منفصلة.</td><td>في نفس صندوق الرسائل.</td></tr>
+    <tr><td>قواعد علامتنا</td><td>عامة، لا تعرف قواعدنا.</td><td>مبنية بداخلها: اللهجة، منع الأسعار، ما يُحوّل لموظف.</td></tr>
+    <tr><td>الجهد</td><td>جاهزة من اليوم الأول.</td><td>4–8 أسابيع تطوير، ثم صيانة بسيطة.</td></tr>
+  </table>
+  <div class="pg-foot"><span><b>ديناصور</b> · دليل تقنية المعلومات 1.0</span><span>3</span></div>
+</section>
+
+<!-- 4 STORIES 1 -->
+<section class="page">
+  <div class="sec-head"><div><div class="kicker">القسم 2</div><h2 style="margin:0">المتطلبات على شكل قصص مستخدم</h2></div><div class="no">2</div></div>
+  <div class="legend"><span><span class="chip c-must">أساسي</span> في النسخة الأولى</span><span><span class="chip c-should">مهم</span> بعد الأساسي مباشرة</span><span><span class="chip c-later">لاحقًا</span> عند الحاجة</span></div>
+  <h3 style="margin-top:0">أ. النشر</h3>
+  <div class="story"><div class="as">بصفتي مسؤول التواصل، أرفع فيديو والنظام يكمل الباقي، حتى يأخذ النشر دقيقة. <span class="chip c-must">أساسي</span></div><div class="ac">يحدد النوع تلقائيًا (فيديو طولي = ريلز)، ويختار الحسابات المتصلة وأقرب "أفضل وقت" من أداء منشوراتنا، ويضيف مجموعات الوسوم، ويكتب الذكاء الاصطناعي النص والوسوم من لقطات الفيديو. لا يُنشر شيء دون أن يضغط موظف "جدولة".</div></div>
+  <div class="story"><div class="as">بصفتي محررًا، أجدول منشورًا واحدًا لعدة منصات وأراه في تقويم. <span class="chip c-must">أساسي</span></div><div class="ac">عرض أسبوعي وشهري وقائمة، سحب لتغيير الموعد، فلتر حسب المنصة، المسودات تحتاج اعتماد، والمنشور الفاشل يظهر سببه مع زر إعادة المحاولة.</div></div>
+  <div class="story"><div class="as">بصفتنا فريقًا، ننشر تلقائيًا على إنستغرام وتيك توك وسناب شات. <span class="chip c-must">أساسي</span></div><div class="ac">قصص وريلز ومنشورات. سناب شات: قصص (صورة أو فيديو) وسبوتلايت (فيديو، نص حتى 160 حرفًا).</div></div>
+  <div class="story"><div class="as">بصفتي صاحب العلامة، لا يذكر أي منشور أو رد سعرًا أو خصمًا. <span class="chip c-must">أساسي</span></div><div class="ac">فحص تلقائي عند الحفظ وعلى مسودات الذكاء الاصطناعي والردود المحفوظة، ويمنع الاعتماد إن وُجد رقم أو سعر.</div></div>
+  <div class="story"><div class="as">بصفتي مسؤول التواصل، أنظم المحتوى في حملات ومكتبة وسائط. <span class="chip c-should">مهم</span></div><div class="ac">حملات بألوان، مكتبة صور وفيديو بأسماء ووسوم، مجموعات وسوم جاهزة، روابط متتبَّعة (UTM)، قوالب قصص بخطنا (Readex Pro) بدون نص عربي مرسوم بالذكاء الاصطناعي.</div></div>
+  <div class="story"><div class="as">بصفتنا شركة، نضيف يوتيوب وفيسبوك وثريدز ولينكدإن لاحقًا دون أدوات جديدة. <span class="chip c-later">لاحقًا</span></div><div class="ac">نفس مزود النشر يدعمها، فالإضافة تطوير بسيط لكل منصة.</div></div>
+  <h3>ب. التعليقات والرسائل</h3>
+  <div class="story"><div class="as">بصفتي موظفًا، أرى كل التعليقات والرسائل في صندوق واحد وأرد منه. <span class="chip c-must">أساسي</span></div><div class="ac">تعليقات ورسائل إنستغرام، تعليقات تيك توك، محادثات واتساب. فلاتر بالحالة والشخص والمنصة والنوع والوسم. رسائل نفس الشخص تُجمع في بطاقة محادثة واحدة. (رسائل تيك توك الخاصة لا تتوفر عبر أي واجهة في السعودية: الرد من التطبيق.)</div></div>
+  <div class="story"><div class="as">بصفتي مسؤول التواصل، يكتب الذكاء الاصطناعي مسودة الرد بلهجتنا، والبسيط يُرسل وحده. <span class="chip c-must">أساسي</span></div><div class="ac">فترة تعلّم 14 يومًا (مسودات فقط، وتعديلاتنا تعلّمه الأسلوب)، ثم إرسال تلقائي اختياري لفئات آمنة: المدح، طريقة الاستخدام، المقاهي، طلب الرابط. الشكاوى والدفع والشراكات والصحافة والسلبية تنتظر موظفًا دائمًا.</div></div>
+  <div class="story"><div class="as">بصفتنا فريقًا، لا نرد على نفس الرسالة مرتين. <span class="chip c-should">مهم</span></div><div class="ac">إسناد لشخص، تنبيه "فلان يرد الآن"، وسوم، إغلاق، ردود محفوظة، سجل الشخص.</div></div>
+  <div class="pg-foot"><span><b>ديناصور</b> · دليل تقنية المعلومات 1.0</span><span>4</span></div>
+</section>
+
+<!-- 5 STORIES 2 -->
+<section class="page">
+  <h3 style="margin-top:0">ج. خدمة العملاء على واتساب</h3>
+  <div class="story"><div class="as">بصفتي عميلًا، أراسل واتساب ديناصور وأحصل على إجابة صحيحة خلال ثوانٍ في أي وقت. <span class="chip c-must">أساسي</span></div><div class="ac">البوت يجيب على الأسئلة البسيطة من معلوماتنا المعتمدة فقط (طريقة الاستخدام، المقاهي، الروابط). عدة رسائل متتالية = رد واحد.</div></div>
+  <div class="story"><div class="as">بصفتي موظف خدمة عملاء، تصلني المحادثات الحساسة مع تنبيه، ويُبلّغ العميل أن أحدًا سيرد. <span class="chip c-must">أساسي</span></div><div class="ac">شكوى أو دفع أو شراكة أو أي شيء غير واضح: رسالة انتظار واحدة (قابلة للتعديل)، تنبيه على الجوال، ويتوقف البوت في هذه المحادثة.</div></div>
+  <div class="story"><div class="as">بصفتي موظفًا، أستطيع استلام أي محادثة وإرجاعها للبوت. <span class="chip c-must">أساسي</span></div><div class="ac">ردّ الموظف يستلم المحادثة. زر "أرجعها للبوت"، أو تعود تلقائيًا بعد 24 ساعة بدون رد من الفريق.</div></div>
+  <h3>د. الأرقام والتقارير</h3>
+  <div class="story"><div class="as">بصفتي مسؤول التواصل، تعرض الصفحة الرئيسية حال حساباتنا بنظرة واحدة. <span class="chip c-must">أساسي</span></div><div class="ac">المتابعون لكل حساب وتغيّرهم، المشاهدات منذ البداية، هذا الأسبوع مقارنة بالماضي، أفضل المنشورات، القادم، ما يحتاجني الآن.</div></div>
+  <div class="story"><div class="as">بصفتي مديرًا، أحصل على تقارير لأي فترة وملخص أسبوعي. <span class="chip c-should">مهم</span></div><div class="ac">7/30/90/365 يومًا أو فترة مخصصة بتقويم؛ أداء الحسابات والمنشورات، نمو الجمهور، أفضل وقت للنشر، الرسائل وسرعة الرد، الوسوم والحملات؛ تصدير CSV؛ تقرير أسبوعي إلى Slack وخطة محتوى أسبوعية بالذكاء الاصطناعي.</div></div>
+  <h3>هـ. الفريق والوصول والموثوقية</h3>
+  <div class="story"><div class="as">بصفتنا شركة، يستخدمها أكثر من موظف، لكل واحد دخوله، ويسهل تسليمها. <span class="chip c-must">أساسي</span></div><div class="ac">أدوار: مسؤول، محرر، مشاهد. دعوات برابط، رمز دخول لكل شخص، سجل نشاط يوضح من فعل ماذا.</div></div>
+  <div class="story"><div class="as">بصفتي موظفًا، أستخدمها من جوالي كتطبيق وتصلني التنبيهات. <span class="chip c-must">أساسي</span></div><div class="ac">تطبيق ويب يُضاف للشاشة الرئيسية، عربي وإنجليزي، فاتح وداكن، إشعارات للفشل والرسائل التي تحتاجنا.</div></div>
+  <div class="story"><div class="as">بصفتنا شركة، يعمل البوت والجدولة 24/7، ولا نفقد شيئًا إن تعطل جهاز. <span class="chip c-must">أساسي</span></div><div class="ac">خادم سحابي دائم، نسخ احتياطي ليلي يُحفظ خارج الخادم، واستعادة مجرّبة.</div></div>
+  <div class="story"><div class="as">بصفتنا شركة، المنصة غير مكشوفة للعامة. <span class="chip c-must">أساسي</span></div><div class="ac">الواجهة لأجهزة الموظفين فقط (شبكة خاصة). المكشوف للإنترنت مساران فقط: الوسائط (تحتاجها إنستغرام لتحميل الصور) واستقبال إشعارات واتساب (webhook) بمسار سري.</div></div>
+  <div class="box sun small"><b>معيار القبول العام:</b> كل قصة تُعتبر منجزة عندما تعمل على حساباتنا الحقيقية، وتُكتب لها اختبارات آلية، وتظهر الأخطاء بسبب واضح للموظف بدل رسائل تقنية.</div>
+  <div class="pg-foot"><span><b>ديناصور</b> · دليل تقنية المعلومات 1.0</span><span>5</span></div>
+</section>
+
+<!-- 6 ARCHITECTURE -->
+<section class="page">
+  <div class="sec-head"><div><div class="kicker">القسم 3</div><h2 style="margin:0">الهيكل المقترح وطريقة البناء</h2></div><div class="no">3</div></div>
+  <h3 style="margin-top:0">كيف تتصل الأجزاء</h3>
+  <div class="flow">
+    <div class="n"><b>الفريق</b>متصفح أو تطبيق الجوال، كل شخص بدخوله</div><div class="arr">←</div>
+    <div class="n hi"><b>منصة ديناصور</b>جدولة، صندوق رسائل، مسودات، تقارير، قاعدة بيانات ووسائط</div><div class="arr">←</div>
+    <div class="n"><b class="en">Zernio</b>إنستغرام، تيك توك، واتساب، يوتيوب…</div>
+  </div>
+  <div class="flow">
+    <div class="n"><b class="en">bundle.social</b>سناب شات</div>
+    <div class="n"><b class="en">Claude</b>المسودات، البوت، النصوص، الخطة والتقرير</div>
+    <div class="n"><b class="en">Tailscale</b>شبكة خاصة للموظفين</div>
+    <div class="n"><b class="en">Slack</b>التقرير الأسبوعي</div>
+  </div>
+  <h3>تقنيات مقترحة (يمكن لفريق التقنية اختيار ما يناسبه)</h3>
+  <table>
+    <tr><th style="width:26%">الجزء</th><th>اقتراح</th><th>لماذا</th></tr>
+    <tr><td>الواجهة والخادم</td><td><span class="en">Next.js + TypeScript</span></td><td>تطبيق واحد للواجهة والـ API، يدعم RTL وتطبيق الجوال (PWA)</td></tr>
+    <tr><td>قاعدة البيانات</td><td><span class="en">SQLite</span> (أو <span class="en">PostgreSQL</span> إذا كبر الفريق)</td><td>بسيطة، ملف واحد، نسخ احتياطي سهل</td></tr>
+    <tr><td>المهام المجدولة</td><td>مؤقت داخل الخادم كل دقيقة</td><td>النشر في وقته، سحب الرسائل كل دقيقتين، التقارير الأسبوعية</td></tr>
+    <tr><td>الذكاء الاصطناعي</td><td><span class="en">Anthropic SDK</span> مع structured outputs وprompt caching</td><td>إجابات منظمة يمكن فحصها، وتكلفة أقل لقواعد العلامة الثابتة</td></tr>
+    <tr><td>الإشعارات</td><td><span class="en">Web Push (VAPID)</span></td><td>بدون تطبيق متجر وبدون تكلفة</td></tr>
+    <tr><td>الاختبارات</td><td><span class="en">Vitest</span> مع محاكاة الواجهات الخارجية</td><td>نختبر النشر والبوت دون نشر حقيقي</td></tr>
+  </table>
+  <h3>وحدات النظام وترتيب البناء المقترح</h3>
+  <table>
+    <tr><th style="width:5%">#</th><th style="width:30%">الوحدة</th><th>ما تشمله</th><th class="num">تقدير</th></tr>
+    <tr><td>1</td><td>الأساس والفريق</td><td>تسجيل دخول برمز لكل شخص، الأدوار، الدعوات، سجل النشاط، الإعدادات والمفاتيح</td><td class="num">أسبوع</td></tr>
+    <tr><td>2</td><td>النشر والجدولة</td><td>المحرر، رفع الوسائط، القوالب، التقويم، الاعتماد، الناشرون لكل منصة، إعادة المحاولة</td><td class="num">1.5–2 أسبوع</td></tr>
+    <tr><td>3</td><td>صندوق الرسائل</td><td>سحب التعليقات والرسائل، الإسناد والوسوم، مسودات الذكاء الاصطناعي، الإرسال التلقائي الآمن</td><td class="num">1–1.5 أسبوع</td></tr>
+    <tr><td>4</td><td>واتساب</td><td>الربط، webhook، البوت، التحويل والاستلام</td><td class="num">أسبوع</td></tr>
+    <tr><td>5</td><td>الأرقام والتقارير</td><td>استيراد سنة من المنشورات، الصفحة الرئيسية، التقارير، الفترة المخصصة، CSV</td><td class="num">أسبوع</td></tr>
+    <tr><td>6</td><td>التشغيل</td><td>الخادم، النسخ الاحتياطي، الإشعارات، الوثائق والتسليم</td><td class="num">2–3 أيام</td></tr>
+  </table>
+  <p class="xs muted">التقديرات لمطور واحد متمرس؛ تقصر مع أدوات البرمجة بالذكاء الاصطناعي وتطول إن تأخرت موافقات Meta أو Snap.</p>
+  <div class="pg-foot"><span><b>ديناصور</b> · دليل تقنية المعلومات 1.0</span><span>6</span></div>
+</section>
+
+<!-- 7 TOOLS 1 -->
+<section class="page">
+  <div class="sec-head"><div><div class="kicker">القسم 4</div><h2 style="margin:0">أفضل أداة لكل متطلب</h2></div><div class="no">4</div></div>
+  <p class="small muted">معايير المقارنة: رسمية وآمنة من الحظر، تكلفة مناسبة لفريق صغير، تعمل في السعودية، سهلة التسليم. الأسعار بتاريخ 1 ديسمبر 2026.</p>
+  <h3 style="margin-top:1mm">4.1 النشر والرسائل لإنستغرام وتيك توك ويوتيوب وفيسبوك وثريدز ولينكدإن</h3>
+  <table>
+    <tr><th style="width:21%">الخيار</th><th>ماذا نحصل</th><th style="width:27%">التكلفة</th></tr>
+    <tr><td><b class="en">Zernio</b> <span class="chip c-must">المختار</span></td><td>واجهة واحدة لـ 16 منصة منها يوتيوب وفيسبوك وثريدز ولينكدإن وإكس: نشر وتعليقات ورسائل وإحصاءات وواتساب. لا نحتاج تطبيقات مطوّر ولا مراجعات من Meta أو TikTok.</td><td>أول حسابين مجانًا؛ <span class="en">$6</span> لكل حساب (3–10)؛ أول 10,000 رسالة مرسلة شهريًا مجانًا</td></tr>
+    <tr><td>الواجهات الرسمية مباشرة</td><td>واجهات Meta وTikTok مجانية، لكن كل منصة تحتاج تطبيق مطوّر ومراجعة. <b>تيك توك: قبل اجتياز التدقيق تكون كل المنشورات خاصة (غير ظاهرة للناس).</b></td><td>مجانية؛ أسابيع من المراجعات</td></tr>
+    <tr><td class="en">Ayrshare</td><td>خدمة مشابهة تشمل سناب شات.</td><td>من <span class="en">$149</span> شهريًا، بدون خطة مجانية</td></tr>
+  </table>
+  <h3>4.2 سناب شات (قصص وسبوتلايت)</h3>
+  <table>
+    <tr><th style="width:21%">الخيار</th><th>ماذا نحصل</th><th style="width:27%">التكلفة</th></tr>
+    <tr><td><b class="en">bundle.social</b> <span class="chip c-must">المختار</span></td><td>شريك معتمد من Snap. قصص (صورة أو فيديو) وسبوتلايت (فيديو 5–180 ثانية، نص حتى 160 حرفًا). ربط الحساب بتسجيل دخول سناب.</td><td>مجاني: 20 منشورًا شهريًا (حد 5 يوميًا لسناب). Pro: <span class="en">$100</span> شهريًا</td></tr>
+    <tr><td class="en">Zernio</td><td>سناب شات لديهم "نسخة تجريبية مغلقة": لم توافق Snap بعد. نعيد التحقق لاحقًا لأن الانتقال يوفّر رسوم bundle.social.</td><td>غير متاح حاليًا</td></tr>
+    <tr><td class="en">Ayrshare</td><td>يعمل، لكنه أغلى لحساب واحد.</td><td>من <span class="en">$149</span> شهريًا</td></tr>
+  </table>
+  <h3>4.3 يوتيوب (لاحقًا)</h3>
+  <table>
+    <tr><th style="width:21%">الخيار</th><th>ماذا نحصل</th><th style="width:27%">التكلفة</th></tr>
+    <tr><td><b class="en">Zernio</b> <span class="chip c-later">المقترح</span></td><td>نربط القناة بحساب Google الخاص بالشركة؛ نفس طريقة إنستغرام وتيك توك.</td><td><span class="en">$6</span> شهريًا (حساب إضافي)</td></tr>
+    <tr><td><span class="en">YouTube Data API</span> مباشرة</td><td>مجانية، لكن رفع الفيديو يستهلك 1,600 من 10,000 وحدة يومية، أي <b>نحو 6 رفعات يوميًا</b>؛ والزيادة تحتاج تدقيق Google ومشروع Google Cloud وتوثيق OAuth.</td><td>مجانية</td></tr>
+  </table>
+  <h3>4.4 إكس (اختياري)</h3>
+  <p class="small">صار الدفع حسب الاستخدام (لا خطط جديدة بـ <span class="en">$200</span> شهريًا): <b><span class="en">$0.015</span> للمنشور</b> و<b><span class="en">$0.20</span> للمنشور الذي فيه رابط</b>، عبر Zernio أو حساب مطوّر لدى X. نحو 60 منشورًا شهريًا ≈ <span class="en">$1–12</span>. نفعّله فقط إن كان جمهورنا مهمًا هناك.</p>
+  <div class="pg-foot"><span><b>ديناصور</b> · دليل تقنية المعلومات 1.0</span><span>7</span></div>
+</section>
+
+<!-- 8 TOOLS 2 -->
+<section class="page">
+  <h3 style="margin-top:0">4.5 خدمة العملاء على واتساب</h3>
+  <table>
+    <tr><th style="width:23%">الخيار</th><th>ماذا نحصل</th><th style="width:25%">التكلفة الشهرية</th></tr>
+    <tr><td><b>واتساب عبر <span class="en">Zernio</span> + بوتنا</b> <span class="chip c-must">المختار</span></td><td>منصة واتساب للأعمال الرسمية عبر Zernio (تسجيل دخول Meta بدون تطبيق مطوّر). المحادثات في صندوقنا، بوتنا بالذكاء الاصطناعي، تحويل واستلام. يمكن إبقاء الرقم على تطبيق واتساب للأعمال أيضًا (coexistence).</td><td><span class="en">$6</span> + رسوم Meta + الذكاء الاصطناعي</td></tr>
+    <tr><td><span class="en">WhatsApp Cloud API</span> مباشرة</td><td>نفس منصة Meta بدون وسيط. تحتاج تطبيق مطوّر وتوثيق نشاط وwebhooks. جهد أكبر ويوفّر <span class="en">$6</span>.</td><td>رسوم Meta فقط</td></tr>
+    <tr><td><span class="en">WATI / respond.io / Zoko</span></td><td>صندوق واتساب وبوت جاهز، لكنه مكان عمل ثانٍ منفصل عن منصتنا.</td><td><span class="en">WATI $59+</span><br><span class="en">Zoko ≈ $75+</span><br><span class="en">respond.io $159+</span></td></tr>
+  </table>
+  <div class="box line small"><b>رسوم Meta على واتساب (السعودية، تُدفع لـ Meta في كل الخيارات):</b> الردود خلال 24 ساعة من رسالة العميل: أول 1,000 شهريًا لكل رقم مجانًا، ثم بسعر رسائل الخدمات (≈ 0.04 ريال ≈ <span class="en">$0.011</span> للرسالة). رسائل التسويق التي نبدأها نحن (قوالب): ≈ 0.19–0.22 ريال للرسالة. يجب التحقق من جدول أسعار Meta قبل أي حملة.</div>
+  <h3>4.6 الاستضافة</h3>
+  <table>
+    <tr><th style="width:23%">الخيار</th><th>ملاحظات</th><th style="width:25%">التكلفة الشهرية</th></tr>
+    <tr><td><b>خادم سحابي صغير</b> <span class="chip c-must">المقترح</span></td><td><span class="en">DigitalOcean Basic (2 GB RAM, 1 vCPU, 50 GB)</span> أو <span class="en">Hetzner Cloud</span>. يعمل دائمًا (جهاز المكتب يوقف بوت واتساب إذا أُطفئ)، ملك الشركة، مع لقطات احتياطية.</td><td><span class="en">DigitalOcean $12</span> + <span class="en">$2.40</span> للنسخ<br><span class="en">Hetzner €5.49+</span></td></tr>
+  </table>
+  <h3>4.7 بقية الأجزاء</h3>
+  <table>
+    <tr><th style="width:23%">الحاجة</th><th>الأداة</th><th style="width:25%">التكلفة</th></tr>
+    <tr><td>دخول الموظفين الخاص</td><td><b class="en">Tailscale</b>: أجهزة الموظفين فقط تصل للمنصة. الخطة المجانية حتى 6 مستخدمين.</td><td><span class="en">$0</span> (خطط مدفوعة لعدد أكبر)</td></tr>
+    <tr><td>الذكاء الاصطناعي</td><td><b class="en">Anthropic Claude</b>، انظر القسم 5.</td><td>≈ <span class="en">$10–40</span></td></tr>
+    <tr><td>صور وفيديو العلامة</td><td><b class="en">Higgsfield</b> للصور (بدون أشخاص وبدون نص)، والنص العربي يُضاف بقوالبنا بخط Readex Pro.</td><td>اشتراك قائم</td></tr>
+    <tr><td>التقرير الأسبوعي</td><td><b class="en">Slack</b> عبر Incoming Webhook.</td><td><span class="en">$0</span></td></tr>
+    <tr><td>الكود</td><td>مستودع خاص في <b class="en">GitHub</b> باسم منظمة الشركة.</td><td><span class="en">$0</span></td></tr>
+    <tr><td>كلمات المرور والمفاتيح</td><td>مدير كلمات مرور للشركة (مثل <span class="en">1Password</span> أو <span class="en">Bitwarden</span>)، وتحقق بخطوتين في كل خدمة.</td><td>أداة الشركة</td></tr>
+  </table>
+  <div class="box sun small"><h4>هل توجد أداة واحدة تتصل بكل المنصات بلا حدود؟</h4>
+    <p style="margin:0 0 1.2mm">ليس اليوم (ديسمبر 2026). <b>Zernio</b> هو الأقرب: 16 منصة مع واتساب والرسائل والإحصاءات، لكن النشر على سناب شات لديه ما زال تجريبيًا مغلقًا بانتظار موافقة Snap. <b>bundle.social</b> يدعم سناب شات ومعظم المنصات لكنه لا يدعم واتساب. لذلك نستخدم الاثنين معًا، وعندما توافق Snap على Zernio نستغني عن bundle.social.</p>
+    <p style="margin:0">و"بلا حدود" غير ممكن مع أي أداة، لأن الحدود تضعها المنصات نفسها: رسائل تيك توك الخاصة غير متاحة في السعودية، ونافذة 24 ساعة في واتساب، وحصص يوتيوب، وحد سناب اليومي. والأدوات الجاهزة تخضع لنفس الحدود.</p></div>
+  <div class="pg-foot"><span><b>ديناصور</b> · دليل تقنية المعلومات 1.0</span><span>8</span></div>
+</section>
+
+<!-- 9 AI -->
+<section class="page">
+  <div class="sec-head"><div><div class="kicker">القسم 5</div><h2 style="margin:0">اختيار الذكاء الاصطناعي لخدمة العملاء</h2></div><div class="no">5</div></div>
+  <p>للذكاء الاصطناعي خمس مهام: مسودات الردود على التعليقات والرسائل، بوت واتساب، كتابة النص من لقطات الفيديو، خطة المحتوى الأسبوعية، والتقرير الأسبوعي. المهم: <b>عربية سعودية جيدة</b>، والالتزام بقواعد صارمة (بدون أسعار، بدون اختراع مقاهٍ، تحويل الحساس لموظف)، وإجابات منظمة يمكن فحصها، وتكلفة الرد.</p>
+  <h3>الأسعار (دولار لكل مليون token، 1 ديسمبر 2026)</h3>
+  <table>
+    <tr><th>النموذج</th><th>الفئة</th><th class="num">الإدخال</th><th class="num">الإخراج</th><th class="num">≈ للرد*</th><th class="num">≈ 3,000 رد شهريًا</th></tr>
+    <tr><td class="en" style="text-align:start"><b>Claude Sonnet 5.5</b></td><td>متوازن</td><td class="num">$2</td><td class="num">$10</td><td class="num">$0.007</td><td class="num"><b>≈ $20</b></td></tr>
+    <tr><td class="en" style="text-align:start">Claude Opus 5.5</td><td>الأقوى</td><td class="num">$4</td><td class="num">$20</td><td class="num">$0.013</td><td class="num">≈ $40</td></tr>
+    <tr><td class="en" style="text-align:start">Claude Haiku 5.5</td><td>سريع والأرخص</td><td class="num">$0.10</td><td class="num">$0.50</td><td class="num">$0.0004</td><td class="num">≈ $1</td></tr>
+    <tr><td class="en" style="text-align:start">OpenAI gpt-6.2-astra</td><td>الرئيسي</td><td class="num">$8</td><td class="num">$40</td><td class="num">$0.026</td><td class="num">≈ $80</td></tr>
+    <tr><td class="en" style="text-align:start">OpenAI gpt-6-luna</td><td>صغير</td><td class="num">$0.10</td><td class="num">$0.50</td><td class="num">$0.0004</td><td class="num">≈ $1</td></tr>
+    <tr><td class="en" style="text-align:start">Google gemini-4-carbon</td><td>الرئيسي</td><td class="num">$4</td><td class="num">$20</td><td class="num">$0.013</td><td class="num">≈ $40</td></tr>
+    <tr><td class="en" style="text-align:start">Google gemini-3.8-flash</td><td>سريع</td><td class="num">$0.75</td><td class="num">$3.75</td><td class="num">$0.003</td><td class="num">≈ $8</td></tr>
+  </table>
+  <p class="xs muted">*تقدير لكل رد: تعليمات العلامة نحو 6,000 token (مخزّنة مؤقتًا فتُحسب بسعر الذاكرة المؤقتة)، ونحو 1,500 token للرسالة وسياقها، ونحو 300 token للرد. التكلفة الفعلية تظهر في لوحة المزود. ملاحظة: أُعدّ هذا الدليل بمساعدة Claude من Anthropic، وجدول الأسعار موجود ليقارن فريق التقنية بين المزودين بنفسه.</p>
+  <div class="box bean">
+    <h4 style="color:var(--sun)">التوصية</h4>
+    <ul class="small" style="margin:0">
+      <li><b>Claude Sonnet 5.5 للردود وبوت واتساب:</b> عربية والتزام بالقواعد قويان بنصف سعر Opus.</li>
+      <li><b>Claude Opus 5.5 للخطة والتقرير الأسبوعي:</b> بضع طلبات أسبوعيًا، فالتكلفة ضئيلة.</li>
+      <li>إذا كبر الحجم كثيرًا (أكثر من 10,000 رسالة شهريًا)، نجرّب <b>Haiku 5.5</b> للفئات البسيطة أولًا.</li>
+      <li>اجعلوا اسم النموذج إعدادًا واحدًا في الكود، حتى يمكن تغييره أو تجربة مزود آخر بسهولة.</li>
+    </ul>
+  </div>
+  <h3>قواعد يجب أن يبنيها الفريق حول الذكاء الاصطناعي</h3>
+  <ul class="small">
+    <li>تعليمات ثابتة للعلامة (اللهجة، القواعد، دليل الردود) في بداية كل طلب مع التخزين المؤقت (prompt caching) لخفض التكلفة.</li>
+    <li>إجابة منظمة لكل رسالة: نص الرد، وتصنيفها (مدح، سؤال، شكوى، دفع…)، وقرار "يُرسل تلقائيًا" أو "ينتظر موظفًا"، وسبب قصير.</li>
+    <li>فحص ثانٍ في الكود: أي رد فيه رقم أو سعر لا يُرسل تلقائيًا أبدًا. المعلومات (المقاهي، العروض) من سجل معتمد فقط.</li>
+    <li>فترة تعلّم 14 يومًا: مسودات فقط، وتعديلات الموظفين تُستخدم أمثلة للأسلوب. بعدها الإرسال التلقائي اختياري، ولبوت واتساب زر تشغيل خاص.</li>
+    <li>سقف إنفاق شهري وتنبيه عند 80% في لوحة المزود.</li>
+  </ul>
+  <div class="pg-foot"><span><b>ديناصور</b> · دليل تقنية المعلومات 1.0</span><span>9</span></div>
+</section>
+
+<!-- 10 COSTS -->
+<section class="page">
+  <div class="sec-head"><div><div class="kicker">القسم 6</div><h2 style="margin:0">التكلفة الشهرية بالتفصيل</h2></div><div class="no">6</div></div>
+  <p class="small muted">بالدولار شهريًا، بأسعار 1 ديسمبر 2026. النطاقات حيث يحدد الاستخدام الفاتورة. أول حسابين في Zernio مجانًا، والثالث وما بعده <span class="en">$6</span> لكل حساب.</p>
+  <table>
+    <tr><th style="width:34%">البند</th><th class="num">أ · البداية</th><th class="num">ب · المقترح</th><th class="num">ج · التوسع الكامل</th></tr>
+    <tr><td>Zernio: إنستغرام + تيك توك</td><td class="num">$0</td><td class="num">$0</td><td class="num">$0</td></tr>
+    <tr><td>Zernio: واتساب</td><td class="num">$6</td><td class="num">$6</td><td class="num">$6</td></tr>
+    <tr><td>Zernio: يوتيوب</td><td class="num">–</td><td class="num">$6</td><td class="num">$6</td></tr>
+    <tr><td>Zernio: فيسبوك وثريدز ولينكدإن</td><td class="num">–</td><td class="num">–</td><td class="num">$18</td></tr>
+    <tr><td>إكس بالدفع حسب المنشور (~60)</td><td class="num">–</td><td class="num">–</td><td class="num">$1–12</td></tr>
+    <tr><td>سناب شات عبر bundle.social</td><td class="num">$0 <span class="xs muted">(حتى 20)</span></td><td class="num">$100 <span class="xs muted">(يوميًا)</span></td><td class="num">$100</td></tr>
+    <tr><td>Claude (الردود، البوت، النصوص، الخطط)</td><td class="num">$10–25</td><td class="num">$15–40</td><td class="num">$30–80</td></tr>
+    <tr><td>رسوم Meta على واتساب</td><td class="num">$0–5</td><td class="num">$0–15</td><td class="num">$10–40</td></tr>
+    <tr><td>الخادم السحابي + النسخ الاحتياطي</td><td class="num">$15</td><td class="num">$15</td><td class="num">$15</td></tr>
+    <tr><td>Tailscale وSlack وGitHub</td><td class="num">$0</td><td class="num">$0</td><td class="num">$0</td></tr>
+    <tr class="total"><td>المجموع الشهري</td><td class="num">≈ $31–51</td><td class="num">≈ $142–182</td><td class="num">≈ $186–277</td></tr>
+  </table>
+  <div class="grid3">
+    <div class="kpi"><div class="k">أ · البداية</div><div class="d" style="margin-top:1mm">إنستغرام وتيك توك وواتساب وسناب شات حتى 20 منشورًا شهريًا، على خادم سحابي. مناسب لأول شهرين.</div></div>
+    <div class="kpi sun"><div class="k">ب · المقترح</div><div class="d" style="margin-top:1mm">سناب شات يوميًا ويوتيوب. <b>بدون سناب اليومي: ≈ <span class="en">$42–82</span>.</b></div></div>
+    <div class="kpi"><div class="k">ج · التوسع الكامل</div><div class="d" style="margin-top:1mm">كل المنصات الكبرى مع فيسبوك وثريدز ولينكدإن وإكس، وحجم رسائل أعلى.</div></div>
+  </div>
+  <h3>تكاليف لمرة واحدة</h3>
+  <table>
+    <tr><th>البند</th><th>التقدير</th><th>ملاحظة</th></tr>
+    <tr><td>تطوير النسخة الأساسية</td><td>4–8 أسابيع لمطور واحد</td><td>الوحدات في القسم 3</td></tr>
+    <tr><td>إضافة يوتيوب (ثم فيسبوك وثريدز ولينكدإن)</td><td>≈ يوم لكل دفعة</td><td>نفس نمط تيك توك عبر Zernio</td></tr>
+    <tr><td>توثيق نشاط Meta (لواتساب)</td><td><span class="en">$0</span></td><td>السجل التجاري ووثائق الشركة؛ قد يستغرق أيامًا</td></tr>
+  </table>
+  <h3>للمقارنة: لو اشترينا أدوات جاهزة</h3>
+  <table>
+    <tr><th>البديل</th><th class="num">شهريًا</th><th>ما ينقصه</th></tr>
+    <tr><td>Sprout Social Advanced لمستخدمَين</td><td class="num">$798</td><td>بوت واتساب، النشر على سناب شات</td></tr>
+    <tr><td>Hootsuite Standard لمستخدمَين + WATI Growth</td><td class="num">≈ $257</td><td>أداتان منفصلتان، لا نشر على سناب، دفع لكل مستخدم</td></tr>
+  </table>
+  <div class="pg-foot"><span><b>ديناصور</b> · دليل تقنية المعلومات 1.0</span><span>10</span></div>
+</section>
+
+<!-- 11 SETUP 1 -->
+<section class="page">
+  <div class="sec-head"><div><div class="kicker">القسم 7</div><h2 style="margin:0">خطوات الإعداد</h2></div><div class="no">7</div></div>
+  <div class="box sun small"><b>قبل البدء (تنطبق على كل الخطوات):</b> كل حساب خارجي بإيميل الشركة، وتُحفظ بيانات الدخول والمفاتيح في مدير كلمات المرور، مع تحقق بخطوتين ومسؤولَين اثنين في كل خدمة تسمح. لا تُرسل المفاتيح في المحادثات أو الإيميل؛ توضع فقط في إعدادات المنصة أو ملف <span class="mono">.env</span> على الخادم. علامة <span class="who">صاحب الحساب</span> تعني أن الخطوة تحتاج جوال أو دخول مسؤول التواصل.</div>
+  <h3>7.1 الخادم والشبكة الخاصة</h3>
+  <ol class="steps small">
+    <li>أنشئوا خادمًا سحابيًا (<span class="en">DigitalOcean Basic 2GB</span> أو <span class="en">Hetzner</span>، نظام Ubuntu LTS، أقرب منطقة متاحة مثل فرانكفورت) بحساب الشركة، وفعّلوا النسخ الاحتياطي الأسبوعي.</li>
+    <li>ثبّتوا Node.js (الإصدار 22 أو أحدث) وGit و<span class="en">Tailscale</span>، وأضيفوا الخادم لشبكة الشركة في Tailscale.</li>
+    <li>أنشئوا منظمة GitHub للشركة ومستودعًا خاصًا للمشروع.</li>
+    <li>شغّلوا التطبيق كخدمة دائمة (systemd) تعيد التشغيل تلقائيًا، مع سجلات وملف <span class="mono">.env</span> للإعدادات.</li>
+    <li>الدخول الخاص: <span class="mono">tailscale serve</span> ليصل الموظفون للمنصة على عنوان <span class="mono">https://&lt;server&gt;.&lt;tailnet&gt;.ts.net</span> فقط.</li>
+    <li>المسارات العامة فقط: <span class="mono">/media/*</span> (تحتاجها إنستغرام لتحميل الوسائط) و<span class="mono">/hooks/*</span> (إشعارات واتساب). إما Tailscale Funnel لهذين المسارين، أو نطاق فرعي للشركة خلف Caddy/Nginx يمرر هذين المسارين فقط.</li>
+    <li>لكل موظف: دعوة في Tailscale، يثبّت التطبيق على جواله وحاسبه، ثم يفتح رابط المنصة ويضيفه للشاشة الرئيسية ويفعّل الإشعارات.</li>
+  </ol>
+  <h3>7.2 تجهيز حسابات التواصل</h3>
+  <ol class="steps small">
+    <li>حوّلوا إنستغرام إلى <b>حساب أعمال أو صانع محتوى</b>، وتيك توك إلى <b>حساب أعمال</b>. <span class="who">صاحب الحساب</span></li>
+    <li>اجعلوا سناب شات <b>ملفًا عامًا (Public Profile)</b> وفيه منشور عام واحد على الأقل. <span class="who">صاحب الحساب</span></li>
+    <li>أنشئوا أو انقلوا قناة يوتيوب إلى حساب Google الخاص بالشركة (عند الحاجة).</li>
+  </ol>
+  <h3>7.3 إنستغرام وتيك توك (ولاحقًا يوتيوب وفيسبوك وثريدز ولينكدإن) عبر Zernio</h3>
+  <ol class="steps small">
+    <li>أنشئوا حسابًا في <span class="en">zernio.com</span> بإيميل الشركة، وأضيفوا مسؤولًا ثانيًا.</li>
+    <li>داخل Zernio اربطوا كل حساب (تفتح صفحة الدخول الرسمية لكل منصة). <span class="who">صاحب الحساب</span></li>
+    <li>من API Keys أنشئوا مفتاحًا وضعوه في إعدادات المنصة. يستخدم المطورون واجهات Zernio للنشر والتعليقات والرسائل والإحصاءات.</li>
+    <li>قاعدة: حساب Zernio مجاني واحد فقط للشركة. الحسابات الإضافية تُضاف لنفس الحساب (مدفوعة)، ولا يُفتح حساب مجاني ثانٍ أبدًا (مخالفة للشروط وخطر حظر).</li>
+  </ol>
+  <div class="pg-foot"><span><b>ديناصور</b> · دليل تقنية المعلومات 1.0</span><span>11</span></div>
+</section>
+
+<!-- 12 SETUP 2 -->
+<section class="page">
+  <h3 style="margin-top:0">7.4 سناب شات عبر bundle.social</h3>
+  <ol class="steps small">
+    <li>أنشئوا حسابًا في <span class="en">bundle.social</span> بإيميل الشركة. ابدأوا بالخطة المجانية (20 منشورًا شهريًا)، وانتقلوا إلى Pro (<span class="en">$100</span>) عند النشر اليومي.</li>
+    <li>من Settings ← API Keys أنشئوا مفتاحًا للمنصة. كل طلب يحتاج المفتاح في الترويسة <span class="mono">x-api-key</span> ومعرّف الفريق <span class="mono">teamId</span>.</li>
+    <li>ربط سناب شات: المنصة تطلب رابط دخول من <span class="mono">POST /api/v1/social-account/connect</span> (النوع SNAPCHAT)، ويسجل صاحب الحساب دخوله في سناب، ثم يعود للمنصة. <span class="who">صاحب الحساب</span></li>
+    <li>النشر: رفع الوسائط من رابطنا العام (<span class="mono">/api/v1/upload/from-url</span>) ثم إنشاء المنشور (<span class="mono">/api/v1/post/</span>) بنوع STORY أو SPOTLIGHT، ومتابعة حالته حتى POSTED أو ERROR.</li>
+    <li>جرّبوا قصة (صورة) وسبوتلايت (فيديو طولي 5–180 ثانية، نص حتى 160 حرفًا).</li>
+  </ol>
+  <h3>7.5 خدمة العملاء على واتساب عبر Zernio</h3>
+  <ol class="steps small">
+    <li>اختاروا الرقم. المقترح: الرقم الموجود على <b>تطبيق واتساب للأعمال</b>، مع الربط بطريقة "coexistence" لتبقى المحادثات على الجوال أيضًا. لا يصلح رقم واتساب شخصي. <span class="who">صاحب الحساب</span></li>
+    <li>جهّزوا <b>حساب أعمال لدى Meta</b> (business.facebook.com) بإيميل الشركة، وثّقوه بوثائق الشركة، وأضيفوا مسؤولَين.</li>
+    <li>في Zernio: أضيفوا حساب واتساب ← تسجيل دخول Meta ← أنشئوا أو اختاروا حساب WhatsApp Business ← اختاروا الرقم (في coexistence: امسحوا رمز QR من تطبيق الأعمال).</li>
+    <li>سجّلوا webhook في Zernio لحدث <span class="mono">message.received</span> على عنوان عام فيه مسار سري (مثل <span class="mono">/hooks/zernio/&lt;secret&gt;</span>)، مع سحب احتياطي للرسائل كل دقيقتين.</li>
+    <li>جهّزوا "ورقة المعلومات" (المقاهي، الأسئلة الشائعة) وسجل الجديد: البوت يجيب منها فقط. وجهّزوا رسالة الانتظار عند التحويل لموظف.</li>
+    <li>شغّلوا البوت بعد الاختبار (القسم 9).</li>
+  </ol>
+  <h3>7.6 الذكاء الاصطناعي: Anthropic Claude</h3>
+  <ol class="steps small">
+    <li>أنشئوا منظمة في <span class="en">console.anthropic.com</span> بإيميل الشركة، مع مسؤول ثانٍ وبطاقة الشركة.</li>
+    <li>حدّدوا <b>سقف إنفاق شهري</b> (ابدأوا بـ <span class="en">$50</span>) وتنبيهًا عند 80%.</li>
+    <li>أنشئوا مفتاح API باسم المنصة وضعوه في إعداداتها. استخدموا <span class="en">claude-sonnet-5-5</span> للردود والبوت والنصوص، و<span class="en">claude-opus-5-5</span> للخطة والتقرير الأسبوعيين.</li>
+  </ol>
+  <h3>7.7 التقرير الأسبوعي في Slack (اختياري)</h3>
+  <ol class="steps small">
+    <li>في Slack: أنشئوا قناة (مثل #social-reports) ← Apps ← <b>Incoming Webhooks</b> ← انسخوا الرابط وضعوه في إعدادات المنصة.</li>
+    <li>يُرسل التقرير كل أحد الساعة 7 مساءً بتوقيت الرياض، وخطة الأسبوع الساعة 8.</li>
+  </ol>
+  <div class="pg-foot"><span><b>ديناصور</b> · دليل تقنية المعلومات 1.0</span><span>12</span></div>
+</section>
+
+<!-- 13 SETUP 3 -->
+<section class="page">
+  <h3 style="margin-top:0">7.8 لاحقًا: يوتيوب وفيسبوك وثريدز ولينكدإن وإكس</h3>
+  <ol class="steps small">
+    <li>اربطوا الحساب في Zernio (مثل 7.3). التكلفة <span class="en">$6</span> لكل حساب شهريًا.</li>
+    <li>يضيف المطور المنصة للنظام: قائمة المنصات، حقول كل منصة (يوتيوب: العنوان والخصوصية وShorts)، المزامنة، المحرر، والتقارير، مع اختبارات آلية.</li>
+    <li>إكس: إما عبر Zernio (الدفع حسب المنشور يُمرَّر) أو حساب مطوّر لدى X برصيد مسبق.</li>
+  </ol>
+  <h3>7.9 من يملك ماذا (يُعبأ)</h3>
+  <table>
+    <tr><th>الخدمة</th><th>الدخول (إيميل الشركة)</th><th>المسؤول 1</th><th>المسؤول 2</th><th>الفوترة</th></tr>
+    <tr><td class="en" style="text-align:start">Zernio</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td class="en" style="text-align:start">bundle.social</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td class="en" style="text-align:start">Anthropic Console</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>Meta Business (واتساب)</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td class="en" style="text-align:start">Tailscale</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>الخادم السحابي</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>منظمة GitHub</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>Higgsfield · Slack</td><td></td><td></td><td></td><td></td></tr>
+  </table>
+  <h3>7.10 الإعدادات التي يحتاجها الخادم</h3>
+  <table>
+    <tr><th>الإعداد</th><th>القيمة</th></tr>
+    <tr><td class="mono" style="text-align:start">PORT</td><td>منفذ التطبيق الداخلي (مثل 3100)</td></tr>
+    <tr><td class="mono" style="text-align:start">DATA_DIR</td><td>مجلد قاعدة البيانات والوسائط والسجلات والنسخ</td></tr>
+    <tr><td class="mono" style="text-align:start">PUBLIC_BASE_URL</td><td>العنوان العام لمسارَي /media و/hooks</td></tr>
+    <tr><td class="mono" style="text-align:start">PRIVATE_BASE_URL</td><td>عنوان الموظفين على Tailscale</td></tr>
+    <tr><td class="mono" style="text-align:start">SESSION_SECRET</td><td>نص عشوائي طويل لتوقيع جلسات الدخول</td></tr>
+    <tr><td>مفاتيح الخدمات</td><td>Zernio وbundle.social وAnthropic: تُحفظ في الإعدادات داخل قاعدة البيانات (تُدار من واجهة المسؤول) أو في <span class="mono">.env</span></td></tr>
+  </table>
+  <div class="box small"><b>جدول التشغيل الآلي المقترح:</b> النشر كل دقيقة للمنشورات المستحقة · سحب التعليقات والرسائل كل دقيقتين (وواتساب فورًا عبر webhook) · تحديث الأرقام كل ساعة · استيراد المنشورات يوميًا (حتى سنة للخلف، أقصى ما يسمح به Zernio) · نسخ احتياطي الساعة 3 فجرًا · ملخص الصباح 9 صباحًا · التقرير الأسبوعي الأحد 7 مساءً · خطة الأسبوع الأحد 8 مساءً.</div>
+  <div class="pg-foot"><span><b>ديناصور</b> · دليل تقنية المعلومات 1.0</span><span>13</span></div>
+</section>
+
+<!-- 14 TECH NOTES -->
+<section class="page">
+  <div class="sec-head"><div><div class="kicker">القسم 8</div><h2 style="margin:0">ملاحظات تقنية للمطورين</h2></div><div class="no">8</div></div>
+  <p class="small muted">أشياء تعلّمناها من وثائق المزودين وتوفر وقتًا وأخطاءً.</p>
+  <table>
+    <tr><th style="width:25%">الموضوع</th><th>الملاحظة</th></tr>
+    <tr><td>عدم التكرار</td><td>استخدموا مفتاح عدم تكرار (Idempotency-Key) مع Zernio لكل منشور ومنصة. bundle.social لا يوفّره: إذا انقطع الاتصال بعد إرسال طلب النشر، لا تعيدوا الإرسال تلقائيًا؛ اعرضوا التنبيه للموظف.</td></tr>
+    <tr><td>حجز المهام</td><td>قبل النشر أو الرد، احجزوا العنصر في قاعدة البيانات (تحديث ذري للحالة) حتى لا يعالجه webhook والسحب الدوري معًا فيُرسل مرتين.</td></tr>
+    <tr><td>الوسائط</td><td>إنستغرام وbundle.social يحمّلان الملف من رابط عام: اجعلوا الروابط عشوائية وطويلة، وافتحوا مسار <span class="mono">/media</span> فقط.</td></tr>
+    <tr><td>نافذة 24 ساعة</td><td>في واتساب لا يُسمح بالرد الحر إلا خلال 24 ساعة من آخر رسالة للعميل؛ بعدها قالب معتمد فقط (خطأ Meta 131047). حد نحو 10 رسائل في الدقيقة للعميل الواحد (131056).</td></tr>
+    <tr><td>وسائط واتساب الواردة</td><td>روابطها تحتاج مفتاح Zernio وتنتهي صلاحيتها، فحمّلوها فور الاستلام إذا لزم.</td></tr>
+    <tr><td>تيك توك</td><td>لا رسائل خاصة عبر الواجهات في السعودية. النشر المباشر عبر واجهة TikTok يبقى خاصًا قبل اجتياز التدقيق؛ عبر Zernio يُنشر عامًا.</td></tr>
+    <tr><td>سناب شات</td><td>وسيط واحد لكل منشور؛ سبوتلايت فيديو فقط ونص حتى 160 حرفًا؛ القصص بدون نص. حد يومي بحسب الخطة (المجانية 5).</td></tr>
+    <tr><td>يوتيوب</td><td>رفع الفيديو 1,600 وحدة من 10,000 يوميًا عبر الواجهة المباشرة؛ عبر Zernio لا تُدار الحصة يدويًا.</td></tr>
+    <tr><td>الإحصاءات</td><td>Zernio يعيد المنشورات لمدة أقصاها سنة لكل طلب. أرقام "الفترة" تحسب المنشورات المنشورة فيها؛ اعرضوا بجانبها المجموع منذ البداية حتى لا تبدو الأرقام ناقصة. سجّلوا المجموع يوميًا لحساب "ما كسبناه في فترة" لاحقًا.</td></tr>
+    <tr><td>حدود الطلبات</td><td>Zernio المجاني: 60 طلبًا في الدقيقة (أعيدوا المحاولة بعد مدة retry-after عند 429). bundle.social: 100 في الثانية.</td></tr>
+    <tr><td>الوقت والتاريخ</td><td>كل الجدولة بتوقيت الرياض، والتواريخ ميلادية بأرقام لاتينية، والأسبوع يبدأ الأحد.</td></tr>
+    <tr><td>العربية</td><td>واجهة RTL كاملة، ونصوص المستخدمين بـ <span class="mono">dir="auto"</span>، والأسماء المختلطة داخل <span class="mono">&lt;bdi&gt;</span>. لا نص عربي مرسوم بالذكاء الاصطناعي داخل الصور.</td></tr>
+    <tr><td>الاختبارات</td><td>حاكوا كل واجهة خارجية (fetch وهمي) واختبروا: النشر، إعادة المحاولة، الأخطاء، البوت والتحويل، عدم الإرسال المكرر، منع الأسعار.</td></tr>
+  </table>
+  <div class="pg-foot"><span><b>ديناصور</b> · دليل تقنية المعلومات 1.0</span><span>14</span></div>
+</section>
+
+<!-- 15 CHECKLIST -->
+<section class="page">
+  <div class="sec-head"><div><div class="kicker">القسم 9</div><h2 style="margin:0">قائمة التحقق قبل الإطلاق</h2></div><div class="no">9</div></div>
+  <p class="small muted">ضعوا علامة على كل بند. جرّبوا بحساب تجريبي أو مسودة أولًا حيث أمكن.</p>
+  <table>
+    <tr><th style="width:5%"></th><th>الفحص</th><th style="width:38%">ينجح عندما</th></tr>
+    <tr><td>☐</td><td>شخصان يدخلان (مسؤول ومحرر) من الحاسب والجوال</td><td>يظهر لهما المتابعون والأرقام في الرئيسية</td></tr>
+    <tr><td>☐</td><td>الحسابات المرتبطة</td><td>إنستغرام وتيك توك وسناب شات "تعمل"</td></tr>
+    <tr><td>☐</td><td>منشور إنستغرام بعد دقيقتين</td><td>منشور على الحساب، والتقويم يعرض "منشور"</td></tr>
+    <tr><td>☐</td><td>فيديو تيك توك</td><td>منشور وظاهر للعامة</td></tr>
+    <tr><td>☐</td><td>قصة وسبوتلايت على سناب</td><td>منشوران على الملف العام</td></tr>
+    <tr><td>☐</td><td>رفع فيديو في المحرر</td><td>النص والوسوم مكتوبة تلقائيًا وبدون أسعار</td></tr>
+    <tr><td>☐</td><td>منشور فيه سعر</td><td>النظام يمنع اعتماده ويوضح السبب</td></tr>
+    <tr><td>☐</td><td>الرد على تعليق ورسالة إنستغرام من الصندوق</td><td>الرد ظاهر في إنستغرام والعنصر "مُرسل"</td></tr>
+    <tr><td>☐</td><td>واتساب: "كيف أستخدم الكود؟" من جوال تجريبي</td><td>البوت يرد خلال ثوانٍ</td></tr>
+    <tr><td>☐</td><td>واتساب: شكوى من جوال تجريبي</td><td>رسالة انتظار، تنبيه على الجوال، المحادثة "مع الفريق"</td></tr>
+    <tr><td>☐</td><td>رد موظف ثم "أرجعها للبوت"</td><td>العميل يستلم الرد والمحادثة تعود للبوت</td></tr>
+    <tr><td>☐</td><td>إشعارات الجوال</td><td>يصل تنبيه شكوى واتساب</td></tr>
+    <tr><td>☐</td><td>التقرير الأسبوعي (اختياري)</td><td>رسالة تجربة في قناة Slack</td></tr>
+    <tr><td>☐</td><td>النسخ الاحتياطي</td><td>نسخة الليلة موجودة ومنسوخة خارج الخادم</td></tr>
+    <tr><td>☐</td><td>استعادة تجريبية (مرة واحدة)</td><td>نسخة تعمل على جهاز آخر بنفس البيانات</td></tr>
+    <tr><td>☐</td><td>المسارات العامة</td><td>فقط /media و/hooks تفتح بدون Tailscale؛ المنصة نفسها لا</td></tr>
+    <tr><td>☐</td><td>حدود الإنفاق</td><td>سقف Anthropic مضبوط ووسيلة دفع في حساب واتساب لدى Meta</td></tr>
+    <tr><td>☐</td><td>جدول "من يملك ماذا" (7.9) مكتمل ومسؤولان في كل خدمة</td><td>اعتمده مسؤول التقنية</td></tr>
+  </table>
+  <div class="box small"><b>حدود معروفة (ليست أخطاء):</b> رسائل تيك توك الخاصة غير متاحة عبر الواجهات في السعودية · واتساب يسمح بالرد الحر خلال 24 ساعة فقط · Zernio يعيد سنة واحدة من المنشورات السابقة.</div>
+  <div class="pg-foot"><span><b>ديناصور</b> · دليل تقنية المعلومات 1.0</span><span>15</span></div>
+</section>
+
+<!-- 16 OPERATIONS -->
+<section class="page">
+  <div class="sec-head"><div><div class="kicker">القسم 10</div><h2 style="margin:0">التشغيل والأمان والتسليم</h2></div><div class="no">10</div></div>
+  <div class="grid2">
+    <div>
+      <h3 style="margin-top:0">قواعد الأمان</h3>
+      <ul class="small">
+        <li>المنصة لأجهزة الموظفين فقط (Tailscale). المكشوف للعامة: <span class="mono">/media</span> و<span class="mono">/hooks</span>، ومسار الـ webhook فيه رمز سري.</li>
+        <li>المفاتيح في الإعدادات أو <span class="mono">.env</span> فقط؛ لا في الكود ولا المحادثات ولا الإيميل. تُغيّر المفاتيح عند خروج أي شخص يعرفها.</li>
+        <li>لكل شخص دخوله ورمزه؛ يُعطّل حساب من يغادر، وسجل النشاط يحفظ من فعل ماذا.</li>
+        <li>لا سحب بيانات ولا واجهات غير رسمية ولا أتمتة تتظاهر بأنها شخص.</li>
+        <li>تسجيل الدخول ورموز التحقق والمدفوعات يقوم بها صاحب الحساب، ولا تُشارك.</li>
+      </ul>
+      <h3>أسبوعيًا (10 دقائق)</h3>
+      <ul class="small">
+        <li>كل الحسابات المرتبطة "تعمل"؛ إعادة ربط أي حساب "متوقف" (انتهت صلاحية الدخول).</li>
+        <li>التأكد من وجود نسخة احتياطية خارج الخادم.</li>
+        <li>نظرة على الإنفاق: Anthropic وZernio وbundle.social وMeta.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="margin-top:0">عند حدوث مشكلة</h3>
+      <table class="small">
+        <tr><th>العَرَض</th><th>الحل</th></tr>
+        <tr><td>منشور فشل "أعد الربط"</td><td>إعادة ربط المنصة ثم إعادة المحاولة</td></tr>
+        <tr><td>لا رسائل جديدة</td><td>فحص مفتاح Zernio وحالة الحساب وسجل الخادم</td></tr>
+        <tr><td>بوت واتساب صامت</td><td>الخادم يعمل؟ مفتاح Anthropic ورصيده؟ الـ webhook مسجل؟</td></tr>
+        <tr><td>"خارج 24 ساعة"</td><td>ينتظر رسالة جديدة من العميل، أو الرد من تطبيق الأعمال</td></tr>
+        <tr><td>لا أحد يستطيع الدخول</td><td>أمر على الخادم لإنشاء مسؤول أو تغيير رمزه (يجب أن يبنيه المطور)</td></tr>
+        <tr><td>المنصة لا تفتح</td><td>إعادة تشغيل الخدمة ومراجعة السجل</td></tr>
+      </table>
+      <h3>تحديث البرنامج</h3>
+      <ol class="small">
+        <li>سحب التحديث من GitHub</li>
+        <li>تشغيل الاختبارات (يجب أن تنجح)</li>
+        <li>البناء وإعادة تشغيل الخدمة</li>
+      </ol>
+    </div>
+  </div>
+  <h3>تسليم المنصة لشخص جديد</h3>
+  <ol class="steps small">
+    <li>أضيفوه <b>مسؤولًا</b> في المنصة وتأكدوا أنه يدخل.</li>
+    <li>أضيفوه مسؤولًا في كل خدمة في جدول "من يملك ماذا" (7.9): Zernio وbundle.social وAnthropic وMeta Business وTailscale والخادم وGitHub.</li>
+    <li>حافظوا على مسؤولَين في كل مكان. ثم عطّلوا حساب المغادر وأزيلوه من كل خدمة.</li>
+    <li>وثائق للمطورين داخل المستودع: وصف المنتج، دليل التصميم، دليل الردود (اللهجة وما يُحوّل لموظف)، ودليل التسليم.</li>
+  </ol>
+  <div class="pg-foot"><span><b>ديناصور</b> · دليل تقنية المعلومات 1.0</span><span>16</span></div>
+</section>
+
+<!-- 17 SOURCES -->
+<section class="page">
+  <div class="sec-head"><div><div class="kicker">القسم 11</div><h2 style="margin:0">المصادر</h2></div><div class="no">11</div></div>
+  <p class="small muted">تمت مراجعتها في 1 ديسمبر 2026.</p>
+  <table class="small">
+    <tr><th style="width:32%">الموضوع</th><th>المصدر</th></tr>
+    <tr><td>أسعار Zernio ومنصاته</td><td class="en" style="text-align:start">zernio.com/pricing · docs.zernio.com/platforms</td></tr>
+    <tr><td>واتساب عبر Zernio</td><td class="en" style="text-align:start">docs.zernio.com/platforms/whatsapp</td></tr>
+    <tr><td>bundle.social وسناب شات</td><td class="en" style="text-align:start">bundle.social/pricing · info.bundle.social/api-reference</td></tr>
+    <tr><td>Ayrshare</td><td class="en" style="text-align:start">ayrshare.com/pricing · ayrshare.com/snapchat-api</td></tr>
+    <tr><td>أسعار Anthropic</td><td class="en" style="text-align:start">platform.claude.com/docs/en/about-claude/pricing</td></tr>
+    <tr><td>أسعار OpenAI</td><td class="en" style="text-align:start">developers.openai.com/api/docs/pricing</td></tr>
+    <tr><td>أسعار Google Gemini</td><td class="en" style="text-align:start">aistudio.google.com/docs/pricing</td></tr>
+    <tr><td>أسعار واتساب لدى Meta</td><td><span class="en">developers.facebook.com/docs/whatsapp/pricing</span> (أسعار السعودية من chatmaxima.com وwhautomate.com؛ تُراجع مع جدول Meta)</td></tr>
+    <tr><td>حصة يوتيوب</td><td class="en" style="text-align:start">developers.google.com/youtube/v3/determine_quota_cost</td></tr>
+    <tr><td>قاعدة تدقيق تيك توك</td><td class="en" style="text-align:start">developers.tiktok.com/doc/content-posting-api-get-started</td></tr>
+    <tr><td>أسعار إكس</td><td class="en" style="text-align:start">docs.x.com/x-api/getting-started/pricing</td></tr>
+    <tr><td>الاستضافة</td><td class="en" style="text-align:start">digitalocean.com/pricing/droplets · hetzner.com/cloud</td></tr>
+    <tr><td>Tailscale</td><td class="en" style="text-align:start">tailscale.com/pricing</td></tr>
+    <tr><td>Sprout Social وHootsuite</td><td class="en" style="text-align:start">sproutsocial.com/pricing · hootsuite.com/plans</td></tr>
+    <tr><td>WATI وrespond.io وZoko</td><td>صفحات الأسعار لكل منها</td></tr>
+  </table>
+  <div class="box sun small"><b>الأسعار تتغير.</b> سعر نموذج Gemini الرئيسي تضاعف في 1 ديسمبر 2026، وصارت ردود خدمة العملاء على واتساب مدفوعة بعد أول 1,000 منذ 1 أكتوبر 2026. راجعوا المصادر قبل الاشتراك أو تحديد الميزانية.</div>
+  <img src="../../public/brand/05-celebrate.png" alt="" style="width:40mm;display:block;margin:8mm auto 0">
+  <div class="pg-foot"><span><b>ديناصور</b> · دليل تقنية المعلومات 1.0</span><span>17</span></div>
+</section>
+
+</body>
+</html>
