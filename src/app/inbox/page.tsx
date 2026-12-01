@@ -50,6 +50,12 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
           <input name="q" defaultValue={f.text ?? ""} placeholder={L("ابحث في الرسائل", "Search messages")} dir="auto" />
         </form>
       </div>
+      <nav className="net-bar" aria-label={L("المنصة", "Network")}>
+        {opt(L("الكل", "All"), href({ net: undefined }), !f.net, counts.open)}
+        {opt(<><Icon name="instagram" size="sm" /><span className="nl">Instagram</span></>, href({ net: "instagram" }), f.net === "instagram", counts.instagram)}
+        {opt(<><Icon name="tiktok" size="sm" /><span className="nl">TikTok</span></>, href({ net: "tiktok" }), f.net === "tiktok", counts.tiktok)}
+        {(wa || counts.whatsapp > 0) && opt(<><Icon name="whatsapp" size="sm" /><span className="nl">WhatsApp</span></>, href({ net: "whatsapp" }), f.net === "whatsapp", counts.whatsapp)}
+      </nav>
       <div className="inbox-layout">
         <aside className="filters" aria-label={L("الفلاتر", "Filters")}>
           <div className="fgroup">
@@ -64,7 +70,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
             {opt(<><Icon name="user" size="sm" />{L("لي", "Me")}</>, href({ who: "me" }), f.who === "me", counts.me)}
             {opt(L("بدون مسؤول", "Unassigned"), href({ who: "none" }), f.who === "none", counts.none)}
           </div>
-          <div className="fgroup">
+          <div className="fgroup fg-net">
             <span className="flabel">{L("المنصة", "Network")}</span>
             {opt(L("الكل", "All"), href({ net: undefined }), !f.net)}
             {opt(<><Icon name="instagram" size="sm" />Instagram</>, href({ net: "instagram" }), f.net === "instagram", counts.instagram)}

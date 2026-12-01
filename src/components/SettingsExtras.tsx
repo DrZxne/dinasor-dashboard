@@ -84,7 +84,7 @@ export function SettingsExtras(p: Props) {
           </section>
           <section className="panel stack">
             <h2>{t("backups")}</h2>
-            <p className="muted" style={{ fontSize: ".85rem" }}>{t("backup_note")} <span dir="ltr">{p.backupDir}</span></p>
+            <p className="muted" style={{ fontSize: ".85rem" }}>{t("backup_note")} <span dir="ltr" style={{ overflowWrap: "anywhere" }}>{p.backupDir}</span></p>
             <div className="actions-bar"><button className="btn" disabled={busy} onClick={() => post("/api/backup", {})}>{t("backup_now")}</button></div>
           </section>
         </>

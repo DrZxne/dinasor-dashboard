@@ -9,6 +9,12 @@ import type { ChatMode } from "@/lib/whatsapp";
 const PL: Record<string, string> = { instagram: "Instagram", tiktok: "TikTok", x: "X", snapchat: "Snapchat", whatsapp: "WhatsApp" };
 type Person = { id: string; name: string };
 const OPEN = new Set(["new", "drafted", "needs_owner", "failed"]);
+/** AI categories in the team's language (the AI's own reason is English). */
+const CAT: Record<string, [string, string]> = {
+  billing: ["دفع واشتراك", "Billing"], complaint: ["شكوى", "Complaint"], partnership: ["شراكة", "Partnership"], press: ["صحافة", "Press"],
+  negative: ["رسالة سلبية", "Negative"], spam: ["مزعج", "Spam"], other: ["غير واضح", "Unclear"], question: ["سؤال", "Question"],
+  praise: ["مدح", "Praise"], quiz_answer: ["إجابة مسابقة", "Quiz answer"], how_it_works: ["طريقة الاستخدام", "How it works"], cafes: ["المقاهي", "Cafés"], link: ["رابط", "Link"],
+};
 
 async function post(url: string, data: unknown) {
   const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
@@ -94,7 +100,7 @@ function Item({ it, lang, canEdit, users, saved, replyingName, selected, onSelec
           <div className={`wa-mode ${mode.mode}`}>
             <span><Icon name={mode.mode === "bot" ? "sparkle" : "user"} size="sm" />
               {mode.mode === "bot" ? L("البوت يرد على هذه المحادثة", "The bot is answering this chat")
-                : `${L("مع الفريق", "With the team")}${mode.by ? ` · ${users.find((u) => u.id === mode.by)?.name ?? ""}` : mode.reason && mode.reason !== "manual" && mode.reason !== "reply" ? ` · ${mode.reason}` : ""}`}</span>
+                : `${L("مع الفريق", "With the team")}${mode.by ? ` · ${users.find((u) => u.id === mode.by)?.name ?? ""}` : mode.reason && mode.reason !== "manual" && mode.reason !== "reply" ? ` · ${CAT[mode.reason] ? (lang === "ar" ? CAT[mode.reason][0] : CAT[mode.reason][1]) : mode.reason}` : ""}`}</span>
             {canEdit && <button className="chip ghost" disabled={busy} onClick={() => run(() => post("/api/whatsapp", { action: mode.mode === "bot" ? "takeover" : "handback", conversationId: it.conversationId }))}>
               {mode.mode === "bot" ? L("أتولّى المحادثة", "Take over") : L("أرجعها للبوت", "Hand back to bot")}</button>}
           </div>
@@ -139,7 +145,7 @@ function Item({ it, lang, canEdit, users, saved, replyingName, selected, onSelec
 
         {canEdit && open && (
           <>
-            {it.reason && it.status === "needs_owner" && <p className="why">{it.reason}</p>}
+            {it.reason && it.status === "needs_owner" && <p className="why" title={it.reason}>{lang === "ar" ? `يحتاجك: ${CAT[it.category ?? ""]?.[0] ?? "غير واضح"}` : it.reason}</p>}
             <div className="reply-box">
               <textarea value={text} onChange={(e) => setText(e.target.value)} onFocus={startTyping} dir="auto" placeholder={L("اكتب ردك…", "Write a reply…")} />
               {err && <p className="alert bad" role="alert">{err}</p>}
@@ -217,7 +223,7 @@ export function SmartInbox({ items, lang, canEdit, users, saved, replying, me, m
               <button className="btn quiet sm" onClick={() => setSavedOpen((v) => !v)}><Icon name="note" size="sm" />{L("ردود محفوظة", "Saved replies")}</button>
               <span className="spacer" />
               {msg && <span className="muted num">{msg}</span>}
-              <button className="btn sm" onClick={refresh} disabled={busy}><Icon name="refresh" size="sm" />{busy ? "…" : t("refresh")}</button>
+              <button className="btn sm" onClick={refresh} disabled={busy} aria-label={t("refresh")}><Icon name="refresh" size="sm" /><span className="lbl">{busy ? "…" : t("refresh")}</span></button>
             </>
           )}
         </div>
