@@ -43,8 +43,8 @@ export function zernioApi(apiKey: string, fetchFn: typeof fetch = fetch, sleep: 
       call(`/inbox/comments/${encodeURIComponent(postId)}/${encodeURIComponent(commentId)}/hide`, { method: "POST", json: { accountId } }),
     conversations: (accountId: string, updatedSince?: string) =>
       call<{ data: ZConversation[] }>(`/inbox/conversations?${q({ accountId, updatedSince, limit: 50 })}`).then((r) => r.data ?? []),
-    messages: (conversationId: string, accountId: string) =>
-      call<{ messages: ZMessage[] }>(`/inbox/conversations/${encodeURIComponent(conversationId)}/messages?${q({ accountId, limit: 20, sortOrder: "desc" })}`).then((r) => r.messages ?? []),
+    messages: (conversationId: string, accountId: string, limit = 20) =>
+      call<{ messages: ZMessage[] }>(`/inbox/conversations/${encodeURIComponent(conversationId)}/messages?${q({ accountId, limit, sortOrder: "desc" })}`).then((r) => r.messages ?? []),
     sendMessage: (conversationId: string, accountId: string, message: string, idempotencyKey?: string) =>
       call<{ data?: { messageId?: string } }>(`/inbox/conversations/${encodeURIComponent(conversationId)}/messages`, { method: "POST", json: { accountId, message }, idempotencyKey }),
     accounts: () => call<{ accounts: ZAccount[] }>(`/accounts`).then((r) => r.accounts ?? []),

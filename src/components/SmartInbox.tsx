@@ -1,16 +1,20 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "./Icon";
-import { translator, fmt, type Lang } from "@/lib/i18n";
-import type { Row, SavedReply } from "@/lib/engage";
+import { translator, fmt, locale, riyadhDay, type Lang } from "@/lib/i18n";
+import type { Row, SavedReply, ChatMsg } from "@/lib/engage";
 import type { ChatMode } from "@/lib/whatsapp";
 
 const PL: Record<string, string> = { instagram: "Instagram", tiktok: "TikTok", x: "X", snapchat: "Snapchat", whatsapp: "WhatsApp" };
 type Person = { id: string; name: string };
 /** Stable colour slot (0-3) for a person's initial. */
 const hue = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 4;
+const initial = (s: string) => (s.match(/[\p{L}\p{N}]/u)?.[0] ?? "·").toUpperCase();
+const nameOf = (it: Row) => it.authorName ?? it.author ?? "—";
 const OPEN = new Set(["new", "drafted", "needs_owner", "failed"]);
+/** Split view (list + chat side by side) from this width; below it the list and the chat take turns. */
+const WIDE = "(min-width: 1001px)";
 /** AI categories in the team's language (the AI's own reason is English). */
 const CAT: Record<string, [string, string]> = {
   billing: ["دفع واشتراك", "Billing"], complaint: ["شكوى", "Complaint"], partnership: ["شراكة", "Partnership"], press: ["صحافة", "Press"],
@@ -25,8 +29,80 @@ async function post(url: string, data: unknown) {
   return j;
 }
 
-function Item({ it, lang, canEdit, users, saved, replyingName, selected, onSelect, me, mode, waBot }: {
-  it: Row; lang: Lang; canEdit: boolean; users: Person[]; saved: SavedReply[]; replyingName?: string; selected: boolean; onSelect: (v: boolean) => void; me: string; mode?: ChatMode; waBot?: boolean;
+/** "38 min ago", "yesterday"; a date after a week. */
+function ago(lang: Lang, iso: string): string {
+  const s = (Date.parse(iso) - Date.now()) / 1000;
+  const rtf = new Intl.RelativeTimeFormat(locale(lang), { numeric: "auto", style: "narrow" });
+  if (s > -60) return rtf.format(0, "second");
+  if (s > -3600) return rtf.format(Math.round(s / 60), "minute");
+  if (s > -86400) return rtf.format(Math.round(s / 3600), "hour");
+  if (s > -7 * 86400) return rtf.format(Math.round(s / 86400), "day");
+  return fmt(lang, iso, { day: "numeric", month: "short" });
+}
+
+/** Status of a card in a word: what needs doing, or how it ended. */
+function stateOf(it: Row, lang: Lang): [string, string] | null {
+  const t = translator(lang);
+  const L = (ar: string, en: string) => (lang === "ar" ? ar : en);
+  return it.status === "needs_owner" ? ["failed", t("wait_owner")] : it.status === "drafted" ? ["pending", t("drafted_ai")]
+    : it.status === "failed" ? ["failed", t("failed_label")] : it.status === "dismissed" ? ["published", L("مكتملة", "Completed")]
+    : it.status === "sent" || it.status === "auto_sent" ? ["published", it.status === "auto_sent" ? L("رد آلي", "Auto-replied") : t("sent_label")] : null;
+}
+
+function Avatar({ it, className = "" }: { it: Row; className?: string }) {
+  const n = nameOf(it);
+  return (
+    <span className={`cav dm-av av-${hue(n)} ${className}`} aria-hidden="true">
+      {initial(n)}<span className="cnet"><Icon name={it.platform} size="sm" /></span>
+    </span>
+  );
+}
+
+function ChatRow({ it, lang, on, onOpen, pickable, picked, onPick }: {
+  it: Row; lang: Lang; on: boolean; onOpen: () => void; pickable: boolean; picked: boolean; onPick: (v: boolean) => void;
+}) {
+  const L = (ar: string, en: string) => (lang === "ar" ? ar : en);
+  const open = OPEN.has(it.status);
+  const flag = it.status === "needs_owner" || it.status === "failed" || it.status === "drafted" ? stateOf(it, lang) : null;
+  return (
+    <li className={`crow${on ? " on" : ""}${picked ? " sel" : ""}${open ? " unread" : ""}`}>
+      {pickable && <input type="checkbox" className="pick-box" checked={picked} onChange={(e) => onPick(e.target.checked)} aria-label={L("تحديد", "Select")} />}
+      <button type="button" className="cbtn" onClick={onOpen} aria-current={on ? "true" : undefined}>
+        <Avatar it={it} />
+        <span className="cmain">
+          <span className="ctop"><b><bdi>{nameOf(it)}</bdi></b>{it.author && it.authorName && <span className="muted"><bdi dir="ltr">@{it.author}</bdi></span>}</span>
+          <span className="cprev" dir="auto">{it.kind === "comment" && <Icon name="note" size="sm" />}{it.text}</span>
+          {(flag || (it.count ?? 1) > 1) && (
+            <span className="cflags">
+              {flag && <span className={`chip ${flag[0]}`}><span className="dot" />{flag[1]}</span>}
+              {(it.count ?? 1) > 1 && <span className="chip num">{L(`${it.count} رسائل`, `${it.count} messages`)}</span>}
+            </span>
+          )}
+        </span>
+        <span className="cside">
+          <time className="num" dateTime={it.createdAt} suppressHydrationWarning>{ago(lang, it.createdAt)}</time>
+          {open && <span className="cdot" aria-label={L("مفتوحة", "Open")} />}
+        </span>
+      </button>
+    </li>
+  );
+}
+
+/** Earlier messages the card already knows, shown while the full chat loads. */
+function fromCard(it: Row): ChatMsg[] {
+  const out: ChatMsg[] = [];
+  for (const m of it.thread ?? []) {
+    out.push({ id: m.id, dir: "in", text: m.text, at: m.createdAt });
+    if (m.reply) out.push({ id: `${m.id}:reply`, dir: "out", text: m.reply, at: m.createdAt });
+  }
+  out.push({ id: it.id, dir: "in", text: it.text, at: it.createdAt, picture: it.kind === "dm" ? it.postPicture : null });
+  if (it.reply) out.push({ id: `${it.id}:reply`, dir: "out", text: it.reply, at: it.repliedAt ?? it.createdAt });
+  return out;
+}
+
+function Chat({ it, lang, canEdit, users, saved, replyingName, me, mode, waBot, onBack, onSent, onDone }: {
+  it: Row; lang: Lang; canEdit: boolean; users: Person[]; saved: SavedReply[]; replyingName?: string; me: string; mode?: ChatMode; waBot?: boolean;
+  onBack: () => void; onSent: (item: Row) => void; onDone: () => void;
 }) {
   const t = translator(lang);
   const L = (ar: string, en: string) => (lang === "ar" ? ar : en);
@@ -40,14 +116,33 @@ function Item({ it, lang, canEdit, users, saved, replyingName, selected, onSelec
   const [history, setHistory] = useState<Row[] | null>(null);
   const [tagging, setTagging] = useState(false);
   const [tagText, setTagText] = useState("");
+  const [msgs, setMsgs] = useState<ChatMsg[] | null>(null);
   const beat = useRef<ReturnType<typeof setInterval> | null>(null);
+  const body = useRef<HTMLDivElement>(null);
   const open = OPEN.has(it.status);
+  const state = stateOf(it, lang);
 
   async function run(fn: () => Promise<unknown>, refresh = true) {
     setBusy(true); setErr("");
     try { await fn(); if (refresh) router.refresh(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   }
   const act = (action: string, extra: Record<string, unknown> = {}) => post(`/api/inbox/${encodeURIComponent(it.id)}`, { action, ...extra });
+
+  // The whole chat: on open, when a newer message lands on the card, and every minute while the tab is in view.
+  const load = useCallback(async () => {
+    const r = await fetch(`/api/inbox/${encodeURIComponent(it.id)}/chat`).catch(() => null);
+    const j = r?.ok ? await r.json().catch(() => null) : null;
+    if (Array.isArray(j?.msgs)) setMsgs(j.msgs);
+  }, [it.id]);
+  useEffect(() => {
+    load();
+    const iv = setInterval(() => { if (document.visibilityState === "visible") load(); }, 60_000);
+    return () => clearInterval(iv);
+  }, [load, it.createdAt, it.status]);
+  const shown = msgs ?? fromCard(it);
+  useEffect(() => { const el = body.current; if (el) el.scrollTop = el.scrollHeight; }, [shown.length]);
+  // Phones: the chat replaces the list, so bring it into view.
+  useEffect(() => { if (!window.matchMedia(WIDE).matches) body.current?.closest(".chat-pane")?.scrollIntoView({ block: "start" }); }, []);
 
   // Collision detection: heartbeat while the reply box has focus; show who else is answering.
   function startTyping() {
@@ -63,88 +158,66 @@ function Item({ it, lang, canEdit, users, saved, replyingName, selected, onSelec
     setHistory(j.history ?? []);
   }
   const addTag = () => { const v = tagText.trim(); if (!v) { setTagging(false); return; } setTagText(""); setTagging(false); run(() => act("tags", { tags: [...it.tags, v] })); };
-
-  const state = it.status === "needs_owner" ? ["failed", t("wait_owner")] : it.status === "drafted" ? ["pending", t("drafted_ai")]
-    : it.status === "failed" ? ["failed", t("failed_label")] : it.status === "dismissed" ? ["published", L("مكتملة", "Completed")]
-    : it.status === "sent" || it.status === "auto_sent" ? ["published", it.status === "auto_sent" ? L("رد آلي", "Auto-replied") : t("sent_label")] : null;
-  const when = fmt(lang, it.createdAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+  const send = () => run(async () => {
+    const j = await act("send", { text });
+    if (beat.current) { clearInterval(beat.current); beat.current = null; }
+    onSent({ ...it, ...(j.item ?? {}), status: j.item?.status ?? "sent", reply: j.item?.reply ?? text.trim() });
+    setText("");
+    await load();
+  });
   const assignee = users.find((u) => u.id === it.assignee);
 
+  // Day separators: Today / Yesterday / the date.
+  const today = riyadhDay(new Date());
+  const yesterday = riyadhDay(new Date(Date.now() - 864e5));
+  const dayLabel = (iso: string) => {
+    const d = riyadhDay(iso);
+    return d === today ? L("اليوم", "Today") : d === yesterday ? L("أمس", "Yesterday") : fmt(lang, iso, { weekday: "short", day: "numeric", month: "short" });
+  };
+
   return (
-    <article className={`msg${selected ? " sel" : ""}`}>
-      <div className="msg-top">
-        {canEdit && open && <input type="checkbox" className="pick-box" checked={selected} onChange={(e) => onSelect(e.target.checked)} aria-label={L("تحديد", "Select")} />}
-        <a className="msg-post" href={it.permalink ?? "#"} target="_blank" rel="noreferrer" title={t("open_app")}>
-          {it.kind === "comment" ? (
-            <>
-              <span className="pthumb">{it.postPicture && imgOk ? <img src={it.postPicture} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setImgOk(false)} /> : <Icon name={it.platform} />}</span>
-              <span style={{ minWidth: 0 }}>
-                <span className="pcap" dir="auto">{it.postCaption || "—"}</span>
-                <small><Icon name={it.platform} size="sm" />{PL[it.platform]} · {t("comment_on")}</small>
-              </span>
-            </>
-          ) : (
-            <>
-              {it.postPicture && imgOk
-                ? <span className="pthumb"><img src={it.postPicture} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setImgOk(false)} /></span>
-                : <span className={`pthumb round dm-av av-${hue(it.authorName ?? it.author ?? "")}`} aria-hidden="true">{((it.authorName ?? it.author ?? "").match(/[\p{L}\p{N}]/u)?.[0] ?? "·").toUpperCase()}</span>}
-              <span style={{ minWidth: 0 }}><b>{it.platform === "whatsapp" ? L("محادثة واتساب", "WhatsApp chat") : t("dm_label")}</b>
-                <small><Icon name={it.platform} size="sm" /><bdi>{PL[it.platform]}</bdi>{(it.count ?? 1) > 1 ? ` · ${L(`${it.count} رسائل جديدة`, `${it.count} new messages`)}` : ""}{it.postPicture && imgOk ? ` · ${L("أرسل صورة", "sent a picture")}` : ""}</small></span>
-            </>
-          )}
-          <Icon name="chevron" size="sm" className="flip" />
-        </a>
-      </div>
-      <div className="msg-body">
-        <div className="who">
-          <span className="avatar">{[...(it.authorName ?? it.author ?? "·")][0]}</span>
-          <span className="who-name"><b><bdi>{it.authorName ?? it.author ?? "—"}</bdi></b>{it.author && <span className="muted"> <bdi dir="ltr">@{it.author}</bdi></span>} <span className="muted num">· {when}</span></span>
+    <section className="chat-pane" aria-label={L(`المحادثة مع ${nameOf(it)}`, `Chat with ${nameOf(it)}`)}>
+      <header className="chat-head">
+        <button type="button" className="icon-btn chat-back" onClick={onBack} aria-label={L("رجوع للقائمة", "Back to the list")}><Icon name="chevron" /></button>
+        <Avatar it={it} />
+        <div className="chat-who">
+          <b><bdi>{nameOf(it)}</bdi></b>
+          <small>{it.author && <bdi dir="ltr">@{it.author}</bdi>}<span><Icon name={it.platform} size="sm" />{PL[it.platform]} · {it.kind === "comment" ? L("تعليق", "Comment") : it.platform === "whatsapp" ? L("محادثة واتساب", "WhatsApp chat") : t("dm_label")}</span></small>
+        </div>
+        <div className="chat-head-end">
           {state && <span className={`chip ${state[0]}`}><span className="dot" />{state[1]}</span>}
+          {it.permalink && <a className="icon-btn" href={it.permalink} target="_blank" rel="noreferrer" title={t("open_app")} aria-label={t("open_app")}><Icon name="link" size="sm" /></a>}
         </div>
-        {it.platform === "whatsapp" && it.conversationId && waBot && mode && (
-          <div className={`wa-mode ${mode.mode}`}>
-            <span><Icon name={mode.mode === "bot" ? "sparkle" : "user"} size="sm" />
-              {mode.mode === "bot" ? L("البوت يرد على هذه المحادثة", "The bot is answering this chat")
-                : `${L("مع الفريق", "With the team")}${mode.by ? ` · ${users.find((u) => u.id === mode.by)?.name ?? ""}` : mode.reason && mode.reason !== "manual" && mode.reason !== "reply" ? ` · ${CAT[mode.reason] ? (lang === "ar" ? CAT[mode.reason][0] : CAT[mode.reason][1]) : mode.reason}` : ""}`}</span>
-            {canEdit && <button className="chip ghost" disabled={busy} onClick={() => run(() => post("/api/whatsapp", { action: mode.mode === "bot" ? "takeover" : "handback", conversationId: it.conversationId }))}>
-              {mode.mode === "bot" ? L("أتولّى المحادثة", "Take over") : L("أرجعها للبوت", "Hand back to bot")}</button>}
-          </div>
-        )}
-        {other && open && <p className="collide" role="status"><Icon name="user" size="sm" />{L(`${other} يرد على هذه الرسالة الآن`, `${other} is replying to this right now`)}</p>}
-        {it.thread && it.thread.length > 0 && (
-          <div className="thread" aria-label={L("الرسائل السابقة في المحادثة", "Earlier messages in this chat")}>
-            {it.thread.map((m) => (
-              <div key={m.id} className="thread-pair">
-                <p className="bubble small" dir="auto">{m.text}</p>
-                {m.reply && <p className="bubble me small" dir="auto">{m.reply}</p>}
-              </div>
-            ))}
-          </div>
-        )}
-        <p className="bubble" dir="auto">{it.text}</p>
-        {it.reply && !open && <p className="bubble me" dir="auto">{it.reply}</p>}
+      </header>
 
-        <div className="msg-meta">
-          {canEdit ? (
-            <label className="assign">
-              <Icon name="user" size="sm" />
-              <select value={it.assignee ?? ""} disabled={busy} onChange={(e) => run(() => act("assign", { userId: e.target.value || null }))} aria-label={L("المسؤول", "Assignee")}>
-                <option value="">{L("بدون مسؤول", "Unassigned")}</option>
-                {users.map((u) => <option key={u.id} value={u.id}>{u.id === me ? L(`${u.name} (أنا)`, `${u.name} (me)`) : u.name}</option>)}
-              </select>
-            </label>
-          ) : assignee && <span className="chip"><Icon name="user" size="sm" />{assignee.name}</span>}
-          {it.tags.map((tg) => (
-            <span key={tg} className="chip tagchip"><Icon name="tag" size="sm" />{tg}
-              {canEdit && <button aria-label={L("إزالة", "Remove")} onClick={() => run(() => act("tags", { tags: it.tags.filter((x) => x !== tg) }))}>×</button>}
-            </span>
-          ))}
-          {canEdit && (tagging
-            ? <input className="tag-input" autoFocus value={tagText} onChange={(e) => setTagText(e.target.value)} onBlur={addTag} onKeyDown={(e) => { if (e.key === "Enter") addTag(); if (e.key === "Escape") setTagging(false); }} placeholder={L("وسم", "tag")} dir="auto" />
-            : <button className="chip ghost" onClick={() => setTagging(true)}><Icon name="tag" size="sm" />{L("وسم", "Tag")}</button>)}
-          {it.author && <button className="chip ghost" onClick={toggleHistory}><Icon name="history" size="sm" />{L("السجل", "History")}</button>}
-        </div>
+      <div className="chat-tools">
+        {canEdit ? (
+          <label className="assign">
+            <Icon name="user" size="sm" />
+            <select value={it.assignee ?? ""} disabled={busy} onChange={(e) => run(() => act("assign", { userId: e.target.value || null }))} aria-label={L("المسؤول", "Assignee")}>
+              <option value="">{L("بدون مسؤول", "Unassigned")}</option>
+              {users.map((u) => <option key={u.id} value={u.id}>{u.id === me ? L(`${u.name} (أنا)`, `${u.name} (me)`) : u.name}</option>)}
+            </select>
+          </label>
+        ) : assignee && <span className="chip"><Icon name="user" size="sm" />{assignee.name}</span>}
+        {it.tags.map((tg) => (
+          <span key={tg} className="chip tagchip"><Icon name="tag" size="sm" />{tg}
+            {canEdit && <button aria-label={L("إزالة", "Remove")} onClick={() => run(() => act("tags", { tags: it.tags.filter((x) => x !== tg) }))}>×</button>}
+          </span>
+        ))}
+        {canEdit && (tagging
+          ? <input className="tag-input" autoFocus value={tagText} onChange={(e) => setTagText(e.target.value)} onBlur={addTag} onKeyDown={(e) => { if (e.key === "Enter") addTag(); if (e.key === "Escape") setTagging(false); }} placeholder={L("وسم", "tag")} dir="auto" />
+          : <button className="chip ghost" onClick={() => setTagging(true)}><Icon name="tag" size="sm" />{L("وسم", "Tag")}</button>)}
+        {it.author && <button className="chip ghost" aria-pressed={!!history} onClick={toggleHistory}><Icon name="history" size="sm" />{L("السجل", "History")}</button>}
+        {canEdit && open && (
+          <button className="chip ghost" disabled={busy} title={L("أنشئ مهمة لهذه الرسالة", "Create a task for this message")}
+            onClick={() => run(async () => { await post("/api/tasks", { title: L(`الرد على @${it.author ?? "متابع"}`, `Follow up with @${it.author ?? "a follower"}`), note: it.text.slice(0, 300), assignee: it.assignee ?? me, subjectType: "inbox", subjectId: it.id }); setNote(L("أُنشئت المهمة", "Task created")); })}>
+            <Icon name="tasks" size="sm" />{L("مهمة", "Task")}
+          </button>
+        )}
+      </div>
 
+      <div className="chat-body" ref={body}>
         {history && (
           <div className="history">
             {history.length === 0 ? <p className="muted small">{L("لا رسائل سابقة من هذا الشخص", "No earlier messages from this person")}</p>
@@ -157,39 +230,69 @@ function Item({ it, lang, canEdit, users, saved, replyingName, selected, onSelec
               ))}
           </div>
         )}
-
-        {canEdit && open && (
-          <>
-            {it.reason && it.status === "needs_owner" && <p className="why" title={it.reason}>{lang === "ar" ? `يحتاجك: ${CAT[it.category ?? ""]?.[0] ?? "غير واضح"}` : it.reason}</p>}
-            <div className="reply-box">
-              <textarea value={text} onChange={(e) => setText(e.target.value)} onFocus={startTyping} dir="auto" placeholder={L("اكتب ردك…", "Write a reply…")} />
-              {err && <p className="alert bad" role="alert">{err}</p>}
-              {note && <p className="alert ok" role="status">{note}</p>}
-              <div className="actions-bar">
-                {saved.length > 0 && (
-                  <select className="saved-pick" value="" onChange={(e) => { const s = saved.find((x) => String(x.id) === e.target.value); if (s) setText((v) => (v.trim() ? `${v.trim()}\n${s.body}` : s.body)); }} aria-label={L("ردود محفوظة", "Saved replies")}>
-                    <option value="">{L("ردود محفوظة", "Saved replies")}</option>
-                    {saved.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
-                  </select>
-                )}
-                <span className="spacer" />
-                <button className="btn quiet sm" disabled={busy} title={L("أنشئ مهمة لهذه الرسالة", "Create a task for this message")}
-                  onClick={() => run(async () => { await post("/api/tasks", { title: L(`الرد على @${it.author ?? "متابع"}`, `Follow up with @${it.author ?? "a follower"}`), note: it.text.slice(0, 300), assignee: it.assignee ?? me, subjectType: "inbox", subjectId: it.id }); setNote(L("أُنشئت المهمة", "Task created")); })}>
-                  <Icon name="tasks" size="sm" />{L("مهمة", "Task")}
-                </button>
-                <button className="btn quiet sm" disabled={busy} onClick={() => run(() => act("complete"))}><Icon name="check" size="sm" />{L("اكتمل", "Complete")}</button>
-                <button className="btn primary sm" disabled={busy || !text.trim()} onClick={() => run(() => act("send", { text }))}><Icon name="send" size="sm" className="flip" />{t("send")}</button>
-              </div>
+        {it.kind === "comment" && (
+          <a className="chat-post" href={it.permalink ?? "#"} target="_blank" rel="noreferrer" title={t("open_app")}>
+            <span className="pthumb">{it.postPicture && imgOk ? <img src={it.postPicture} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setImgOk(false)} /> : <Icon name={it.platform} />}</span>
+            <span style={{ minWidth: 0 }}>
+              <small>{t("comment_on")}</small>
+              <span className="pcap" dir="auto">{it.postCaption || "—"}</span>
+            </span>
+          </a>
+        )}
+        {msgs === null && <p className="chat-loading muted small" role="status">{L("نحمّل المحادثة كاملة…", "Loading the whole chat…")}</p>}
+        {shown.map((m, i) => (
+          <div key={m.id} className="chat-line">
+            {(i === 0 || riyadhDay(shown[i - 1].at) !== riyadhDay(m.at)) && <span className="chat-day" suppressHydrationWarning>{dayLabel(m.at)}</span>}
+            <div className={`cmsg ${m.dir}`}>
+              {m.picture && <img className="cmsg-pic" src={m.picture} alt={L("صورة مرسلة", "Sent picture")} loading="lazy" referrerPolicy="no-referrer" />}
+              {m.text && <p className={`bubble${m.dir === "out" ? " me" : ""}`} dir="auto">{m.text}</p>}
+              <time className="num" dateTime={m.at}>{fmt(lang, m.at, { hour: "2-digit", minute: "2-digit", hour12: false })}</time>
             </div>
-          </>
+          </div>
+        ))}
+      </div>
+
+      <footer className="chat-foot">
+        {it.platform === "whatsapp" && it.conversationId && waBot && mode && (
+          <div className={`wa-mode ${mode.mode}`}>
+            <span><Icon name={mode.mode === "bot" ? "sparkle" : "user"} size="sm" />
+              {mode.mode === "bot" ? L("البوت يرد على هذه المحادثة", "The bot is answering this chat")
+                : `${L("مع الفريق", "With the team")}${mode.by ? ` · ${users.find((u) => u.id === mode.by)?.name ?? ""}` : mode.reason && mode.reason !== "manual" && mode.reason !== "reply" ? ` · ${CAT[mode.reason] ? (lang === "ar" ? CAT[mode.reason][0] : CAT[mode.reason][1]) : mode.reason}` : ""}`}</span>
+            {canEdit && <button className="chip ghost" disabled={busy} onClick={() => run(() => post("/api/whatsapp", { action: mode.mode === "bot" ? "takeover" : "handback", conversationId: it.conversationId }))}>
+              {mode.mode === "bot" ? L("أتولّى المحادثة", "Take over") : L("أرجعها للبوت", "Hand back to bot")}</button>}
+          </div>
+        )}
+        {other && open && <p className="collide" role="status"><Icon name="user" size="sm" />{L(`${other} يرد على هذه الرسالة الآن`, `${other} is replying to this right now`)}</p>}
+        {it.reason && it.status === "needs_owner" && <p className="why" title={it.reason}>{lang === "ar" ? `يحتاجك: ${CAT[it.category ?? ""]?.[0] ?? "غير واضح"}` : it.reason}</p>}
+        {err && <p className="alert bad" role="alert">{err}</p>}
+        {note && <p className="alert ok" role="status">{note}</p>}
+        {canEdit && open && (
+          <div className="reply-box">
+            <textarea value={text} onChange={(e) => setText(e.target.value)} onFocus={startTyping} dir="auto" placeholder={L("اكتب ردك…", "Write a reply…")}
+              onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && text.trim() && !busy) send(); }} />
+            <div className="actions-bar">
+              {saved.length > 0 && (
+                <select className="saved-pick" value="" onChange={(e) => { const s = saved.find((x) => String(x.id) === e.target.value); if (s) setText((v) => (v.trim() ? `${v.trim()}\n${s.body}` : s.body)); }} aria-label={L("ردود محفوظة", "Saved replies")}>
+                  <option value="">{L("ردود محفوظة", "Saved replies")}</option>
+                  {saved.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
+                </select>
+              )}
+              <span className="spacer" />
+              <button className="btn quiet sm" disabled={busy} onClick={() => run(async () => { await act("complete"); onDone(); })}><Icon name="check" size="sm" />{L("اكتمل", "Complete")}</button>
+              <button className="btn primary sm" disabled={busy || !text.trim()} onClick={send}><Icon name="send" size="sm" className="flip" />{t("send")}</button>
+            </div>
+          </div>
         )}
         {canEdit && it.status === "dismissed" && <div className="actions-bar"><button className="btn quiet sm" disabled={busy} onClick={() => run(() => act("reopen"))}>{L("أعد فتحها", "Reopen")}</button></div>}
-      </div>
-    </article>
+      </footer>
+    </section>
   );
 }
 
-export function SmartInbox({ items, lang, canEdit, users, saved, replying, me, modes = {}, waBot = false }: { items: Row[]; lang: Lang; canEdit: boolean; users: Person[]; saved: SavedReply[]; replying: Record<string, string>; me: string; modes?: Record<string, ChatMode>; waBot?: boolean }) {
+export function SmartInbox({ items, lang, canEdit, users, saved, replying, me, modes = {}, waBot = false, initial: first }: {
+  items: Row[]; lang: Lang; canEdit: boolean; users: Person[]; saved: SavedReply[]; replying: Record<string, string>; me: string;
+  modes?: Record<string, ChatMode>; waBot?: boolean; initial?: string;
+}) {
   const t = translator(lang);
   const L = (ar: string, en: string) => (lang === "ar" ? ar : en);
   const router = useRouter();
@@ -198,7 +301,24 @@ export function SmartInbox({ items, lang, canEdit, users, saved, replying, me, m
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [savedOpen, setSavedOpen] = useState(false);
   const [sTitle, setSTitle] = useState(""); const [sBody, setSBody] = useState(""); const [sErr, setSErr] = useState("");
+  const [openId, setOpenId] = useState<string | null>(first && items.some((i) => i.id === first) ? first : null);
+  // A chat that just got its answer drops out of the "open" list; keep showing it until the next pick.
+  const [snap, setSnap] = useState<Row | null>(null);
   const openIds = items.filter((i) => OPEN.has(i.status)).map((i) => i.id);
+  const cur = (openId && items.find((i) => i.id === openId)) || (snap && snap.id === openId ? snap : null);
+
+  // Wide screens open the first chat straight away (like Zernio); phones start on the list.
+  useEffect(() => {
+    if (!openId && items[0] && window.matchMedia(WIDE).matches) setOpenId(items[0].id);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pick = (id: string | null) => { setOpenId(id); setSnap(null); };
+  /** After Complete: on to the next chat (phones go back to the list). */
+  function advance(id: string) {
+    const i = items.findIndex((x) => x.id === id);
+    const next = window.matchMedia(WIDE).matches ? (items[i + 1] ?? items[i - 1] ?? null) : null;
+    pick(next && next.id !== id ? next.id : null);
+  }
 
   async function refresh() {
     setBusy(true); setMsg("");
@@ -218,7 +338,7 @@ export function SmartInbox({ items, lang, canEdit, users, saved, replying, me, m
   }
 
   return (
-    <div className="inbox stream">
+    <div className="stream">
       {canEdit && (
         <div className="stream-bar">
           {sel.size > 0 ? (
@@ -262,11 +382,24 @@ export function SmartInbox({ items, lang, canEdit, users, saved, replying, me, m
           </div>
         </section>
       )}
-      {items.length === 0 && <div className="clear"><img src="/brand/04-sleepy.png" alt="" /><div><h2>{t("inbox_empty")}</h2></div></div>}
-      {items.map((it) => (
-        <Item key={it.id} it={it} lang={lang} canEdit={canEdit} users={users} saved={saved} replyingName={replying[it.id]} me={me} waBot={waBot} mode={it.conversationId ? modes[it.conversationId] : undefined}
-          selected={sel.has(it.id)} onSelect={(v) => setSel((s) => { const n = new Set(s); if (v) n.add(it.id); else n.delete(it.id); return n; })} />
-      ))}
+      {items.length === 0 && !cur ? <div className="clear"><img src="/brand/04-sleepy.png" alt="" /><div><h2>{t("inbox_empty")}</h2></div></div> : (
+        <div className={`chat-split${cur ? " has-open" : ""}`}>
+          <ul className="chat-list" aria-label={L("المحادثات", "Conversations")}>
+            {items.map((it) => (
+              <ChatRow key={it.id} it={it} lang={lang} on={it.id === cur?.id} onOpen={() => pick(it.id)}
+                pickable={canEdit && OPEN.has(it.status)} picked={sel.has(it.id)}
+                onPick={(v) => setSel((s) => { const n = new Set(s); if (v) n.add(it.id); else n.delete(it.id); return n; })} />
+            ))}
+          </ul>
+          {cur ? (
+            <Chat key={cur.id} it={cur} lang={lang} canEdit={canEdit} users={users} saved={saved} replyingName={replying[cur.id]} me={me} waBot={waBot}
+              mode={cur.conversationId ? modes[cur.conversationId] : undefined}
+              onBack={() => pick(null)} onSent={(item) => setSnap(item)} onDone={() => advance(cur.id)} />
+          ) : (
+            <div className="chat-pane chat-empty"><img src="/brand/04-sleepy.png" alt="" /><p className="muted">{L("اختر محادثة لتظهر كاملة هنا", "Pick a chat to see all of it here")}</p></div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

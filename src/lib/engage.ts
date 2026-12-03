@@ -1,7 +1,8 @@
 // Smart Inbox extras: filters, assign, tags, complete/reopen (single and bulk), collision detection,
 // contact history and saved replies.
 import type { Db } from "./db";
-import { getItem, type InboxItem, type InboxStatus } from "./inbox";
+import { getItem, dmPicture, type InboxItem, type InboxStatus } from "./inbox";
+import type { ZernioApi } from "./zernio-api";
 import { requireRole, type User } from "./users";
 import { logActivity } from "./activity";
 
@@ -153,6 +154,36 @@ export function contactHistory(db: Db, id: string, limit = 6): Row[] {
   const it = getItem(db, id);
   if (!it?.author) return [];
   return (db.prepare("SELECT * FROM inbox WHERE author=? AND platform=? AND id<>? ORDER BY created_at DESC LIMIT ?").all(it.author, it.platform, id, limit) as Record<string, string | null>[]).map(toRow);
+}
+
+/** One line of the open chat: what they wrote ("in") or what we sent ("out"). */
+export type ChatMsg = { id: string; dir: "in" | "out"; text: string; at: string; picture?: string | null };
+type ChatRow = { id: string; text: string; reply: string | null; created_at: string; replied_at: string | null; post_picture: string | null };
+
+/** The whole conversation behind a card, oldest first. DMs come live from Zernio (both sides, replies sent from the phone too);
+ *  what we saved is the fallback. Comments: this person's comments on the same post, with our replies. */
+export async function chatThread(db: Db, z: ZernioApi | null, id: string, limit = 50): Promise<{ msgs: ChatMsg[]; live: boolean }> {
+  const it = getItem(db, id);
+  if (!it) return { msgs: [], live: false };
+  const dm = it.kind === "dm" && !!it.conversationId;
+  if (dm && z) {
+    try {
+      const msgs = (await z.messages(it.conversationId!, it.accountId, limit)).map((m): ChatMsg => {
+        const picture = it.platform === "instagram" ? dmPicture(m) : null;
+        return { id: m.id, dir: m.direction === "outgoing" ? "out" : "in", text: m.message || (picture ? "" : "📎"), at: m.createdAt, picture };
+      });
+      return { msgs: msgs.sort((a, b) => a.at.localeCompare(b.at)), live: true };
+    } catch { /* Zernio unreachable: show what we saved */ }
+  }
+  const cols = "id, text, reply, created_at, replied_at, post_picture";
+  const rows = (dm ? db.prepare(`SELECT ${cols} FROM inbox WHERE conversation_id=? AND kind='dm' ORDER BY created_at`).all(it.conversationId)
+    : it.author ? db.prepare(`SELECT ${cols} FROM inbox WHERE kind='comment' AND post_id IS ? AND author=? ORDER BY created_at`).all(it.postId, it.author)
+    : db.prepare(`SELECT ${cols} FROM inbox WHERE id=?`).all(id)) as ChatRow[];
+  const msgs = rows.flatMap((r): ChatMsg[] => [
+    { id: r.id, dir: "in", text: dm && r.post_picture && r.text === "📷" ? "" : r.text, at: r.created_at, picture: dm ? r.post_picture : null },
+    ...(r.reply ? [{ id: `${r.id}:reply`, dir: "out" as const, text: r.reply, at: r.replied_at ?? r.created_at }] : []),
+  ]);
+  return { msgs: msgs.sort((a, b) => a.at.localeCompare(b.at)), live: false };
 }
 
 export type SavedReply = { id: number; title: string; body: string };

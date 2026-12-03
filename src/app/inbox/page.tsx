@@ -92,7 +92,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
           )}
         </aside>
         <SmartInbox lang={lang} canEdit={ctx.can("editor")} me={user.id} users={users} saved={listSaved(db)} replying={activeReplies(db)}
-          items={items.map((i) => ({ ...i }))} waBot={waSettings(db).bot}
+          items={items.map((i) => ({ ...i }))} waBot={waSettings(db).bot} initial={f.id}
           modes={chatModes(db, items.filter((i) => i.platform === "whatsapp" && i.conversationId).map((i) => i.conversationId!))} />
       </div>
     </Shell>
