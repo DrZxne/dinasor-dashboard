@@ -64,6 +64,12 @@ const MIGRATIONS = [
   // 7: lifetime totals per daily snapshot (views gained between two days)
   `ALTER TABLE metrics_daily ADD COLUMN total_views INTEGER;
    ALTER TABLE metrics_daily ADD COLUMN total_posts INTEGER;`,
+  // 8: account-level numbers per day from TikTok/Instagram (views received that day, old posts included),
+  //    and Instagram's unique reach per period (people can't be added up across days)
+  `CREATE TABLE account_daily(day TEXT NOT NULL, platform TEXT NOT NULL, views INTEGER, reach INTEGER, profile_views INTEGER, updated_at TEXT,
+     PRIMARY KEY(day, platform));
+   CREATE TABLE reach_cache(platform TEXT NOT NULL, from_day TEXT NOT NULL, to_day TEXT NOT NULL, reach INTEGER NOT NULL, fetched_at TEXT NOT NULL,
+     PRIMARY KEY(platform, from_day, to_day));`,
 ];
 
 export function openDb(file: string): Db {

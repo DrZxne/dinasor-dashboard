@@ -455,6 +455,9 @@ a.row:hover { background: var(--surface-2); }
 /* ---------- Overview ---------- */
 .ov-controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .metrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+@media (min-width: 1181px) { .metrics.m6 { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.metric.static:hover { transform: none; box-shadow: var(--shadow-1); }
+.views-note { max-width: 980px; margin: -6px 2px 18px; font-size: .84rem; line-height: 1.6; color: var(--muted); }
 .metric { display: grid; gap: 2px; padding: 16px 18px; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--shadow-1); text-decoration: none; color: inherit; transition: transform .3s var(--glide), box-shadow .3s, background .3s, color .3s; }
 .metric:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); }
 .metric span { font-size: .8rem; font-weight: 600; color: var(--muted); }

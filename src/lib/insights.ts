@@ -5,6 +5,8 @@ import type { ZernioApi, ZAnalyticsPost } from "./zernio-api";
 import { getSetting, setSetting, type Platform } from "./repo";
 import { zernioAccounts } from "./inbox";
 import { postSlack } from "./notify";
+import { accountViews, dayAdd } from "./account-daily";
+import { riyadhDay } from "./i18n";
 
 export type Totals = { followers: number; views: number; likes: number; comments: number; shares: number };
 export type PlatformRow = Totals & { platform: Platform; day: string };
@@ -85,14 +87,19 @@ export async function weeklyReport(db: Db, ai: Ai | null, weekStart: string, now
   const o = overview(db, now);
   const published = (db.prepare("SELECT COUNT(*) n FROM post_targets t JOIN posts p ON p.id=t.post_id WHERE t.status='published' AND p.scheduled_at>=?").get(new Date(now.getTime() - 7 * 864e5).toISOString()) as { n: number }).n;
   const replies = (db.prepare("SELECT COUNT(*) n FROM inbox WHERE status IN ('sent','auto_sent') AND replied_at>=?").get(new Date(now.getTime() - 7 * 864e5).toISOString()) as { n: number }).n;
-  const stats = JSON.stringify({ totals: o.total, previousWeek: o.previous, perPlatform: o.rows, topPosts: o.top, publishedThisWeek: published, repliesSent: replies });
+  // Views: everything the accounts received this week (their own figures), not only views on this week's posts.
+  const w = periodStats(db, 7, now);
+  const totals = { ...o.total, views: w.total.views };
+  const previousWeek = o.previous ? { ...o.previous, views: w.previous?.views || null } : null;
+  const perPlatform = o.rows.map((r) => ({ ...r, views: w.platforms.find((x) => x.platform === r.platform)?.views ?? r.views }));
+  const stats = JSON.stringify({ totals, previousWeek, perPlatform, topPosts: o.top, publishedThisWeek: published, repliesSent: replies });
   let text: string;
   if (ai) {
     const r = await ai.weeklyReport({ weekStart, stats });
     text = [`*${r.headline}*`, "", "*What went well*", ...r.went_well.map((x) => `• ${x}`), "", "*What didn't*", ...r.didnt.map((x) => `• ${x}`),
       "", "*Next week*", ...r.suggestions.map((x) => `• ${x}`)].join("\n");
   } else {
-    const t = o.total;
+    const t = totals;
     text = `*Dinasor week of ${weekStart}*\nFollowers ${t.followers} · views ${t.views} · likes ${t.likes} · comments ${t.comments} · shares ${t.shares}\nPublished ${published} · replies ${replies}`;
   }
   db.prepare("INSERT INTO reports(week_start,created_at,body) VALUES(?,?,?)").run(weekStart, now.toISOString(), text);
@@ -109,8 +116,12 @@ export type Period = number;
 export type AllTime = { posts: number; views: number; likes: number; comments: number; shares: number; since: string | null };
 export type PeriodStats = {
   days: Period; from: string;
-  platforms: (Totals & { platform: Platform; posts: number; followersChange: number | null })[];
-  total: Totals & { posts: number; followersChange: number | null };
+  /** views: what the account received in the period, old posts included (TikTok/Instagram's own figure) when we have it,
+   *  else the views of posts published in the period (viewsFrom says which). postViews: always the latter. */
+  platforms: (Totals & { platform: Platform; posts: number; followersChange: number | null; postViews: number; viewsFrom: "account" | "posts" })[];
+  total: Totals & { posts: number; followersChange: number | null; postViews: number };
+  /** Last day the account figures cover (the platforms run a day or two behind). */
+  viewsUpTo: string | null;
   previous: Totals | null;
   top: { id: string; platform: string; caption: string; permalink: string | null; thumbnail: string | null; mediaType: string | null; views: number; likes: number; comments: number; shares: number; publishedAt: string | null }[];
   updated: string | null;
@@ -118,7 +129,8 @@ export type PeriodStats = {
   allTime: Record<string, AllTime> & { total: AllTime };
 };
 
-/** Totals for posts published in the last `days`, the period before it (for change), followers now and their change. */
+/** The last `days`: views the accounts received (account figures), likes/comments/shares of posts published in it,
+ *  the period before it (for change), followers now and their change. */
 export function periodStats(db: Db, days: Period, now = new Date()): PeriodStats {
   const from = new Date(now.getTime() - days * 864e5).toISOString();
   const prevFrom = new Date(now.getTime() - 2 * days * 864e5).toISOString();
@@ -128,24 +140,40 @@ export function periodStats(db: Db, days: Period, now = new Date()): PeriodStats
   const fol = (p: Platform, d: string | null) => (d ? ((db.prepare("SELECT followers FROM metrics_daily WHERE platform=? AND day<=? ORDER BY day DESC LIMIT 1").get(p, d) as { followers: number } | undefined)?.followers ?? null) : null);
   const firstDay = (db.prepare("SELECT MIN(day) d FROM metrics_daily").get() as { d: string | null }).d;
   const order: Platform[] = ["instagram", "tiktok", "x", "snapchat"];
+  // Account figures come per day: the period is whole Riyadh days, today included (it has no figures until tomorrow).
+  const dayAfter = (iso: string) => riyadhDay(new Date(Date.parse(iso) + 1)); // a custom range starts 1 ms before its first day
+  const fromDay = dayAfter(from), toDay = riyadhDay(now), prevFromDay = dayAfter(prevFrom);
+  let upTo: string | null = null;
   const platforms = plats.sort((a, b) => order.indexOf(a) - order.indexOf(b)).map((p) => {
     const s = sumQ.get(p, from, now.toISOString()) as Totals & { posts: number };
+    const acct = accountViews(db, p, fromDay, toDay);
+    if (acct && (!upTo || acct.upTo < upTo)) upTo = acct.upTo;
     const nowF = fol(p, latest) ?? 0;
     const thenDay = from.slice(0, 10);
     const thenF = firstDay && firstDay <= thenDay ? fol(p, thenDay) : null;
-    return { platform: p, posts: s.posts, followers: nowF, views: s.views, likes: s.likes, comments: s.comments, shares: s.shares, followersChange: thenF === null ? null : nowF - thenF };
+    return { platform: p, posts: s.posts, followers: nowF, views: acct ? acct.views : s.views, postViews: s.views, viewsFrom: acct ? "account" as const : "posts" as const,
+      likes: s.likes, comments: s.comments, shares: s.shares, followersChange: thenF === null ? null : nowF - thenF };
   });
-  let total: PeriodStats["total"] = { ...ZERO, posts: 0, followersChange: platforms.length ? 0 : null };
-  for (const r of platforms) total = { ...add(total, r), posts: total.posts + r.posts, followersChange: total.followersChange === null || r.followersChange === null ? null : total.followersChange + r.followersChange };
-  const prevRows = plats.map((p) => sumQ.get(p, prevFrom, from) as Totals & { posts: number });
+  let total: PeriodStats["total"] = { ...ZERO, posts: 0, postViews: 0, followersChange: platforms.length ? 0 : null };
+  for (const r of platforms) total = { ...add(total, r), posts: total.posts + r.posts, postViews: total.postViews + r.postViews, followersChange: total.followersChange === null || r.followersChange === null ? null : total.followersChange + r.followersChange };
+  // The period before, counted the same way per platform; views can't be compared when the account figures don't reach back that far.
+  let comparable = true;
+  const prevRows = platforms.map((r) => {
+    const s = sumQ.get(r.platform, prevFrom, from) as Totals & { posts: number };
+    if (r.viewsFrom === "posts") return s;
+    const a = accountViews(db, r.platform, prevFromDay, dayAdd(fromDay, -1));
+    if (!a) comparable = false;
+    return { ...s, views: a?.views ?? 0 };
+  });
   const prevPosts = prevRows.reduce((n, r) => n + r.posts, 0);
   // Comparing with a period that had almost nothing (e.g. before the account started) gives silly percentages: skip it.
   const previous = prevPosts >= 3 ? prevRows.reduce((t, r) => add(t, r), { ...ZERO }) : null;
+  if (previous && !comparable) previous.views = 0;
   const top = db.prepare(`SELECT remote_id id, platform, caption, permalink, thumbnail, media_type mediaType, views, likes, comments, shares, published_at publishedAt
     FROM library WHERE published_at>=? ORDER BY views DESC LIMIT 8`).all(from) as PeriodStats["top"];
   const life = db.prepare("SELECT platform, COUNT(*) posts, COALESCE(SUM(views),0) views, COALESCE(SUM(likes),0) likes, COALESCE(SUM(comments),0) comments, COALESCE(SUM(shares),0) shares, MIN(published_at) since FROM library GROUP BY platform").all() as (AllTime & { platform: string })[];
   const allTime = Object.fromEntries(life.map((r) => [r.platform, r])) as unknown as PeriodStats["allTime"];
   allTime.total = life.reduce((t, r) => ({ posts: t.posts + r.posts, views: t.views + r.views, likes: t.likes + r.likes, comments: t.comments + r.comments, shares: t.shares + r.shares, since: !t.since || (r.since && r.since < t.since) ? r.since : t.since }),
     { posts: 0, views: 0, likes: 0, comments: 0, shares: 0, since: null as string | null });
-  return { days, from, platforms, total, previous, top, updated: latest, allTime };
+  return { days, from, platforms, total, previous, top, updated: latest, allTime, viewsUpTo: upTo };
 }

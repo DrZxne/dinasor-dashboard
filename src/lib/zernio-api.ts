@@ -11,6 +11,8 @@ export type ZMessage = { id: string; conversationId: string; message?: string; d
 export type ZAnalyticsPost = { _id: string; content?: string; publishedAt?: string; platform: string; platformPostUrl?: string; isExternal?: boolean; thumbnailUrl?: string; mediaType?: string;
   analytics?: { views?: number; likes?: number; comments?: number; shares?: number; saves?: number; impressions?: number; reach?: number } };
 
+export type ZInsights = { metrics?: Record<string, { total?: number; values?: { date: string; value: number }[] }>; unavailableMetrics?: { metric: string; reason?: string }[] };
+
 export class ZernioApiError extends Error { constructor(message: string, public status: number) { super(message); } }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -53,6 +55,10 @@ export function zernioApi(apiKey: string, fetchFn: typeof fetch = fetch, sleep: 
       call<{ _id?: string; id?: string; webhook?: { _id?: string; id?: string } }>(`/webhooks/settings`, { method: "POST", json: { ...w, isActive: true } }),
     analytics: (accountId: string, fromDate: string, toDate: string, page = 1) =>
       call<{ posts: ZAnalyticsPost[]; pagination?: { page: number; limit: number; total: number } }>(`/analytics?${q({ accountId, fromDate, toDate, source: "all", limit: 100, page })}`),
+    /** The platform's own account figures (docs.zernio.com/analytics/get-{instagram,tiktok}-account-insights).
+     *  Ranges: at most 90 days (toDate - fromDate <= 89 on Instagram, 88 on TikTok). Instagram views only come as a range total. */
+    accountInsights: (platform: "instagram" | "tiktok", accountId: string, metrics: string[], fromDate: string, toDate: string, metricType: "total_value" | "time_series") =>
+      call<ZInsights>(`/analytics/${platform}/account-insights?${q({ accountId, metrics: metrics.join(","), fromDate, toDate, metricType })}`),
     followers: (accountIds: string[]) =>
       call<{ accounts: { _id: string; platform: string; currentFollowers?: number }[] }>(`/accounts/follower-stats?${q({ accountIds: accountIds.join(",") })}`).then((r) => r.accounts ?? []),
   };

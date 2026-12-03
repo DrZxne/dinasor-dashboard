@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Fragment } from "react";
 import { Shell } from "@/components/Shell";
 import { Icon } from "@/components/Icon";
 import { Segmented } from "@/components/Segmented";
@@ -6,7 +7,8 @@ import { Ring } from "@/components/Ring";
 import { OverviewActions } from "@/components/OverviewActions";
 import { ReportsNav } from "@/components/ReportsNav";
 import { pageCtx, PLATFORM_LABEL } from "@/lib/page";
-import { runtime } from "@/lib/runtime";
+import { services } from "@/lib/services";
+import { periodReach, periodDays } from "@/lib/account-daily";
 import { periodStats, latestReport, type Period, type Totals } from "@/lib/insights";
 import { fmt } from "@/lib/i18n";
 import { parseRange, rangeQs, PRESETS, fmtDay } from "@/lib/range";
@@ -26,8 +28,13 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   const range = parseRange(sp, 7);
   const days: Period = range.days;
   const metric: Metric = (METRICS as string[]).includes(sp.m ?? "") ? (sp.m as Metric) : "views";
-  const { db } = runtime();
+  const { db, z } = services();
   const s = periodStats(db, days, range.now);
+  const pd = periodDays(days, range.now);
+  const reach = await periodReach(db, z, pd.from, pd.to);
+  const L = (ar: string, en: string) => (lang === "ar" ? ar : en);
+  const label = (m: Metric) => (m === "views" ? L("مشاهدات المنشورات", "Post views") : t(m));
+  const fromPosts = s.platforms.filter((r) => r.viewsFrom === "posts" && (r.platform === "instagram" || r.platform === "tiktok"));
   const report = latestReport(db);
   const href = (qs: string, m: string) => `/overview?${qs}&m=${m}`;
   const presetName = (d: number) => (lang === "ar" ? { 7: "٧ أيام", 30: "٣٠ يومًا", 90: "٩٠ يومًا", 365: "سنة" } : { 7: "7 days", 30: "30 days", 90: "90 days", 365: "1 year" })[d as 7];
@@ -57,30 +64,48 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
       </div>
 
       <ReportsNav active="overview" lang={lang} qs={qs} />
-      <div className="metrics">
+      <div className="metrics m6">
         {METRICS.map((m) => {
           const c = change(m);
           return (
-            <Link key={m} href={href(qs, m)} scroll={false} className="metric" aria-current={metric === m ? "page" : undefined}>
-              <span>{t(m)}</span>
-              <b className="num">{n(s.total[m])}</b>
-              <em className={c ? (c.up ? "up" : "down") : undefined}>{c?.text ?? " "}</em>
-            </Link>
+            <Fragment key={m}>
+              <Link href={href(qs, m)} scroll={false} className="metric" aria-current={metric === m ? "page" : undefined}>
+                <span>{label(m)}</span>
+                <b className="num">{n(s.total[m])}</b>
+                <em className={c ? (c.up ? "up" : "down") : undefined}>{c?.text ?? " "}</em>
+              </Link>
+              {m === "views" && (
+                <div className="metric static" title={L("عدد الحسابات المختلفة التي شاهدت محتواك على إنستغرام", "Different accounts that saw your Instagram content")}>
+                  <span>{L("الوصول", "People reached")}</span>
+                  <b className="num">{reach === null ? "—" : n(reach)}</b>
+                  <em className="muted">{reach === null && days > 90 ? L("إنستغرام · حتى ٩٠ يومًا", "Instagram · up to 90 days") : L("إنستغرام فقط", "Instagram only")}</em>
+                </div>
+              )}
+            </Fragment>
           );
         })}
       </div>
+      <p className="views-note">
+        {L("مشاهدات المنشورات: كل مشاهدة وصلت لحساباتك في هذه الفترة، ومنها مشاهدات المنشورات القديمة، كما يحسبها تيك توك وإنستغرام",
+          "Post views: every view your accounts got in this period, old posts included, as TikTok and Instagram count them")}
+        {s.viewsUpTo ? L(` (حتى ${fmtDay(lang, s.viewsUpTo, { day: "numeric", month: "short" })}، فالتطبيقات تتأخر يومًا أو يومين). `, ` (up to ${fmtDay(lang, s.viewsUpTo, { day: "numeric", month: "short" })}; the apps run a day or two behind). `) : ". "}
+        {L("الوصول: عدد الحسابات المختلفة على إنستغرام؛ تيك توك لا يشارك هذا الرقم. ", "People reached: different accounts on Instagram; TikTok doesn't share this number. ")}
+        {L(`الإعجابات والتعليقات والمشاركات تحسب المنشورات التي نُشرت في الفترة، ومشاهدات هذه المنشورات ${n(s.total.postViews)}.`,
+          `Likes, comments and shares count posts published in the period; those posts have ${n(s.total.postViews)} views.`)}
+        {fromPosts.length > 0 && ` ${L(`${fromPosts.map((r) => PLATFORM_LABEL[r.platform]).join(" و")}: أرقامه اليومية لا تغطي هذه الفترة بعد، فمشاهداته هنا للمنشورات التي نُشرت فيها.`,
+          `${fromPosts.map((r) => PLATFORM_LABEL[r.platform]).join(" and ")}: daily figures don't cover this period yet, so its views here are for posts published in it.`)}`}
+      </p>
 
       {at.posts > 0 && (
         <p className="all-time num">
           <span>{lang === "ar" ? "منذ البداية" : "All time"}{at.since ? ` (${fmt(lang, at.since, { month: "short", year: "numeric" })})` : ""}:</span>
-          <span><b>{n(at.views)}</b> {t("views")}</span><span><b>{n(at.likes)}</b> {t("likes")}</span><span><b>{n(at.comments)}</b> {t("comments")}</span>
+          <span><b>{n(at.views)}</b> {L("مشاهدة لمنشوراتنا", "views on our posts")}</span><span><b>{n(at.likes)}</b> {t("likes")}</span><span><b>{n(at.comments)}</b> {t("comments")}</span>
           <span><b>{n(at.shares)}</b> {t("shares")}</span><span><b>{nf.format(at.posts)}</b> {lang === "ar" ? "منشور" : "posts"}</span>
-          <span className="muted small">· {lang === "ar" ? "أرقام الفترة تحسب المنشورات التي نُشرت فيها" : "period numbers count posts published in that period"}</span>
         </p>
       )}
 
       <section className="panel ring-card">
-            <Ring rtl={lang === "ar"} total={s.total[metric]} totalLabel={n(s.total[metric])} centerLabel={`${t(metric)} · ${periodLabel(days)}`} change={ch}
+            <Ring rtl={lang === "ar"} total={s.total[metric]} totalLabel={n(s.total[metric])} centerLabel={`${label(metric)} · ${periodLabel(days)}`} change={ch}
               segs={s.platforms.map((r) => ({ key: r.platform, label: PLATFORM_LABEL[r.platform], value: r[metric], className: `k-${r.platform}` }))} />
             <div className="share">
               {s.platforms.length === 0 && <p className="muted">{t("no_data")}</p>}

@@ -6,8 +6,10 @@ import { listPostsBetween, type Platform, type Post } from "./repo";
 import { activeFacts, type Fact } from "./facts";
 import { listTasks, type Task } from "./tasks";
 import { riyadhDay } from "./i18n";
+import { cachedReach, periodDays } from "./account-daily";
 
-export type AccountCard = { platform: Platform; followers: number; change: number | null; since: string | null; views: number; posts: number; allViews: number };
+/** views: what the account received this week (old posts included); reach: Instagram's people reached this week (from the cache). */
+export type AccountCard = { platform: Platform; followers: number; change: number | null; since: string | null; views: number; posts: number; allViews: number; reach: number | null };
 export type Slot = { day: string; time: string; iso: string };
 export type Home = {
   accounts: AccountCard[]; total: { followers: number; change: number | null; since: string | null; views: number; posts: number; allViews: number };
@@ -30,14 +32,16 @@ export function nextBestSlots(db: Db, now = new Date(), limit = 3): Slot[] {
 
 export function home(db: Db, me: string, now = new Date()): Home {
   const week = periodStats(db, 7, now);
+  const wk = periodDays(7, now);
   const first = db.prepare("SELECT day, followers FROM metrics_daily WHERE platform=? ORDER BY day LIMIT 1");
   const accounts: AccountCard[] = week.platforms.map((p) => {
     // Change over 7 days once we have that much history; until then, change since tracking began.
     const allViews = week.allTime[p.platform]?.views ?? 0;
-    if (p.followersChange !== null) return { platform: p.platform, followers: p.followers, change: p.followersChange, since: null, views: p.views, posts: p.posts, allViews };
+    const reach = p.platform === "instagram" ? cachedReach(db, wk.from, wk.to, now) : null;
+    if (p.followersChange !== null) return { platform: p.platform, followers: p.followers, change: p.followersChange, since: null, views: p.views, posts: p.posts, allViews, reach };
     const f = first.get(p.platform) as { day: string; followers: number | null } | undefined;
     const since = f && f.day < riyadhDay(now) ? f.day : null;
-    return { platform: p.platform, followers: p.followers, change: since && f?.followers != null ? p.followers - f.followers : null, since, views: p.views, posts: p.posts, allViews };
+    return { platform: p.platform, followers: p.followers, change: since && f?.followers != null ? p.followers - f.followers : null, since, views: p.views, posts: p.posts, allViews, reach };
   });
   const sinces = accounts.map((a) => a.since).filter(Boolean) as string[];
   const total = {

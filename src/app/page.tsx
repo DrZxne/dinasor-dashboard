@@ -65,7 +65,7 @@ export default async function Today() {
     c === null ? L("نبدأ التتبع من اليوم", "Tracking starts today")
       : since ? `${signed(c)} ${L("منذ", "since")} ${fmt(lang, `${since}T12:00:00Z`, { day: "numeric", month: "short" })}` : `${signed(c)} ${L("هذا الأسبوع", "this week")}`;
   const weekTiles: { key: "views" | "likes" | "comments" | "shares"; label: string }[] = [
-    { key: "views", label: t("views") }, { key: "likes", label: t("likes") }, { key: "comments", label: t("comments") }, { key: "shares", label: t("shares") },
+    { key: "views", label: L("مشاهدات المنشورات", "Post views") }, { key: "likes", label: t("likes") }, { key: "comments", label: t("comments") }, { key: "shares", label: t("shares") },
   ];
   const pct = (k: "views" | "likes" | "comments" | "shares") => {
     const prev = h.week.previous?.[k];
@@ -92,8 +92,8 @@ export default async function Today() {
             <b className="num">{nf.format(h.total.followers)}</b>
             <span className="acct-sub">{t("followers")}</span>
             <em className={h.total.change !== null && h.total.change < 0 ? "down" : "up"}>{changeText(h.total.change, h.total.since)}</em>
-            <small className="num">{n(h.total.allViews)} {L("مشاهدة منذ البداية", "views all time")}</small>
-            <small className="num">{n(h.total.views)} {t("views")} · {h.total.posts} {L("منشور هذا الأسبوع", "posts this week")}</small>
+            <small className="num">{n(h.total.views)} {L("مشاهدة هذا الأسبوع", "views this week")} · {h.total.posts} {L("منشور", "posts")}</small>
+            <small className="num">{n(h.total.allViews)} {L("مشاهدة لمنشوراتنا منذ البداية", "views on our posts, all time")}</small>
           </Link>
           {h.accounts.map((a) => (
             <Link key={a.platform} href={`/reports?r=profiles`} className={`acct k-${a.platform}`}>
@@ -102,8 +102,9 @@ export default async function Today() {
               <b className="num">{nf.format(a.followers)}</b>
               <span className="acct-sub">{t("followers")}</span>
               <em className={a.change !== null && a.change < 0 ? "down" : "up"}>{changeText(a.change, a.since)}</em>
-              <small className="num">{n(a.allViews)} {L("مشاهدة منذ البداية", "views all time")}</small>
-              <small className="num">{n(a.views)} {t("views")} · {a.posts} {L("منشور هذا الأسبوع", "posts this week")}</small>
+              <small className="num">{n(a.views)} {L("مشاهدة هذا الأسبوع", "views this week")} · {a.posts} {L("منشور", "posts")}</small>
+              {a.reach !== null ? <small className="num">{n(a.reach)} {L("شخص وصلنا لهم هذا الأسبوع", "people reached this week")}</small>
+                : <small className="num">{n(a.allViews)} {L("مشاهدة لمنشوراتنا منذ البداية", "views on our posts, all time")}</small>}
             </Link>
           ))}
         </section>

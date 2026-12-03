@@ -7,6 +7,7 @@ import { claudeAi } from "./ai";
 import { zernioApi } from "./zernio-api";
 import { syncInbox, inboxWaiting } from "./inbox";
 import { snapshotMetrics, importLibrary, tagLibrary, weeklyReport } from "./insights";
+import { syncAccountDaily, warmReach } from "./account-daily";
 import { generatePlan, nextWeekStart } from "./plan";
 import { backupNow } from "./backup";
 import { notifyAll, postSlack } from "./notify";
@@ -44,7 +45,13 @@ export async function runJobs(db: Db, cfg: Config, now = new Date()): Promise<vo
       // Alert for anything new that wasn't answered automatically (a new message in an open chat counts too).
       if (r.added > r.autoSent) await notifyAll(db, { title: "ديناصور · Inbox", body: urgent ? `${urgent} تحتاجك` : `${r.added} جديد`, url: "/inbox", tag: "inbox" });
     });
-    await every(db, "metrics", 60 * 60_000, now, () => snapshotMetrics(db, z, now));
+    await every(db, "metrics", 60 * 60_000, now, async () => {
+      await snapshotMetrics(db, z, now);
+      // The accounts' own daily views (TikTok/Instagram) and Instagram's people reached: what the apps show.
+      const r = await syncAccountDaily(db, z, now);
+      for (const e of r.errors) console.error(`[account-daily] ${e}`);
+      await warmReach(db, z, now);
+    });
     await once(db, "library", t.day, async () => {
       // A full year back (Zernio's longest range): older posts count toward the accounts' totals too.
       await importLibrary(db, z, new Date(now.getTime() - 364 * 864e5).toISOString().slice(0, 10), now);

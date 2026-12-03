@@ -6,6 +6,7 @@ import { LineChart, type LSeries } from "@/components/LineChart";
 import { ReportsNav, reportName, REPORTS, type ReportKey } from "@/components/ReportsNav";
 import { pageCtx, PLATFORM_LABEL } from "@/lib/page";
 import { runtime } from "@/lib/runtime";
+import { periodStats } from "@/lib/insights";
 import { publishTrend, followerTrend, postTable, bestTimes, inboxReport, tagReport, type LibMetric, type PostSort, type Trend } from "@/lib/reports";
 import { fmt, type Lang } from "@/lib/i18n";
 import { parseRange, rangeQs, PRESETS, fmtDay } from "@/lib/range";
@@ -48,10 +49,12 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     const t = publishTrend(db, p, m, end);
     const names: Record<LibMetric, string> = { views: L("المشاهدات", "Views"), engagements: L("التفاعلات", "Engagements"), likes: L("الإعجابات", "Likes"), comments: L("التعليقات", "Comments"), shares: L("المشاركات", "Shares"), posts: L("المنشورات", "Posts") };
     const rows = postTable(db, p, "date", undefined, end);
+    const ps = periodStats(db, p, end);
     const per = (["instagram", "tiktok"] as Platform[]).map((pl) => {
       const rs = rows.filter((x) => x.platform === pl);
       const views = rs.reduce((a, x) => a + x.views, 0), eng = rs.reduce((a, x) => a + x.engagements, 0);
-      return { pl, posts: rs.length, views, eng, rate: views ? eng / views : 0, avg: rs.length ? views / rs.length : 0 };
+      const acct = ps.platforms.find((x) => x.platform === pl);
+      return { pl, posts: rs.length, views, eng, rate: views ? eng / views : 0, avg: rs.length ? views / rs.length : 0, all: acct?.viewsFrom === "account" ? acct.views : null };
     });
     body = (
       <>
@@ -65,8 +68,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         <section className="panel">
           <h2>{L("مقارنة الحسابات", "Profiles side by side")}</h2>
           <table className="table">
-            <thead><tr><th>{L("الحساب", "Profile")}</th><th>{L("منشورات", "Posts")}</th><th>{L("مشاهدات", "Views")}</th><th>{L("متوسط المشاهدات", "Avg views")}</th><th>{L("تفاعلات", "Engagements")}</th><th>{L("نسبة التفاعل", "Eng. rate")}</th></tr></thead>
-            <tbody>{per.map((x) => <tr key={x.pl}><td><span className={`k-${x.pl} sw`}><i /><Icon name={x.pl} size="sm" />{plat(x.pl)}</span></td><td className="num">{x.posts}</td><td className="num">{n(x.views)}</td><td className="num">{n(x.avg)}</td><td className="num">{n(x.eng)}</td><td className="num">{pct(x.rate)}</td></tr>)}</tbody>
+            <thead><tr><th>{L("الحساب", "Profile")}</th><th title={L("كل المشاهدات التي وصلت للحساب في الفترة، ومنها المنشورات القديمة", "Every view the account got in the period, old posts included")}>{L("مشاهدات المنشورات", "Post views")}</th><th>{L("منشورات", "Posts")}</th><th>{L("مشاهدات منشورات الفترة", "Views on these posts")}</th><th>{L("متوسط المشاهدات", "Avg views")}</th><th>{L("تفاعلات", "Engagements")}</th><th>{L("نسبة التفاعل", "Eng. rate")}</th></tr></thead>
+            <tbody>{per.map((x) => <tr key={x.pl}><td><span className={`k-${x.pl} sw`}><i /><Icon name={x.pl} size="sm" />{plat(x.pl)}</span></td><td className="num">{x.all === null ? "—" : n(x.all)}</td><td className="num">{x.posts}</td><td className="num">{n(x.views)}</td><td className="num">{n(x.avg)}</td><td className="num">{n(x.eng)}</td><td className="num">{pct(x.rate)}</td></tr>)}</tbody>
           </table>
         </section>
       </>
