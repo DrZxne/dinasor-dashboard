@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import { translator, fmtTime, type Lang } from "@/lib/i18n";
 
-export type CalPost = { id: string; kind: string; status: string; caption: string; scheduledAt: string; version: number; day: string; targets: { platform: string; status: string }[] };
+export type CalThumb = { id: string; video: boolean } | null;
+export type CalPost = { id: string; kind: string; status: string; caption: string; scheduledAt: string; version: number; day: string; targets: { platform: string; status: string }[]; thumb?: CalThumb };
 type Day = { day: string; dow: string; num: string; long: string };
 type Props = { view: "week" | "month"; days: Day[]; posts: CalPost[]; today: string; month: string; selected: string; anchor: string; net?: string; lang: Lang; canEdit: boolean };
 
@@ -14,6 +15,14 @@ const MOVABLE = ["draft", "approved", "scheduled", "missed"];
 const PL: Record<string, string> = { instagram: "Instagram", tiktok: "TikTok", x: "X", snapchat: "Snapchat" };
 const riyadhMinutes = (iso: string) => { const d = new Date(iso); return ((d.getUTCHours() + 3) % 24) * 60 + d.getUTCMinutes(); };
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+
+/** A small picture of the post's first photo or video (first frame). Empty tinted box when it has no media yet. */
+export function PostThumb({ thumb }: { thumb?: CalThumb }) {
+  if (!thumb) return <span className="pthumb none" aria-hidden="true" />;
+  return thumb.video
+    ? <video className="pthumb" src={`/media/${thumb.id}#t=0.5`} preload="metadata" muted playsInline draggable={false} tabIndex={-1} aria-hidden="true" />
+    : <img className="pthumb" src={`/media/${thumb.id}`} alt="" loading="lazy" decoding="async" draggable={false} />;
+}
 
 /** Side-by-side lanes for posts that would overlap (a post block covers ~45 min). */
 function lanes(list: CalPost[]) {
@@ -105,8 +114,9 @@ export function CalendarBoard({ view, days, posts, today, month, selected, ancho
                     <div className="ev" style={{ top: (over.min / 60) * HOUR, insetInlineStart: 4, insetInlineEnd: 4, opacity: .9, borderStyle: "dashed", pointerEvents: "none" }}><b className="num">{hhmm(over.min)}</b></div>
                   )}
                   {placed.map(({ p, start, lane }) => (
-                    <Link key={p.id} href={`/posts/${p.id}`} className={`ev k-${p.kind} st-${p.status}${drag === p.id ? " dragging" : ""}`} {...dragProps(p)} title={`${fmtTime(lang, p.scheduledAt)} · ${label(p)}${p.caption ? `\n${p.caption}` : ""}`}
+                    <Link key={p.id} href={`/posts/${p.id}`} className={`ev k-${p.kind} st-${p.status}${count === 1 ? " has-th" : ""}${drag === p.id ? " dragging" : ""}`} {...dragProps(p)} title={`${fmtTime(lang, p.scheduledAt)} · ${label(p)}${p.caption ? `\n${p.caption}` : ""}`}
                       style={{ top: (start / 60) * HOUR + 1, height: HOUR * 0.82, insetInlineStart: `calc(${(lane / count) * 100}% + 3px)`, width: `calc(${100 / count}% - 6px)` }}>
+                      {count === 1 && <PostThumb thumb={p.thumb} />}
                       <b className="num">{fmtTime(lang, p.scheduledAt)} · {t(`k_${p.kind}` as "k_post")}</b>
                       <span className="ev-cap">{p.caption || t(`s_${p.status}` as "s_draft")}</span>
                       <span className="pdots">{p.targets.map((x) => <i key={x.platform} className={x.status} />)}</span>
@@ -135,13 +145,14 @@ export function CalendarBoard({ view, days, posts, today, month, selected, ancho
             {canEdit && <Link className="btn sm" href={`/compose?d=${selected}`}><Icon name="plus" size="sm" />{t("nav_compose")}</Link>}</div>
           {agenda.length === 0 && <p className="empty-line">{t("nothing_today")}</p>}
           {agenda.map((p) => (
-            <Link key={p.id} href={`/posts/${p.id}`} className="slot">
+            <Link key={p.id} href={`/posts/${p.id}`} className="slot has-th">
               <time className="num">{fmtTime(lang, p.scheduledAt)}</time>
               <span>
                 <span className="kind">{t(`k_${p.kind}` as "k_post")} · {t(`s_${p.status}` as "s_draft")}</span>
                 {p.caption ? <p className="s-cap">{p.caption}</p> : <span style={{ display: "block", height: 6 }} />}
                 <span className="chips">{p.targets.map((x) => <span key={x.platform} className={`chip ${x.status}`}><span className="dot" />{PL[x.platform]}</span>)}</span>
               </span>
+              <PostThumb thumb={p.thumb} />
             </Link>
           ))}
         </div>
@@ -167,8 +178,10 @@ export function CalendarBoard({ view, days, posts, today, month, selected, ancho
                 style={{ cursor: "pointer" }}>
                 <span className="mnum num">{d.num}</span>
                 {list.slice(0, 3).map((p) => (
-                  <Link key={p.id} href={`/posts/${p.id}`} className={`mpill k-${p.kind} st-${p.status}`} {...dragProps(p)} title={label(p)}>
-                    <span className="num">{fmtTime(lang, p.scheduledAt)}</span> {t(`k_${p.kind}` as "k_post")}
+                  <Link key={p.id} href={`/posts/${p.id}`} className={`mpill k-${p.kind} st-${p.status}`} {...dragProps(p)} title={`${label(p)}${p.caption ? `
+${p.caption}` : ""}`}>
+                    <PostThumb thumb={p.thumb} />
+                    <span className="mp-t"><b className="num">{fmtTime(lang, p.scheduledAt)}</b><span>{t(`k_${p.kind}` as "k_post")}</span></span>
                   </Link>
                 ))}
                 {list.length > 3 && <span className="mmore num">+{list.length - 3}</span>}

@@ -2,12 +2,13 @@ import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { Icon } from "@/components/Icon";
 import { Segmented } from "@/components/Segmented";
-import { CalendarBoard, type CalPost } from "@/components/CalendarBoard";
+import { CalendarBoard, PostThumb, type CalPost } from "@/components/CalendarBoard";
 import { CalNotes } from "@/components/CalNotes";
 import { pageCtx } from "@/lib/page";
 import { runtime } from "@/lib/runtime";
 import { listPostsBetween } from "@/lib/repo";
 import { notesBetween } from "@/lib/publishing";
+import { getMedia } from "@/lib/media";
 import { fmt, fmtTime, riyadhDay, riyadhToIso } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
@@ -53,6 +54,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const all: CalPost[] = raw.map((p) => ({
     id: p.id, kind: p.kind, status: p.status, caption: p.caption, scheduledAt: p.scheduledAt, version: p.version, day: riyadhDay(p.scheduledAt),
     targets: p.targets.map((x) => ({ platform: x.platform, status: x.status })),
+    thumb: (() => { const m = p.mediaIds[0] ? getMedia(db, p.mediaIds[0]) : null; return m ? { id: m.id, video: m.mime.startsWith("video/") } : null; })(),
   }));
   // Platform filter: only posts going to that platform (counts are for the period on screen).
   const posts = net ? all.filter((p) => p.targets.some((x) => x.platform === net)) : all;
@@ -98,6 +100,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                   return (
                     <Link key={p.id} href={`/posts/${p.id}`} className={`qrow k-${p.kind}`}>
                       <span className="qtime num">{fmtTime(lang, p.scheduledAt)}</span>
+                      <PostThumb thumb={p.thumb} />
                       <span className="qkind"><i />{t(`k_${p.kind}` as "k_post")}</span>
                       <span className="qcap" dir="auto">{p.caption.split("— script —")[0].trim() || L("(بدون نص)", "(no caption)")}</span>
                       <span className="qmeta">

@@ -29,6 +29,14 @@ export function readMedia(db: Db, id: string, dataDir?: string): { bytes: Buffer
   try { return { bytes: fs.readFileSync(path.join(dir, m.path)), mime: m.mime }; } catch { return null; }
 }
 
+/** Where a media file is on disk and how big it is, so it can be sent in parts (video previews need only the start). */
+export function mediaFile(db: Db, id: string, dataDir?: string): { file: string; mime: string; size: number } | null {
+  const m = getMedia(db, id);
+  if (!m) return null;
+  const file = path.join(dataDir ?? mediaRoot(db), m.path);
+  try { return { file, mime: m.mime, size: fs.statSync(file).size }; } catch { return null; }
+}
+
 const roots = new WeakMap<Db, string>();
 export function setMediaRoot(db: Db, dataDir: string) { roots.set(db, dataDir); }
 function mediaRoot(db: Db) { return roots.get(db) ?? "./data"; }
