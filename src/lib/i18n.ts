@@ -44,7 +44,7 @@ const ar = {
   snap_manual_note: "سناب شات غير متاح عبر Zernio حتى توافق Snap. المنشورات تصلك كمهمة لمشاركتها من جوالك.",
   prefs: "تفضيلاتك", viewer_note: "لديك صلاحية الاطلاع فقط.", advanced: "متقدم: مفاتيح تطبيقات Meta وX (غير مطلوبة الآن)", x_paused: "متوقف مؤقتًا — يحتاج تطبيق مطوّر من X", not_connected_hint: "غير مربوط بعد",
   err_generic: "حدث خطأ، حاول مرة أخرى", demo_none: "",
-  nav_inbox: "الرسائل", nav_overview: "الأرقام", nav_plan: "خطة الأسبوع", nav_facts: "الجديد", nav_more: "المزيد",
+  nav_inbox: "الرسائل", nav_overview: "نظرة عامة", nav_plan: "خطة الأسبوع", nav_facts: "الجديد", nav_more: "المزيد",
   nav_tasks: "المهام", nav_campaigns: "الحملات", nav_library: "مكتبة الوسائط", nav_reports: "التقارير",
   g_engage: "التفاعل", g_publish: "النشر", g_analyze: "التحليل", g_workspace: "مساحة العمل",
   inbox_title: "التعليقات والرسائل", f_needs: "تحتاجك", f_auto: "أُرسلت تلقائيًا", f_all: "الكل", refresh: "تحديث", send: "إرسال", dismiss: "تجاهل", open_app: "افتح في التطبيق",

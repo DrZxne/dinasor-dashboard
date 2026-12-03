@@ -3,6 +3,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "./Icon";
+import { NavEditor, type NavChoice } from "./NavEditor";
+
+export type NavCustom = { pages: NavChoice[]; pins: string[]; defaults: string[]; lang: "ar" | "en" };
 
 /** state: a platform's connection, shown as a small dot (on, stopped, off, by hand). */
 export type Item = { href: string; icon: string; label: string; count?: number; fab?: boolean; also?: string[]; state?: string; hint?: string };
@@ -19,7 +22,7 @@ function Links({ items, path }: { items: Item[]; path: string }) {
   ));
 }
 
-function Fold({ g, path }: { g: NavGroup; path: string }) {
+function Fold({ g, path, custom }: { g: NavGroup; path: string; custom?: NavCustom }) {
   const [open, setOpen] = useState(() => g.items.some((i) => active(path, i)));
   const count = g.items.reduce((s, i) => s + (i.count ?? 0), 0);
   return (
@@ -29,16 +32,16 @@ function Fold({ g, path }: { g: NavGroup; path: string }) {
         {!open && count ? <span className="count num">{count}</span> : null}
         <Icon name="chevron" size="sm" className="nav-chev" />
       </button>
-      <div className="nav-fold-body" inert={!open}><div><Links items={g.items} path={path} /></div></div>
+      <div className="nav-fold-body" inert={!open}><div><Links items={g.items} path={path} />{custom && <NavEditor {...custom} variant="rail" />}</div></div>
     </div>
   );
 }
 
-export function NavLinks({ groups }: { groups: NavGroup[] }) {
+export function NavLinks({ groups, custom }: { groups: NavGroup[]; custom?: NavCustom }) {
   const path = usePathname();
   return (
     <nav className="nav">
-      {groups.map((g, gi) => g.fold ? <Fold key={gi} g={g} path={path} /> : (
+      {groups.map((g, gi) => g.fold ? <Fold key={gi} g={g} path={path} custom={custom} /> : (
         <div key={gi} className="nav-group">
           {g.label && <span className="nav-label">{g.label}</span>}
           <Links items={g.items} path={path} />

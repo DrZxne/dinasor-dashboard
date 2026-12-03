@@ -22,6 +22,7 @@ const P: Record<string, React.ReactNode> = {
   close: <><path d="M6 6l12 12M18 6 6 18" /></>,
   chevron: <><path d="m10 6 6 6-6 6" /></>,
   filter: <><path d="M4 7h16M7 12h10M10 17h4" /></>,
+  pin: <><path d="M9.5 3.5h5l-.8 5.2 3.3 3.3v2H6.999v-2l3.3-3.3z" /><path d="M12 14v6.5" /></>,
   grid: <><rect x="4" y="4" width="6.5" height="6.5" rx="2" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="2" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="2" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2" /></>,
   refresh: <><path d="M19 12a7 7 0 1 1-2.1-5" /><path d="M19 4v4h-4" /></>,
   play: <><path d="M8.5 5.8v12.4a.6.6 0 0 0 .9.5l9.6-6.2a.6.6 0 0 0 0-1L9.4 5.3a.6.6 0 0 0-.9.5Z" /></>,

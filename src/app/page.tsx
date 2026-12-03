@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { Icon } from "@/components/Icon";
-import { TicketActions } from "@/components/TicketActions";
+import { NeedsQueue, type Ticket } from "@/components/NeedsQueue";
 import { pageCtx, PLATFORM_LABEL } from "@/lib/page";
 import { runtime } from "@/lib/runtime";
 import { needsYou, listPostsBetween, type NeedsYou, type Post } from "@/lib/repo";
@@ -14,7 +14,6 @@ const n = (v: number) => (v >= 100_000 ? compact.format(v) : nf.format(v));
 const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : "±"}${nf.format(Math.abs(v))}`;
 
 export const dynamic = "force-dynamic";
-const VISIBLE = 4;
 
 type T = ReturnType<typeof translator>;
 const TICKET_ICON: Record<NeedsYou["kind"], string> = { approve: "check", manual: "share", failed: "alert", missed: "clock", reconnect: "link" };
@@ -55,11 +54,20 @@ export default async function Today() {
   const items = needsYou(db);
   const posts = listPostsBetween(db, riyadhToIso(day, "00:00"), riyadhToIso(day, "23:59"));
   const pastCount = posts.filter((p) => p.scheduledAt <= now.toISOString()).length;
-  const drafts = items.filter((i) => i.kind === "approve").length;
   const canEdit = ctx.can("editor");
   const L = (ar: string, en: string) => (lang === "ar" ? ar : en);
   const h = home(db, ctx.user.id, now);
   const handle = (p: string) => ctx.lines.find((l) => l.platform === p)?.handle;
+  // The queue as plain data for the (client) list: the inbox first, then each thing that needs a person.
+  const tickets: Ticket[] = [
+    ...(ctx.inboxCount > 0 ? [{ key: "inbox", kind: "inbox" as const, icon: "send", what: `${t("nav_inbox")} · ${ctx.inboxCount}`, detail: "" }] : []),
+    ...items.map((it): Ticket => {
+      const { what, detail } = ticketText(it, t, lang);
+      return it.kind === "reconnect" ? { key: `r-${it.platform}`, kind: "reconnect", icon: TICKET_ICON.reconnect, what, detail }
+        : { key: `${it.kind}-${it.post.id}${it.kind === "manual" ? `-${it.platform}` : ""}`, kind: it.kind, icon: TICKET_ICON[it.kind], what, detail,
+          post: { id: it.post.id, version: it.post.version, tiktok: it.post.targets.some((x) => x.platform === "tiktok"), platform: it.kind === "manual" ? it.platform : undefined, mediaId: it.post.mediaIds[0] } };
+    }),
+  ];
   const changeText = (c: number | null, since: string | null) =>
     c === null ? L("نبدأ التتبع من اليوم", "Tracking starts today")
       : since ? `${signed(c)} ${L("منذ", "since")} ${fmt(lang, `${since}T12:00:00Z`, { day: "numeric", month: "short" })}` : `${signed(c)} ${L("هذا الأسبوع", "this week")}`;
@@ -102,44 +110,9 @@ export default async function Today() {
 
       <div className="today">
         <section aria-labelledby="needs">
-          <div className="section-title">
-            <h2 id="needs">{t("needs_you")}</h2>
-            {items.length ? <span className="badge num">{items.length}</span> : null}
-            {drafts > 0 && canEdit && <Link href="/review" className="btn quiet sm">{t("review_all")}<Icon name="chevron" size="sm" className="flip" /></Link>}
-          </div>
-          {items.length === 0 && ctx.inboxCount === 0 ? (
-            <div className="clear">
-              <img src="/brand/05-celebrate.png" alt="" />
-              <div><h2>{t("all_clear")}</h2><p>{t("all_clear_sub")}</p></div>
-            </div>
-          ) : (
-            <div className="tickets">
-              {ctx.inboxCount > 0 && (
-                <article className="ticket approve">
-                  <span className="t-ic"><Icon name="send" /></span>
-                  <span className="t-what">{t("nav_inbox")} · <span className="num">{ctx.inboxCount}</span></span>
-                  <span className="t-detail">{t("inbox_title")}</span>
-                  <div className="t-act"><Link href="/inbox" className="btn primary sm">{t("a_open")}</Link></div>
-                </article>
-              )}
-              {items.slice(0, VISIBLE).map((n, i) => {
-                const { what, detail } = ticketText(n, t, lang);
-                return (
-                  <article key={i} className={`ticket ${n.kind}`}>
-                    <span className="t-ic"><Icon name={TICKET_ICON[n.kind]} /></span>
-                    <span className="t-what">{what}</span>
-                    <span className="t-detail">{detail}</span>
-                    <TicketActions
-                      item={n.kind === "reconnect" ? { kind: "reconnect" } : { kind: n.kind, postId: n.post.id, version: n.post.version, platform: n.kind === "manual" ? n.platform : undefined, mediaId: n.post.mediaIds[0] }}
-                      canEdit={canEdit} isAdmin={ctx.can("admin")}
-                      labels={{ review: t("a_review"), share: t("a_share"), done: t("a_done"), publish: t("a_publish_now"), fix: t("a_fix"), open: t("a_open"), err: t("err_generic") }}
-                    />
-                  </article>
-                );
-              })}
-              {items.length > VISIBLE && <p className="muted">+{items.length - VISIBLE} · <Link href="/calendar">{t("more")}</Link></p>}
-            </div>
-          )}
+          <NeedsQueue lang={lang} canEdit={canEdit} isAdmin={ctx.can("admin")} tickets={tickets}
+            labels={{ review: t("a_review"), share: t("a_share"), done: t("a_done"), publish: t("a_publish_now"), fix: t("a_fix"), open: t("a_open"), err: t("err_generic") }}
+            t={{ needsYou: t("needs_you"), reviewAll: t("review_all"), allClear: t("all_clear"), allClearSub: t("all_clear_sub"), inboxTitle: t("inbox_title"), consent: t("tiktok_consent") }} />
         </section>
 
         <section aria-labelledby="todayposts" className="stack">

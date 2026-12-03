@@ -56,3 +56,15 @@ export function deleteTask(db: Db, id: number, by: User): void {
   db.prepare("DELETE FROM tasks WHERE id=?").run(id);
   logActivity(db, by.id, "task.delete", { type: "task", id: String(id) });
 }
+
+/** Several tasks at once: mark done, reopen or delete. */
+export function bulkTasks(db: Db, action: "done" | "open" | "delete", ids: number[], by: User, now = new Date()): number {
+  requireRole(by, "editor");
+  let n = 0;
+  for (const id of ids.slice(0, 200).map(Number).filter(Number.isInteger)) {
+    if (!getTask(db, id)) continue;
+    if (action === "delete") deleteTask(db, id, by); else updateTask(db, id, { status: action }, by, now);
+    n++;
+  }
+  return n;
+}

@@ -199,6 +199,18 @@ export function deletePost(db: Db, id: string, by: User): void {
   logActivity(db, by.id, "post.delete", { type: "post", id }, { caption: cur.caption.slice(0, 60) });
 }
 
+/** Several posts at once (the Home queue). Each goes on its own, so one that can't be approved doesn't stop the rest. */
+export function bulkPosts(db: Db, action: "approve" | "delete", items: { id: string; version: number }[], by: User): { done: number; failed: { id: string; message: string }[] } {
+  requireRole(by, "editor");
+  const failed: { id: string; message: string }[] = [];
+  let done = 0;
+  for (const it of items.slice(0, 100)) {
+    try { if (action === "approve") approvePost(db, String(it.id), Number(it.version), by); else deletePost(db, String(it.id), by); done++; }
+    catch (e) { failed.push({ id: String(it.id), message: (e as Error).message }); }
+  }
+  return { done, failed };
+}
+
 export type NeedsYou =
   | { kind: "approve"; post: Post }
   | { kind: "manual"; post: Post; platform: Platform }
