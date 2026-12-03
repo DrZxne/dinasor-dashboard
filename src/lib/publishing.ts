@@ -8,7 +8,8 @@ import { logActivity } from "./activity";
 /* ---------- calendar notes (e.g. "National Coffee Day", "Black Friday starts") ---------- */
 export type CalNote = { id: number; day: string; text: string; by: string | null };
 export function notesBetween(db: Db, from: string, to: string): CalNote[] {
-  return db.prepare("SELECT n.id, n.day, n.text, u.name by FROM cal_notes n LEFT JOIN users u ON u.id=n.created_by WHERE n.day>=? AND n.day<=? ORDER BY n.day, n.id").all(from, to) as CalNote[];
+  // Plain objects: the notes go to a client component.
+  return (db.prepare("SELECT n.id, n.day, n.text, u.name by FROM cal_notes n LEFT JOIN users u ON u.id=n.created_by WHERE n.day>=? AND n.day<=? ORDER BY n.day, n.id").all(from, to) as CalNote[]).map((r) => ({ ...r }));
 }
 export function addNote(db: Db, day: string, text: string, by: User, now = new Date()): CalNote {
   requireRole(by, "editor");

@@ -34,7 +34,9 @@ export default async function ComposePage({ searchParams }: { searchParams: Prom
   });
   const sets = getSets(db);
   const inSets = new Set(sets.flatMap((s) => s.tags.map((x) => x.toLowerCase())));
-  const media = sp.media && /^[\w-]+$/.test(sp.media) ? (db.prepare("SELECT id, mime FROM media WHERE id=?").get(sp.media) as { id: string; mime: string } | undefined) ?? null : null;
+  // A file picked from the library ("use in post"). Copied into a plain object: database rows can't be passed to the (client) composer as they are.
+  const row = sp.media && /^[\w-]+$/.test(sp.media) ? (db.prepare("SELECT id, mime FROM media WHERE id=?").get(sp.media) as { id: string; mime: string } | undefined) : undefined;
+  const media = row ? { id: row.id, mime: row.mime } : null;
   return (
     <Shell ctx={ctx}>
       <div className="page-head"><div><h1>{t("compose_title")}</h1></div></div>

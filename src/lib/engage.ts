@@ -199,7 +199,9 @@ export async function chatThread(db: Db, z: ZernioApi | null, id: string, limit 
 }
 
 export type SavedReply = { id: number; title: string; body: string };
-export const listSaved = (db: Db) => db.prepare("SELECT id, title, body FROM saved_replies ORDER BY title").all() as SavedReply[];
+/** Plain objects (not database rows): the list goes to the inbox, a client component. */
+export const listSaved = (db: Db): SavedReply[] =>
+  (db.prepare("SELECT id, title, body FROM saved_replies ORDER BY title").all() as SavedReply[]).map((r) => ({ id: r.id, title: r.title, body: r.body }));
 export function addSaved(db: Db, title: string, body: string, by: User, now = new Date()): SavedReply {
   requireRole(by, "editor");
   if (!title.trim() || !body.trim()) throw new Error("Write a title and the reply");

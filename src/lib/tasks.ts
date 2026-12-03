@@ -31,7 +31,8 @@ export const getTask = (db: Db, id: number) => (db.prepare(`${SELECT} WHERE t.id
 export function listTasks(db: Db, view: "mine" | "open" | "done", me: string): Task[] {
   const where = view === "mine" ? "t.status='open' AND t.assignee=?" : view === "open" ? "t.status='open'" : "t.status='done'";
   const order = view === "done" ? "t.done_at DESC" : "CASE WHEN t.due IS NULL THEN 1 ELSE 0 END, t.due, t.created_at DESC";
-  return db.prepare(`${SELECT} WHERE ${where} ORDER BY ${order} LIMIT 200`).all(...(view === "mine" ? [me] : [])) as Task[];
+  // Spread into plain objects: database rows have no prototype and can't be passed to client components.
+  return (db.prepare(`${SELECT} WHERE ${where} ORDER BY ${order} LIMIT 200`).all(...(view === "mine" ? [me] : [])) as Task[]).map((r) => ({ ...r }));
 }
 
 export const openTaskCount = (db: Db, me: string) => (db.prepare("SELECT COUNT(*) n FROM tasks WHERE status='open' AND assignee=?").get(me) as { n: number }).n;

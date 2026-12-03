@@ -24,8 +24,9 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
     const c = getCampaign(db, Number(sp.id));
     if (c) {
       const s = campaignStats(db, c.id);
-      const recent = db.prepare("SELECT remote_id id, platform, caption, thumbnail, published_at publishedAt, campaign_id campaignId FROM library ORDER BY published_at DESC LIMIT 40").all() as
-        { id: string; platform: string; caption: string; thumbnail: string | null; publishedAt: string | null; campaignId: number | null }[];
+      // Plain objects: the list goes to a client component.
+      const recent = (db.prepare("SELECT remote_id id, platform, caption, thumbnail, published_at publishedAt, campaign_id campaignId FROM library ORDER BY published_at DESC LIMIT 40").all() as
+        { id: string; platform: string; caption: string; thumbnail: string | null; publishedAt: string | null; campaignId: number | null }[]).map((r) => ({ ...r }));
       return (
         <Shell ctx={ctx}>
           <div className="page-head">
