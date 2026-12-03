@@ -527,6 +527,7 @@ a.row:hover { background: var(--surface-2); }
 .reply-box textarea { border: 0; background: transparent; resize: vertical; min-height: 64px; padding: 4px 4px; line-height: 1.6; outline: none; width: 100%; }
 .reply-box .actions-bar { justify-content: space-between; }
 .why { font-size: .8rem; color: var(--muted); }
+.tt-window { display: flex; align-items: center; gap: 6px; font-size: .78rem; }
 
 /* Split view: the chat list beside the whole open chat */
 .main:has(.chat-split) { max-width: 1680px; }

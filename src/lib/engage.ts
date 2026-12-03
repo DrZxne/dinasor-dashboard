@@ -1,7 +1,7 @@
 // Smart Inbox extras: filters, assign, tags, complete/reopen (single and bulk), collision detection,
 // contact history and saved replies.
 import type { Db } from "./db";
-import { getItem, dmPicture, type InboxItem, type InboxStatus } from "./inbox";
+import { getItem, dmPicture, dmPictures, TIKTOK_DM_REPLIES, TIKTOK_DM_WINDOW_H, type InboxItem, type InboxStatus } from "./inbox";
 import type { ZernioApi } from "./zernio-api";
 import { requireRole, type User } from "./users";
 import { logActivity } from "./activity";
@@ -162,17 +162,28 @@ type ChatRow = { id: string; text: string; reply: string | null; created_at: str
 
 /** The whole conversation behind a card, oldest first. DMs come live from Zernio (both sides, replies sent from the phone too);
  *  what we saved is the fallback. Comments: this person's comments on the same post, with our replies. */
-export async function chatThread(db: Db, z: ZernioApi | null, id: string, limit = 50): Promise<{ msgs: ChatMsg[]; live: boolean }> {
+/** TikTok DMs: replies left in the window that opens with the customer's last message (10 within 48 h). */
+export type ReplyWindow = { left: number; closesAt: string };
+export function tiktokWindow(msgs: ChatMsg[]): ReplyWindow | null {
+  const lastIn = [...msgs].reverse().find((m) => m.dir === "in");
+  if (!lastIn) return null;
+  const used = msgs.filter((m) => m.dir === "out" && m.at > lastIn.at).length;
+  return { left: Math.max(0, TIKTOK_DM_REPLIES - used), closesAt: new Date(Date.parse(lastIn.at) + TIKTOK_DM_WINDOW_H * 3600_000).toISOString() };
+}
+
+export async function chatThread(db: Db, z: ZernioApi | null, id: string, limit = 50): Promise<{ msgs: ChatMsg[]; live: boolean; window: ReplyWindow | null }> {
   const it = getItem(db, id);
-  if (!it) return { msgs: [], live: false };
+  if (!it) return { msgs: [], live: false, window: null };
+  const win = (msgs: ChatMsg[]) => (it.platform === "tiktok" && it.kind === "dm" ? tiktokWindow(msgs) : null);
   const dm = it.kind === "dm" && !!it.conversationId;
   if (dm && z) {
     try {
       const msgs = (await z.messages(it.conversationId!, it.accountId, limit)).map((m): ChatMsg => {
-        const picture = it.platform === "instagram" ? dmPicture(m) : null;
+        const picture = dmPictures(it.platform) ? dmPicture(m) : null;
         return { id: m.id, dir: m.direction === "outgoing" ? "out" : "in", text: m.message || (picture ? "" : "📎"), at: m.createdAt, picture };
       });
-      return { msgs: msgs.sort((a, b) => a.at.localeCompare(b.at)), live: true };
+      msgs.sort((a, b) => a.at.localeCompare(b.at));
+      return { msgs, live: true, window: win(msgs) };
     } catch { /* Zernio unreachable: show what we saved */ }
   }
   const cols = "id, text, reply, created_at, replied_at, post_picture";
@@ -183,7 +194,8 @@ export async function chatThread(db: Db, z: ZernioApi | null, id: string, limit 
     { id: r.id, dir: "in", text: dm && r.post_picture && r.text === "📷" ? "" : r.text, at: r.created_at, picture: dm ? r.post_picture : null },
     ...(r.reply ? [{ id: `${r.id}:reply`, dir: "out" as const, text: r.reply, at: r.replied_at ?? r.created_at }] : []),
   ]);
-  return { msgs: msgs.sort((a, b) => a.at.localeCompare(b.at)), live: false };
+  msgs.sort((a, b) => a.at.localeCompare(b.at));
+  return { msgs, live: false, window: win(msgs) };
 }
 
 export type SavedReply = { id: number; title: string; body: string };

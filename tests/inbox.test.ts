@@ -24,7 +24,7 @@ function fakeZ(sent: unknown[] = []): ZernioApi {
       { id: `${postId}-c2`, message: "شكرًا", createdTime: recent, from: { username: "dinasorapp", isOwner: true } },
       { id: `${postId}-old`, message: "قديم", createdTime: "2026-10-01T00:00:00.000Z", from: { username: "x" } },
     ],
-    conversations: async () => [{ id: "CV1", platform: "instagram", accountId: "IG", participantUsername: "lolwa", participantName: "Lolwa" }],
+    conversations: async (acc: string) => (acc === "IG" ? [{ id: "CV1", platform: "instagram", accountId: "IG", participantUsername: "lolwa", participantName: "Lolwa" }] : []),
     messages: async () => [
       { id: "M1", conversationId: "CV1", message: "الكود ما اشتغل 😡", direction: "incoming", createdAt: recent },
       { id: "M0", conversationId: "CV1", message: "أهلين", direction: "outgoing", createdAt: recent },
@@ -81,6 +81,35 @@ describe("inbox", () => {
     expect(done).toMatchObject({ status: "sent", repliedBy: admin.id, reply: "نعتذر منك، أرسل لنا اسم المقهى 🙏" });
     expect(sent[0]).toEqual(["dm", "CV1", "IG", "نعتذر منك، أرسل لنا اسم المقهى 🙏", `reply:${dm.id}`]);
     await expect(sendReply(db, z, dm.id, "مرة ثانية", admin, NOW)).rejects.toThrow();
+  });
+});
+
+describe("tiktok messages", () => {
+  const tiktokZ = (conversations: (acc: string) => Promise<unknown[]>) => ({
+    ...fakeZ(), conversations,
+    messages: async (conv: string) => (conv === "TV1" ? [
+      { id: "T2", conversationId: "TV1", message: "صح", direction: "incoming", createdAt: recent },
+      { id: "T1", conversationId: "TV1", direction: "incoming", createdAt: recent, attachments: [{ type: "image", url: "https://cdn.example/t.jpg" }] },
+      { id: "T0", conversationId: "TV1", message: "حياك", direction: "outgoing", createdAt: recent },
+    ] : []),
+  }) as unknown as ZernioApi;
+
+  it("imports TikTok DMs (text and pictures) next to Instagram ones", async () => {
+    const z = tiktokZ(async (acc) => (acc === "TT" ? [{ id: "TV1", platform: "tiktok", accountId: "TT", participantName: "hnouv11" }] : []));
+    const r = await syncInbox(db, z, null, NOW);
+    expect(r.errors).toEqual([]);
+    const dms = listInbox(db, "needs").filter((i) => i.platform === "tiktok" && i.kind === "dm");
+    expect(dms.map((d) => [d.id, d.author, d.text, d.postPicture])).toEqual(expect.arrayContaining([
+      ["tiktok:m:T2", "hnouv11", "صح", null], ["tiktok:m:T1", "hnouv11", "📷", "https://cdn.example/t.jpg"],
+    ]));
+    expect(dms).toHaveLength(2);
+  });
+
+  it("a TikTok refusal is explained and does not hide TikTok comments", async () => {
+    const z = tiktokZ(async (acc) => { if (acc === "TT") throw new Error("Zernio: PLATFORM_LIMITATION"); return []; });
+    const r = await syncInbox(db, z, null, NOW);
+    expect(r.errors).toEqual(["tiktok messages: TikTok messages need the account reconnected in Zernio (Business connection) and a TikTok Business account"]);
+    expect(listInbox(db, "needs").filter((i) => i.platform === "tiktok" && i.kind === "comment")).toHaveLength(1);
   });
 });
 

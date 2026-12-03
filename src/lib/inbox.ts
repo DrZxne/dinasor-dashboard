@@ -60,22 +60,35 @@ export function dmPicture(m: ZMessage): string | null {
   return null;
 }
 
-/** New DMs from one account's conversations (Instagram or WhatsApp). */
-async function pullDms(db: Db, z: ZernioApi, platform: "instagram" | "whatsapp", accountId: string, since: string, now: Date, rep: SyncReport) {
+/** Customer pictures we can show (Instagram, TikTok). WhatsApp media links need the API key. */
+export const dmPictures = (platform: Channel) => platform === "instagram" || platform === "tiktok";
+
+/** New DMs from one account's conversations (Instagram, TikTok or WhatsApp). */
+async function pullDms(db: Db, z: ZernioApi, platform: "instagram" | "tiktok" | "whatsapp", accountId: string, since: string, now: Date, rep: SyncReport) {
   const key = `inbox_dm_since_${accountId}`;
   const dmSince = getSetting(db, key) ?? since;
   for (const conv of await z.conversations(accountId, dmSince)) {
     for (const m of await z.messages(conv.id, accountId)) {
-      const pic = platform === "instagram" ? dmPicture(m) : null;
+      const pic = dmPictures(platform) ? dmPicture(m) : null;
       if (m.direction !== "incoming" || (!m.message && !pic) || m.createdAt < since) continue;
       // Picture links expire: refresh them on items we already have.
       if (pic) db.prepare("UPDATE inbox SET post_picture=? WHERE id=?").run(pic, `${platform}:m:${m.id}`);
-      const author = platform === "whatsapp" ? (conv.whatsappUsername ?? conv.participantId ?? conv.participantUsername ?? null) : (conv.participantUsername ?? null);
+      const author = platform === "whatsapp" ? (conv.whatsappUsername ?? conv.participantId ?? conv.participantUsername ?? null)
+        : platform === "tiktok" ? (conv.participantUsername ?? conv.participantName ?? null) : (conv.participantUsername ?? null);
       if (insert(db, { id: `${platform}:m:${m.id}`, kind: "dm", platform, accountId, postId: null, commentId: null, conversationId: conv.id,
         author, authorName: conv.participantName ?? m.senderName ?? null, text: m.message || "📷", postCaption: null, postPicture: pic, permalink: conv.url ?? null, createdAt: m.createdAt })) rep.added++;
     }
   }
   setSetting(db, key, now.toISOString());
+}
+
+/** TikTok's DM rules, in words the team can act on (docs.zernio.com/platforms/tiktok/inbox). */
+export const TIKTOK_DM_REPLIES = 10;
+export const TIKTOK_DM_WINDOW_H = 48;
+export function tiktokDmError(msg: string): string {
+  if (/PLATFORM_LIMITATION|developer app/i.test(msg)) return "TikTok messages need the account reconnected in Zernio (Business connection) and a TikTok Business account";
+  if (/window|48|limit|exceed|too many/i.test(msg)) return `TikTok only allows ${TIKTOK_DM_REPLIES} replies within ${TIKTOK_DM_WINDOW_H} hours of the customer's last message`;
+  return msg;
 }
 
 /** WhatsApp only: called by the webhook so customers get an answer in seconds, not minutes. */
@@ -108,6 +121,11 @@ export async function syncInbox(db: Db, z: ZernioApi, ai: Ai | null, now = new D
       }
       if (acc.platform === "instagram") await pullDms(db, z, "instagram", acc.accountId, since, now, rep);
     } catch (e) { rep.errors.push(`${acc.platform}: ${(e as Error).message}`); }
+    // TikTok DMs on their own: a refusal there (personal account, old connection) must not hide the comments above.
+    if (acc.platform === "tiktok") {
+      try { await pullDms(db, z, "tiktok", acc.accountId, since, now, rep); }
+      catch (e) { rep.errors.push(`tiktok messages: ${tiktokDmError((e as Error).message)}`); }
+    }
   }
   const wa = getWaAccount(db);
   if (wa) {
@@ -193,7 +211,8 @@ export async function sendReply(db: Db, z: ZernioApi, id: string, text: string, 
   if (!body) throw new Error("Write a reply first");
   try { await deliver(db, z, it, body, by.id, now); }
   catch (e) {
-    const msg = it.platform === "whatsapp" ? waError((e as Error).message) : (e as Error).message;
+    const raw = (e as Error).message;
+    const msg = it.platform === "whatsapp" ? waError(raw) : it.platform === "tiktok" && it.kind === "dm" ? tiktokDmError(raw) : raw;
     db.prepare("UPDATE inbox SET status='failed', error=? WHERE id=?").run(msg, id);
     throw new Error(msg);
   }

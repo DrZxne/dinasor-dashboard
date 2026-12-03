@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { openDb, type Db } from "@/lib/db";
 import { createAdmin, type User } from "@/lib/users";
-import { inboxStream, inboxCounts, complete, assign, setTags, chatThread } from "@/lib/engage";
+import { inboxStream, inboxCounts, complete, assign, setTags, chatThread, tiktokWindow, type ChatMsg } from "@/lib/engage";
 import { sendReply, getItem, inboxWaiting } from "@/lib/inbox";
 import type { ZernioApi } from "@/lib/zernio-api";
 
@@ -86,5 +86,22 @@ describe("the whole chat for the split view", () => {
     const { msgs } = await chatThread(db, null, "k2");
     expect(msgs.map((m) => `${m.dir}:${m.text}`)).toEqual(["in:وين الفروع؟", "out:كل المقاهي في التطبيق ☕", "in:تمام"]);
     expect((await chatThread(db, null, "nope")).msgs).toEqual([]);
+  });
+});
+
+describe("TikTok reply window", () => {
+  const msg = (dir: "in" | "out", at: string): ChatMsg => ({ id: `${dir}${at}`, dir, text: "x", at });
+  it("10 replies within 48 h of their last message; a new message opens a new window", () => {
+    const outs = Array.from({ length: 3 }, (_, i) => msg("out", `2026-12-01T10:0${i}:00.000Z`));
+    expect(tiktokWindow([msg("out", "2026-11-30T09:00:00.000Z"), msg("in", "2026-12-01T09:00:00.000Z"), ...outs]))
+      .toEqual({ left: 7, closesAt: "2026-12-03T09:00:00.000Z" });
+    expect(tiktokWindow([...outs, msg("in", "2026-12-01T11:00:00.000Z")])).toEqual({ left: 10, closesAt: "2026-12-03T11:00:00.000Z" });
+    expect(tiktokWindow([msg("out", "2026-12-01T10:00:00.000Z")])).toBeNull();
+  });
+
+  it("only TikTok DMs carry a window", async () => {
+    db.prepare("INSERT INTO inbox(id,kind,platform,account_id,conversation_id,author,text,created_at,status) VALUES('tt1','dm','tiktok','TT','TC','hnouv11','صح','2026-12-01T09:00:00.000Z','new')").run();
+    expect((await chatThread(db, null, "tt1")).window).toEqual({ left: 10, closesAt: "2026-12-03T09:00:00.000Z" });
+    expect((await chatThread(db, null, "m3")).window).toBeNull();
   });
 });

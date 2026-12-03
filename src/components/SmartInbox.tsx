@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "./Icon";
 import { translator, fmt, locale, riyadhDay, type Lang } from "@/lib/i18n";
-import type { Row, SavedReply, ChatMsg } from "@/lib/engage";
+import type { Row, SavedReply, ChatMsg, ReplyWindow } from "@/lib/engage";
 import type { ChatMode } from "@/lib/whatsapp";
 
 const PL: Record<string, string> = { instagram: "Instagram", tiktok: "TikTok", x: "X", snapchat: "Snapchat", whatsapp: "WhatsApp" };
@@ -117,6 +117,7 @@ function Chat({ it, lang, canEdit, users, saved, replyingName, me, mode, waBot, 
   const [tagging, setTagging] = useState(false);
   const [tagText, setTagText] = useState("");
   const [msgs, setMsgs] = useState<ChatMsg[] | null>(null);
+  const [win, setWin] = useState<ReplyWindow | null>(null);
   const beat = useRef<ReturnType<typeof setInterval> | null>(null);
   const body = useRef<HTMLDivElement>(null);
   const open = OPEN.has(it.status);
@@ -132,7 +133,7 @@ function Chat({ it, lang, canEdit, users, saved, replyingName, me, mode, waBot, 
   const load = useCallback(async () => {
     const r = await fetch(`/api/inbox/${encodeURIComponent(it.id)}/chat`).catch(() => null);
     const j = r?.ok ? await r.json().catch(() => null) : null;
-    if (Array.isArray(j?.msgs)) setMsgs(j.msgs);
+    if (Array.isArray(j?.msgs)) { setMsgs(j.msgs); setWin(j.window ?? null); }
   }, [it.id]);
   useEffect(() => {
     load();
@@ -166,6 +167,9 @@ function Chat({ it, lang, canEdit, users, saved, replyingName, me, mode, waBot, 
     await load();
   });
   const assignee = users.find((u) => u.id === it.assignee);
+  // TikTok DMs: 10 replies within 48 h of their last message; after that TikTok refuses until they write again.
+  const hoursLeft = win ? Math.ceil((Date.parse(win.closesAt) - Date.now()) / 3600_000) : 0;
+  const blocked = !!win && (hoursLeft <= 0 || win.left <= 0);
 
   // Day separators: Today / Yesterday / the date.
   const today = riyadhDay(new Date());
@@ -244,7 +248,7 @@ function Chat({ it, lang, canEdit, users, saved, replyingName, me, mode, waBot, 
           <div key={m.id} className="chat-line">
             {(i === 0 || riyadhDay(shown[i - 1].at) !== riyadhDay(m.at)) && <span className="chat-day" suppressHydrationWarning>{dayLabel(m.at)}</span>}
             <div className={`cmsg ${m.dir}`}>
-              {m.picture && <img className="cmsg-pic" src={m.picture} alt={L("صورة مرسلة", "Sent picture")} loading="lazy" referrerPolicy="no-referrer" />}
+              {m.picture && <img className="cmsg-pic" src={m.picture} alt={L("صورة مرسلة", "Sent picture")} loading="lazy" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.hidden = true; }} />}
               {m.text && <p className={`bubble${m.dir === "out" ? " me" : ""}`} dir="auto">{m.text}</p>}
               <time className="num" dateTime={m.at}>{fmt(lang, m.at, { hour: "2-digit", minute: "2-digit", hour12: false })}</time>
             </div>
@@ -264,12 +268,17 @@ function Chat({ it, lang, canEdit, users, saved, replyingName, me, mode, waBot, 
         )}
         {other && open && <p className="collide" role="status"><Icon name="user" size="sm" />{L(`${other} يرد على هذه الرسالة الآن`, `${other} is replying to this right now`)}</p>}
         {it.reason && it.status === "needs_owner" && <p className="why" title={it.reason}>{lang === "ar" ? `يحتاجك: ${CAT[it.category ?? ""]?.[0] ?? "غير واضح"}` : it.reason}</p>}
+        {canEdit && open && win && (blocked
+          ? <p className="alert bad" role="status">{hoursLeft <= 0
+            ? L("انتهت مهلة الرد في تيك توك (48 ساعة). تقدر ترد إذا راسلك مرة ثانية.", "TikTok's 48-hour reply window has closed. You can reply once they message again.")
+            : L("استخدمت الردود العشرة المسموحة في تيك توك. تقدر ترد إذا راسلك مرة ثانية.", "You've used TikTok's 10 replies. You can reply once they message again.")}</p>
+          : <p className="tt-window muted num" role="status"><Icon name="clock" size="sm" />{L(`باقي ${win.left} من 10 ردود في تيك توك · تنتهي المهلة بعد ${hoursLeft} ساعة`, `${win.left} of 10 TikTok replies left · window closes in ${hoursLeft}h`)}</p>)}
         {err && <p className="alert bad" role="alert">{err}</p>}
         {note && <p className="alert ok" role="status">{note}</p>}
         {canEdit && open && (
           <div className="reply-box">
             <textarea value={text} onChange={(e) => setText(e.target.value)} onFocus={startTyping} dir="auto" placeholder={L("اكتب ردك…", "Write a reply…")}
-              onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && text.trim() && !busy) send(); }} />
+              onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && text.trim() && !busy && !blocked) send(); }} />
             <div className="actions-bar">
               {saved.length > 0 && (
                 <select className="saved-pick" value="" onChange={(e) => { const s = saved.find((x) => String(x.id) === e.target.value); if (s) setText((v) => (v.trim() ? `${v.trim()}\n${s.body}` : s.body)); }} aria-label={L("ردود محفوظة", "Saved replies")}>
@@ -279,7 +288,7 @@ function Chat({ it, lang, canEdit, users, saved, replyingName, me, mode, waBot, 
               )}
               <span className="spacer" />
               <button className="btn quiet sm" disabled={busy} onClick={() => run(async () => { await act("complete"); onDone(); })}><Icon name="check" size="sm" />{L("اكتمل", "Complete")}</button>
-              <button className="btn primary sm" disabled={busy || !text.trim()} onClick={send}><Icon name="send" size="sm" className="flip" />{t("send")}</button>
+              <button className="btn primary sm" disabled={busy || !text.trim() || blocked} onClick={send}><Icon name="send" size="sm" className="flip" />{t("send")}</button>
             </div>
           </div>
         )}
