@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { Icon } from "@/components/Icon";
 import { SmartInbox } from "@/components/SmartInbox";
+import { FilterMenu } from "@/components/FilterMenu";
 import { pageCtx } from "@/lib/page";
 import { runtime } from "@/lib/runtime";
 import { autoSendAllowed } from "@/lib/inbox";
@@ -58,6 +59,12 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
       </nav>
       <div className="inbox-layout">
         <aside className="filters" aria-label={L("الفلاتر", "Filters")}>
+          <FilterMenu label={L("الفلتر", "Filter")} summary={[
+            { open: L("مفتوحة", "Open"), done: L("مكتملة", "Completed"), all: L("الكل", "All") }[f.st ?? "open"],
+            f.who === "me" ? L("لي", "Mine") : f.who === "none" ? L("بدون مسؤول", "Unassigned") : null,
+            f.type === "comment" ? L("تعليقات", "Comments") : f.type === "dm" ? L("رسائل خاصة", "DMs") : null,
+            f.tag ?? null,
+          ].filter(Boolean).join(" · ")}>
           <div className="fgroup">
             <span className="flabel">{L("الحالة", "Status")}</span>
             {opt(L("مفتوحة", "Open"), href({ st: undefined }), f.st === "open", counts.open)}
@@ -90,6 +97,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
               {tags.map((tg) => opt(<><Icon name="tag" size="sm" />{tg}</>, href({ tag: tg }), f.tag === tg))}
             </div>
           )}
+          </FilterMenu>
         </aside>
         <SmartInbox lang={lang} canEdit={ctx.can("editor")} me={user.id} users={users} saved={listSaved(db)} replying={activeReplies(db)}
           items={items.map((i) => ({ ...i }))} waBot={waSettings(db).bot} initial={f.id}

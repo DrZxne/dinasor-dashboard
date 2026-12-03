@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "./Icon";
+import { useConfirm } from "./Confirm";
 import { translator, type Lang } from "@/lib/i18n";
 import type { Line } from "@/lib/page";
 
@@ -19,6 +20,7 @@ export function Connections({ lang, isAdmin, lines, keys, redirects, bundleSet =
   const [vals, setVals] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ kind: "ok" | "bad"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [ask, dialog] = useConfirm();
 
   async function send(url: string, method: string, body?: unknown, ok?: string) {
     setBusy(true); setMsg(null);
@@ -44,6 +46,7 @@ export function Connections({ lang, isAdmin, lines, keys, redirects, bundleSet =
 
   return (
     <>
+      {dialog}
       <section className="panel">
         <h2>{t("connections")}</h2>
         <div className="rows">
@@ -56,7 +59,7 @@ export function Connections({ lang, isAdmin, lines, keys, redirects, bundleSet =
               <div className="r-act">
                 <span className={`chip ${CHIP[l.state]}`}><span className="dot" />{t(STATE_KEY[l.state])}</span>
                 {action(l)}
-                {isAdmin && l.state !== "off" && l.state !== "hand" && <button className="btn sm quiet danger" disabled={busy} onClick={() => confirm(`${t("disconnect")} ${LABEL[l.platform]}?`) && send(`/api/connections?platform=${l.platform}`, "DELETE")}>{t("disconnect")}</button>}
+                {isAdmin && l.state !== "off" && l.state !== "hand" && <button className="btn sm quiet danger" disabled={busy} onClick={async () => { if (await ask({ title: `${t("disconnect")} ${LABEL[l.platform]}?`, body: L("يتوقف النشر والرسائل على هذا الحساب حتى تربطه من جديد.", "Posting and messages stop on this account until you connect it again."), ok: t("disconnect"), cancel: t("cancel"), danger: true })) send(`/api/connections?platform=${l.platform}`, "DELETE"); }}>{t("disconnect")}</button>}
               </div>
             </div>
           ))}

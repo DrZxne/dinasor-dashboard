@@ -4,9 +4,12 @@ import { NavLinks, TabBar, type NavGroup } from "./Nav";
 import { PrefsSwitch } from "./PrefsSwitch";
 import { LineStatus } from "./LineStatus";
 import type { PageCtx } from "@/lib/page";
+import { runtime } from "@/lib/runtime";
+import { shownNets, NET_LABEL } from "@/lib/platform";
 
 export function Shell({ ctx, children }: { ctx: PageCtx; children: React.ReactNode }) {
   const { t, user } = ctx;
+  const nets = shownNets(runtime().db, ctx.lines);
   const groups: NavGroup[] = [
     { items: [{ href: "/", icon: "today", label: t("nav_today"), count: ctx.needsCount }] },
     { label: t("g_engage"), items: [
@@ -21,6 +24,8 @@ export function Shell({ ctx, children }: { ctx: PageCtx; children: React.ReactNo
       { href: "/facts", icon: "note", label: t("nav_facts") },
     ] },
     { label: t("g_analyze"), items: [{ href: "/overview", icon: "chart", label: t("nav_reports"), also: ["/reports"] }] },
+    // One page per platform: its numbers, every post, its comments and DMs.
+    { label: ctx.lang === "ar" ? "المنصات" : "Platforms", items: nets.map((n) => ({ href: `/platforms/${n}`, icon: n, label: NET_LABEL[n] })) },
     { label: t("g_workspace"), items: [
       { href: "/team", icon: "team", label: t("nav_team") },
       { href: "/activity", icon: "history", label: t("nav_activity") },

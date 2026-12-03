@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "./Icon";
+import { useConfirm } from "./Confirm";
 import { fmt, type Lang } from "@/lib/i18n";
 import type { Asset } from "@/lib/publishing";
 
@@ -12,6 +13,7 @@ function Card({ a, lang, canEdit }: { a: Asset; lang: Lang; canEdit: boolean }) 
   const [name, setName] = useState(a.name ?? "");
   const [tags, setTags] = useState(a.tags.join(", "));
   const [saved, setSaved] = useState(false);
+  const [ask, dialog] = useConfirm();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const video = a.mime.startsWith("video/");
@@ -20,7 +22,8 @@ function Card({ a, lang, canEdit }: { a: Asset; lang: Lang; canEdit: boolean }) 
     if (r.ok) { setSaved(true); setTimeout(() => setSaved(false), 1500); router.refresh(); }
   }
   async function remove() {
-    if (!confirm(a.uses ? L("هذا الملف مستخدم في منشورات منشورة. سيختفي من معاينتها هنا فقط. تحذفه؟", "This file is in published posts. It will only disappear from their preview here. Delete it?") : L("تحذف هذا الملف من المكتبة؟", "Delete this file from the library?"))) return;
+    if (!(await ask({ title: L("تحذف هذا الملف من المكتبة؟", "Delete this file from the library?"), danger: true, ok: L("حذف", "Delete"), cancel: L("إلغاء", "Cancel"),
+      body: a.uses ? L("هذا الملف مستخدم في منشورات منشورة. سيختفي من معاينتها هنا فقط.", "This file is in published posts. It will only disappear from their preview here.") : undefined }))) return;
     setBusy(true); setErr("");
     const r = await fetch(`/api/assets/${a.id}`, { method: "DELETE" });
     const j = await r.json().catch(() => ({}));
@@ -34,6 +37,7 @@ function Card({ a, lang, canEdit }: { a: Asset; lang: Lang; canEdit: boolean }) 
   const dirty = name !== (a.name ?? "") || tags !== a.tags.join(", ");
   return (
     <figure className="asset">
+      {dialog}
       <a className="aframe" href={`/media/${a.id}`} target="_blank" rel="noreferrer">
         {video ? <video src={`/media/${a.id}`} muted preload="metadata" playsInline /> : <img src={`/media/${a.id}`} alt={a.name ?? ""} loading="lazy" />}
         {video && <span className="abadge"><Icon name="play" size="sm" />{L("فيديو", "Video")}</span>}

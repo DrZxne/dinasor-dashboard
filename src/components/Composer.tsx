@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "./Icon";
+import { Pick } from "./Pick";
 import { DatePicker, TimePicker } from "./DatePicker";
 import { translator, riyadhToIso, type Lang } from "@/lib/i18n";
 import { findEvergreenIssues } from "@/lib/evergreen";
@@ -75,12 +76,14 @@ export function Composer({ lang, templates, defaultDay, defaultTime, usable, cam
   const t = translator(lang);
   const L = (pair: [string, string]) => (lang === "ar" ? pair[0] : pair[1]);
   const router = useRouter();
-  const [kind, setKind] = useState<PostKind>("story");
+  // Reels are what we post most, so a new post starts as a reel (an image picked from the library starts as a story, as before).
+  const startKind: PostKind = initialMedia && !initialMedia.mime.startsWith("video/") ? "story" : "reel";
+  const [kind, setKind] = useState<PostKind>(startKind);
   const defaults = (k: PostKind) => targetsFor(k).filter((p) => usable.includes(p));
-  const [platforms, setPlatforms] = useState<Platform[]>(defaults("story"));
-  const [mode, setMode] = useState<"template" | "upload">(initialMedia ? "upload" : "template");
-  const [tplId, setTplId] = useState("story-fact");
-  const [fields, setFields] = useState<Record<string, string>>(DEFAULTS["story-fact"]);
+  const [platforms, setPlatforms] = useState<Platform[]>(defaults(startKind));
+  const [mode, setMode] = useState<"template" | "upload">(initialMedia || startKind === "reel" ? "upload" : "template");
+  const [tplId, setTplId] = useState(TPL_FOR[startKind][0]);
+  const [fields, setFields] = useState<Record<string, string>>(DEFAULTS[TPL_FOR[startKind][0]] ?? {});
   const [photo, setPhoto] = useState<Media | null>(null);
   const [media, setMedia] = useState<Media | null>(initialMedia);
   const [campaignId, setCampaignId] = useState<number | "">("");
@@ -366,12 +369,10 @@ export function Composer({ lang, templates, defaultDay, defaultTime, usable, cam
             </div>
           )}
           {campaigns.length > 0 && (
-            <label className="field"><span>{L(["الحملة", "Campaign"])}</span>
-              <select className="select" value={campaignId} onChange={(e) => setCampaignId(e.target.value ? Number(e.target.value) : "")}>
-                <option value="">{L(["بدون حملة", "No campaign"])}</option>
-                {campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-            </label>
+            <div className="field"><span>{L(["الحملة", "Campaign"])}</span>
+              <Pick label={L(["الحملة", "Campaign"])} icon="flag" value={String(campaignId)} onChange={(v) => setCampaignId(v ? Number(v) : "")}
+                options={[{ value: "", label: L(["بدون حملة", "No campaign"]) }, ...campaigns.map((c) => ({ value: String(c.id), label: c.name }))]} />
+            </div>
           )}
           {platforms.includes("tiktok") && <label className="check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />{t("tiktok_consent")}</label>}
           {msg && <p className={`alert ${msg.kind}`} role="alert">{msg.text}</p>}

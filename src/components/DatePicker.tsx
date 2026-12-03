@@ -15,7 +15,7 @@ const todayStr = () => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0
 const shift = (month: string, n: number) => { const x = at(`${month}-01`); x.setUTCMonth(x.getUTCMonth() + n); return iso(x).slice(0, 7); };
 
 /** Closes a pop-up on outside click or Escape. */
-function useDismiss(open: boolean, close: () => void) {
+export function useDismiss(open: boolean, close: () => void) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;

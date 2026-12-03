@@ -85,7 +85,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           );
         })}
       </div>
-      <p className="views-note">
+      <details className="views-note"><summary>{L("كيف نحسب هذه الأرقام", "How these numbers are counted")}</summary><p>
         {L("مشاهدات المنشورات: كل مشاهدة وصلت لحساباتك في هذه الفترة، ومنها مشاهدات المنشورات القديمة، كما يحسبها تيك توك وإنستغرام",
           "Post views: every view your accounts got in this period, old posts included, as TikTok and Instagram count them")}
         {s.viewsUpTo ? L(` (حتى ${fmtDay(lang, s.viewsUpTo, { day: "numeric", month: "short" })}، فالتطبيقات تتأخر يومًا أو يومين). `, ` (up to ${fmtDay(lang, s.viewsUpTo, { day: "numeric", month: "short" })}; the apps run a day or two behind). `) : ". "}
@@ -94,7 +94,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           `Likes, comments and shares count posts published in the period; those posts have ${n(s.total.postViews)} views.`)}
         {fromPosts.length > 0 && ` ${L(`${fromPosts.map((r) => PLATFORM_LABEL[r.platform]).join(" و")}: أرقامه اليومية لا تغطي هذه الفترة بعد، فمشاهداته هنا للمنشورات التي نُشرت فيها.`,
           `${fromPosts.map((r) => PLATFORM_LABEL[r.platform]).join(" and ")}: daily figures don't cover this period yet, so its views here are for posts published in it.`)}`}
-      </p>
+      </p></details>
 
       {at.posts > 0 && (
         <p className="all-time num">

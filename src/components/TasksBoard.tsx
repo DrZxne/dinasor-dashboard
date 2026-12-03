@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "./Icon";
+import { Pick } from "./Pick";
 import { DatePicker } from "./DatePicker";
 import { fmt, type Lang } from "@/lib/i18n";
 import type { Task } from "@/lib/tasks";
@@ -39,12 +40,10 @@ export function TasksBoard({ tasks, users, me, today, lang, canEdit, showForm }:
         <form className="panel task-new" onSubmit={add}>
           <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={L("مهمة جديدة… مثل: صوّر ريلز مقهى الخبر", "New task… e.g. Film the Khobar café reel")} dir="auto" required />
           <div className="task-opts">
-            <label className="field"><span>{L("لمن", "Assign to")}</span>
-              <select className="select" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
-                <option value="">{L("بدون مسؤول", "Unassigned")}</option>
-                {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-              </select>
-            </label>
+            <div className="field"><span>{L("لمن", "Assign to")}</span>
+              <Pick label={L("لمن", "Assign to")} icon="user" value={assignee} onChange={setAssignee}
+                options={[{ value: "", label: L("بدون مسؤول", "Unassigned") }, ...users.map((u) => ({ value: u.id, label: u.name }))]} />
+            </div>
             <div className="field"><span>{L("الموعد", "Due")}</span><DatePicker lang={lang} value={due} onChange={setDue} clearable placeholder={L("بدون موعد", "No due date")} /></div>
             <label className="field grow"><span>{L("ملاحظة", "Note")}</span><input className="input" value={note} onChange={(e) => setNote(e.target.value)} dir="auto" /></label>
             <button className="btn primary" disabled={busy || !title.trim()}><Icon name="plus" size="sm" />{L("أضف", "Add")}</button>
@@ -77,10 +76,9 @@ export function TasksBoard({ tasks, users, me, today, lang, canEdit, showForm }:
                 </div>
                 {canEdit && (
                   <div className="task-act">
-                    <select className="saved-pick" value={t.assignee ?? ""} disabled={busy} onChange={(e) => call(`/api/tasks/${t.id}`, "PATCH", { assignee: e.target.value || null })} aria-label={L("لمن", "Assign to")}>
-                      <option value="">{L("بدون مسؤول", "Unassigned")}</option>
-                      {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-                    </select>
+                    <Pick size="sm" icon="user" align="end" label={L("لمن", "Assign to")} value={t.assignee ?? ""} disabled={busy}
+                      onChange={(v) => call(`/api/tasks/${t.id}`, "PATCH", { assignee: v || null })}
+                      options={[{ value: "", label: L("بدون مسؤول", "Unassigned") }, ...users.map((u) => ({ value: u.id, label: u.name }))]} />
                     <button className="icon-btn" aria-label={L("حذف", "Delete")} disabled={busy} onClick={() => call(`/api/tasks/${t.id}`, "DELETE")}><Icon name="trash" size="sm" /></button>
                   </div>
                 )}

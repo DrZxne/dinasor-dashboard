@@ -61,6 +61,7 @@ export default async function Today() {
   const L = (ar: string, en: string) => (lang === "ar" ? ar : en);
   const h = home(db, ctx.user.id, now);
   const handle = (p: string) => ctx.lines.find((l) => l.platform === p)?.handle;
+  const reached = h.accounts.find((a) => a.platform === "instagram")?.reach ?? null;
   const changeText = (c: number | null, since: string | null) =>
     c === null ? L("نبدأ التتبع من اليوم", "Tracking starts today")
       : since ? `${signed(c)} ${L("منذ", "since")} ${fmt(lang, `${since}T12:00:00Z`, { day: "numeric", month: "short" })}` : `${signed(c)} ${L("هذا الأسبوع", "this week")}`;
@@ -72,7 +73,7 @@ export default async function Today() {
     if (!prev) return null;
     const p = Math.round(((h.week.total[k] - prev) / prev) * 100);
     const amount = p >= 300 ? `×${(h.week.total[k] / prev).toFixed(1)}` : `${Math.abs(p)}%`;
-    return { text: `${p >= 0 ? "▲" : "▼"} ${amount} ${L("عن الأسبوع الماضي", "vs last week")}`, up: p >= 0 };
+    return { text: `${p >= 0 ? "▲" : "▼"} ${amount}`, up: p >= 0 };
   };
 
   return (
@@ -86,27 +87,26 @@ export default async function Today() {
       </div>
 
       {h.accounts.length > 0 ? (
-        <section className="acct-strip" aria-label={L("الحسابات", "Accounts")}>
-          <Link href="/reports?r=profiles" className="acct total">
-            <span className="acct-top"><span className="acct-ic"><img src="/brand/mascot.png" alt="" /></span><span className="acct-name">{L("كل الحسابات", "All accounts")}</span></span>
-            <b className="num">{nf.format(h.total.followers)}</b>
-            <span className="acct-sub">{t("followers")}</span>
-            <em className={h.total.change !== null && h.total.change < 0 ? "down" : "up"}>{changeText(h.total.change, h.total.since)}</em>
-            <small className="num">{n(h.total.views)} {L("مشاهدة هذا الأسبوع", "views this week")} · {h.total.posts} {L("منشور", "posts")}</small>
-            <small className="num">{n(h.total.allViews)} {L("مشاهدة لمنشوراتنا منذ البداية", "views on our posts, all time")}</small>
-          </Link>
+        // One compact row per account; a row opens that platform's page.
+        <section className="panel acct-list" aria-label={L("الحسابات", "Accounts")}>
+          <div className="acct-head" aria-hidden="true"><span /><span>{t("followers")}</span><span>{L("مشاهدات هذا الأسبوع", "Views this week")}</span><Icon name="chevron" size="sm" className="flip" /></div>
           {h.accounts.map((a) => (
-            <Link key={a.platform} href={`/reports?r=profiles`} className={`acct k-${a.platform}`}>
-              <span className="acct-top"><span className="acct-ic"><Icon name={a.platform} /></span>
-                <span className="acct-name">{PLATFORM_LABEL[a.platform]}{handle(a.platform) && <small><bdi dir="ltr">@{handle(a.platform)}</bdi></small>}</span></span>
-              <b className="num">{nf.format(a.followers)}</b>
-              <span className="acct-sub">{t("followers")}</span>
-              <em className={a.change !== null && a.change < 0 ? "down" : "up"}>{changeText(a.change, a.since)}</em>
-              <small className="num">{n(a.views)} {L("مشاهدة هذا الأسبوع", "views this week")} · {a.posts} {L("منشور", "posts")}</small>
-              {a.reach !== null ? <small className="num">{n(a.reach)} {L("شخص وصلنا لهم هذا الأسبوع", "people reached this week")}</small>
-                : <small className="num">{n(a.allViews)} {L("مشاهدة لمنشوراتنا منذ البداية", "views on our posts, all time")}</small>}
+            <Link key={a.platform} href={`/platforms/${a.platform}`} className={`acct-row k-${a.platform}`}>
+              <span className="acct-name"><span className="acct-ic"><Icon name={a.platform} size="sm" /></span>
+                <span>{PLATFORM_LABEL[a.platform]}{handle(a.platform) && <small><bdi dir="ltr">@{handle(a.platform)}</bdi></small>}</span></span>
+              <span className="acct-cell"><b className="num">{nf.format(a.followers)}</b><em className={a.change !== null && a.change < 0 ? "down" : "up"}>{changeText(a.change, a.since)}</em></span>
+              <span className="acct-cell"><b className="num">{n(a.views)}</b><em className="num">{a.posts} {L("منشور", "posts")}{a.reach !== null ? ` · ${n(a.reach)} ${L("وصول", "reached")}` : ""}</em></span>
+              <Icon name="chevron" size="sm" className="flip" />
             </Link>
           ))}
+          {h.accounts.length > 1 && (
+            <Link href="/overview?p=7" className="acct-row total">
+              <span className="acct-name"><span className="acct-ic"><img src="/brand/mascot.png" alt="" /></span><span>{L("الكل", "All accounts")}</span></span>
+              <span className="acct-cell"><b className="num">{nf.format(h.total.followers)}</b><em className={h.total.change !== null && h.total.change < 0 ? "down" : "up"}>{changeText(h.total.change, h.total.since)}</em></span>
+              <span className="acct-cell"><b className="num">{n(h.total.views)}</b><em className="num">{h.total.posts} {L("منشور", "posts")}</em></span>
+              <Icon name="chevron" size="sm" className="flip" />
+            </Link>
+          )}
         </section>
       ) : (
         <Link href="/settings" className="acct-empty"><Icon name="link" />{L("اربط حساباتك لتظهر أرقامها هنا", "Connect your accounts to see their numbers here")}</Link>
@@ -114,9 +114,9 @@ export default async function Today() {
 
       {h.accounts.length > 0 && (
         <section className="week" aria-labelledby="week">
-          <div className="section-title"><h2 id="week">{L("هذا الأسبوع", "This week")}</h2>
+          <div className="section-title"><h2 id="week">{L("هذا الأسبوع", "This week")}</h2><small className="muted">{L("مقارنة بالأسبوع الماضي", "vs last week")}</small>
             <Link href="/overview" className="btn quiet sm">{L("كل التقارير", "All reports")}<Icon name="chevron" size="sm" className="flip" /></Link></div>
-          <div className="metrics">
+          <div className="metrics m6">
             {weekTiles.map((w) => {
               const c = pct(w.key);
               return (
@@ -126,9 +126,13 @@ export default async function Today() {
                 </Link>
               );
             })}
+            <Link href="/platforms/instagram" className="metric">
+              <span>{L("الوصول", "People reached")}</span><b className="num">{reached === null ? "—" : n(reached)}</b>
+              <em className="muted">{L("إنستغرام", "Instagram")}</em>
+            </Link>
             <Link href="/reports?r=posts&p=7" className="metric">
               <span>{L("منشورات", "Posts")}</span><b className="num">{h.week.total.posts}</b>
-              <em>{h.upcoming.length ? L(`${h.upcoming.length} مجدولة قادمة`, `${h.upcoming.length} scheduled next`) : " "}</em>
+              <em className="muted">{h.upcoming.length ? L(`${h.upcoming.length} قادمة`, `${h.upcoming.length} coming`) : " "}</em>
             </Link>
           </div>
         </section>

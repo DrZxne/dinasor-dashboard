@@ -45,7 +45,7 @@ export default async function Review() {
               {blocked && <p className="alert bad">{t("evergreen_block")}</p>}
             </div>
             <ReviewRail postId={p.id} version={p.version} blocked={blocked} hasTikTok={p.targets.some((x) => x.platform === "tiktok")}
-              labels={{ approve: t("approve"), edit: t("edit"), consent: t("tiktok_consent"), err: t("err_generic") }} />
+              labels={{ approve: t("approve"), edit: t("edit"), consent: t("tiktok_consent"), err: t("err_generic"), cancel: t("cancel") }} />
           </section>
         );
       })}

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "./Icon";
+import { Pick } from "./Pick";
 import { translator, fmt, locale, riyadhDay, type Lang } from "@/lib/i18n";
 import type { Row, SavedReply, ChatMsg, ReplyWindow } from "@/lib/engage";
 import type { ChatMode } from "@/lib/whatsapp";
@@ -196,13 +197,8 @@ function Chat({ it, lang, canEdit, users, saved, replyingName, me, mode, waBot, 
 
       <div className="chat-tools">
         {canEdit ? (
-          <label className="assign">
-            <Icon name="user" size="sm" />
-            <select value={it.assignee ?? ""} disabled={busy} onChange={(e) => run(() => act("assign", { userId: e.target.value || null }))} aria-label={L("المسؤول", "Assignee")}>
-              <option value="">{L("بدون مسؤول", "Unassigned")}</option>
-              {users.map((u) => <option key={u.id} value={u.id}>{u.id === me ? L(`${u.name} (أنا)`, `${u.name} (me)`) : u.name}</option>)}
-            </select>
-          </label>
+          <Pick size="sm" icon="user" label={L("المسؤول", "Assignee")} value={it.assignee ?? ""} disabled={busy} onChange={(v) => run(() => act("assign", { userId: v || null }))}
+            options={[{ value: "", label: L("بدون مسؤول", "Unassigned") }, ...users.map((u) => ({ value: u.id, label: u.id === me ? L(`${u.name} (أنا)`, `${u.name} (me)`) : u.name }))]} />
         ) : assignee && <span className="chip"><Icon name="user" size="sm" />{assignee.name}</span>}
         {it.tags.map((tg) => (
           <span key={tg} className="chip tagchip"><Icon name="tag" size="sm" />{tg}
@@ -281,10 +277,9 @@ function Chat({ it, lang, canEdit, users, saved, replyingName, me, mode, waBot, 
               onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && text.trim() && !busy && !blocked) send(); }} />
             <div className="actions-bar">
               {saved.length > 0 && (
-                <select className="saved-pick" value="" onChange={(e) => { const s = saved.find((x) => String(x.id) === e.target.value); if (s) setText((v) => (v.trim() ? `${v.trim()}\n${s.body}` : s.body)); }} aria-label={L("ردود محفوظة", "Saved replies")}>
-                  <option value="">{L("ردود محفوظة", "Saved replies")}</option>
-                  {saved.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
-                </select>
+                <Pick size="sm" icon="note" up label={L("ردود محفوظة", "Saved replies")} placeholder={L("ردود محفوظة", "Saved replies")} value=""
+                  onChange={(id) => { const s = saved.find((x) => String(x.id) === id); if (s) setText((v) => (v.trim() ? `${v.trim()}\n${s.body}` : s.body)); }}
+                  options={saved.map((s) => ({ value: String(s.id), label: s.title }))} />
               )}
               <span className="spacer" />
               <button className="btn quiet sm" disabled={busy} onClick={() => run(async () => { await act("complete"); onDone(); })}><Icon name="check" size="sm" />{L("اكتمل", "Complete")}</button>
@@ -354,11 +349,9 @@ export function SmartInbox({ items, lang, canEdit, users, saved, replying, me, m
             <>
               <b className="num">{L(`${sel.size} محددة`, `${sel.size} selected`)}</b>
               <button className="btn sm" disabled={busy} onClick={() => bulk("complete")}><Icon name="check" size="sm" />{L("اكتمل", "Complete")}</button>
-              <select className="saved-pick" value="" disabled={busy} onChange={(e) => e.target.value && bulk("assign", e.target.value === "-" ? null : e.target.value)} aria-label={L("إسناد", "Assign")}>
-                <option value="">{L("إسناد إلى…", "Assign to…")}</option>
-                <option value="-">{L("بدون مسؤول", "Unassigned")}</option>
-                {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-              </select>
+              <Pick size="sm" icon="user" label={L("إسناد", "Assign")} placeholder={L("إسناد إلى…", "Assign to…")} value="" disabled={busy}
+                onChange={(v) => bulk("assign", v === "-" ? null : v)}
+                options={[{ value: "-", label: L("بدون مسؤول", "Unassigned") }, ...users.map((u) => ({ value: u.id, label: u.name }))]} />
               <button className="btn quiet sm" onClick={() => setSel(new Set())}>{t("cancel")}</button>
             </>
           ) : (

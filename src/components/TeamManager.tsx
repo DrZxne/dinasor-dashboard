@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "./Icon";
+import { Pick } from "./Pick";
 import { translator, type Lang } from "@/lib/i18n";
 
 type U = { id: string; name: string; role: "admin" | "editor" | "viewer"; status: "invited" | "active" | "disabled" };
@@ -84,10 +85,8 @@ export function TeamManager({ lang, me, isAdmin, users }: { lang: Lang; me: stri
               </div>
               {isAdmin && (
                 <div className="r-act">
-                  <select className="select" style={{ minHeight: 34, width: "auto", paddingBlock: 4 }} value={u.role} disabled={busy} aria-label={t("role")}
-                    onChange={(e) => req(`/api/team/${u.id}`, "PATCH", { role: e.target.value })}>
-                    {(["admin", "editor", "viewer"] as const).map((r) => <option key={r} value={r}>{t(`r_${r}`)}</option>)}
-                  </select>
+                  <Pick size="sm" label={t("role")} value={u.role} disabled={busy} onChange={(v) => req(`/api/team/${u.id}`, "PATCH", { role: v })}
+                    options={(["admin", "editor", "viewer"] as const).map((r) => ({ value: r, label: t(`r_${r}`) }))} />
                   {u.status !== "disabled" && <button className="btn sm" disabled={busy} onClick={() => relink(u)}><Icon name="link" size="sm" />{t("new_link")}</button>}
                   {u.status === "disabled"
                     ? <button className="btn sm" disabled={busy} onClick={() => req(`/api/team/${u.id}`, "PATCH", { status: "active" })}>{t("enable")}</button>

@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "./Icon";
+import { useConfirm } from "./Confirm";
 import { DatePicker, TimePicker } from "./DatePicker";
 import { postAction, shareMedia } from "./TicketActions";
 import { translator, riyadhToIso, type Lang } from "@/lib/i18n";
@@ -19,6 +20,7 @@ export function PostEditor({ post, lang, canEdit }: { post: P; lang: Lang; canEd
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "bad" | "ok"; text: string } | null>(null);
+  const [ask, dialog] = useConfirm();
   const issues = useMemo(() => findEvergreenIssues(caption), [caption]);
   const editable = canEdit && EDITABLE.includes(post.status);
   const dirty = caption !== post.caption || day !== post.day || time !== post.time;
@@ -36,8 +38,8 @@ export function PostEditor({ post, lang, canEdit }: { post: P; lang: Lang; canEd
     if (r.status === 409) throw new Error(t("stale", { name: j.byName ?? "—" }));
     if (!r.ok) throw new Error(j.message);
   }, t("saved"));
-  const remove = () => {
-    if (!confirm(t("confirm_delete"))) return;
+  const remove = async () => {
+    if (!(await ask({ title: t("confirm_delete"), ok: t("delete"), cancel: t("cancel"), danger: true }))) return;
     call(async () => { const r = await fetch(`/api/posts/${post.id}`, { method: "DELETE" }); if (!r.ok) throw new Error((await r.json()).message); router.push("/"); }, t("saved"));
   };
 
@@ -57,6 +59,7 @@ export function PostEditor({ post, lang, canEdit }: { post: P; lang: Lang; canEd
   if (!canEdit) return <p className="alert wait">{t("viewer_note")}</p>;
   return (
     <section className="panel stack">
+      {dialog}
       {editable && post.kind !== "story" && (
         <label className="field"><span>{t("caption")}</span>
           <textarea className="textarea" value={caption} onChange={(e) => setCaption(e.target.value)} dir="auto" />

@@ -21,6 +21,7 @@ const P: Record<string, React.ReactNode> = {
   trash: <><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13" /></>,
   close: <><path d="M6 6l12 12M18 6 6 18" /></>,
   chevron: <><path d="m10 6 6 6-6 6" /></>,
+  filter: <><path d="M4 7h16M7 12h10M10 17h4" /></>,
   refresh: <><path d="M19 12a7 7 0 1 1-2.1-5" /><path d="M19 4v4h-4" /></>,
   play: <><path d="M8.5 5.8v12.4a.6.6 0 0 0 .9.5l9.6-6.2a.6.6 0 0 0 0-1L9.4 5.3a.6.6 0 0 0-.9.5Z" /></>,
   upload: <><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5" /><path d="M5 19h14" /></>,

@@ -123,6 +123,8 @@ export type PeriodStats = {
   /** Last day the account figures cover (the platforms run a day or two behind). */
   viewsUpTo: string | null;
   previous: Totals | null;
+  /** The period before, per platform (null when that platform had fewer than 3 posts in it; views 0 when they can't be compared). */
+  previousBy: Record<string, Totals | null>;
   top: { id: string; platform: string; caption: string; permalink: string | null; thumbnail: string | null; mediaType: string | null; views: number; likes: number; comments: number; shares: number; publishedAt: string | null }[];
   updated: string | null;
   /** Every post we have (up to a year back), per platform and in total: the account's lifetime numbers. */
@@ -169,11 +171,15 @@ export function periodStats(db: Db, days: Period, now = new Date()): PeriodStats
   // Comparing with a period that had almost nothing (e.g. before the account started) gives silly percentages: skip it.
   const previous = prevPosts >= 3 ? prevRows.reduce((t, r) => add(t, r), { ...ZERO }) : null;
   if (previous && !comparable) previous.views = 0;
+  const previousBy = Object.fromEntries(platforms.map((r, i) => {
+    const pr = prevRows[i];
+    return [r.platform, pr.posts >= 3 ? { followers: 0, views: pr.views, likes: pr.likes, comments: pr.comments, shares: pr.shares } : null];
+  })) as Record<string, Totals | null>;
   const top = db.prepare(`SELECT remote_id id, platform, caption, permalink, thumbnail, media_type mediaType, views, likes, comments, shares, published_at publishedAt
     FROM library WHERE published_at>=? ORDER BY views DESC LIMIT 8`).all(from) as PeriodStats["top"];
   const life = db.prepare("SELECT platform, COUNT(*) posts, COALESCE(SUM(views),0) views, COALESCE(SUM(likes),0) likes, COALESCE(SUM(comments),0) comments, COALESCE(SUM(shares),0) shares, MIN(published_at) since FROM library GROUP BY platform").all() as (AllTime & { platform: string })[];
   const allTime = Object.fromEntries(life.map((r) => [r.platform, r])) as unknown as PeriodStats["allTime"];
   allTime.total = life.reduce((t, r) => ({ posts: t.posts + r.posts, views: t.views + r.views, likes: t.likes + r.likes, comments: t.comments + r.comments, shares: t.shares + r.shares, since: !t.since || (r.since && r.since < t.since) ? r.since : t.since }),
     { posts: 0, views: 0, likes: 0, comments: 0, shares: 0, since: null as string | null });
-  return { days, from, platforms, total, previous, top, updated: latest, allTime, viewsUpTo: upTo };
+  return { days, from, platforms, total, previous, previousBy, top, updated: latest, allTime, viewsUpTo: upTo };
 }

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { Icon } from "@/components/Icon";
 import { pageCtx } from "@/lib/page";
+import { runtime } from "@/lib/runtime";
+import { shownNets, NET_LABEL } from "@/lib/platform";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +23,13 @@ export default async function MorePage() {
         {links.map(([href, icon, label]) => (
           <Link key={href} href={href} className="row" style={{ textDecoration: "none", color: "inherit" }}>
             <span className="r-main"><span className="plat"><Icon name={icon} /></span><b>{label}</b></span><Icon name="chevron" size="sm" className="flip" />
+          </Link>
+        ))}
+      </div></section>
+      <section className="panel" style={{ marginTop: 16 }}><div className="rows">
+        {shownNets(runtime().db, ctx.lines).map((n) => (
+          <Link key={n} href={`/platforms/${n}`} className="row" style={{ textDecoration: "none", color: "inherit" }}>
+            <span className="r-main"><span className="plat"><Icon name={n} /></span><b>{NET_LABEL[n]}</b></span><Icon name="chevron" size="sm" className="flip" />
           </Link>
         ))}
       </div></section>
