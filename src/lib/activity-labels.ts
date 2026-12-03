@@ -8,6 +8,7 @@ const LABEL: Record<string, [string, string]> = {
   "connect.instagram": ["ربط إنستغرام", "connected Instagram"], "connect.x": ["ربط إكس", "connected X"], "connect.zernio": ["ربط Zernio", "connected Zernio"], "connect.remove": ["فصل حسابًا", "disconnected an account"],
   "settings.keys": ["حدّث مفاتيح التطبيقات", "updated app keys"],
   "settings.update": ["حدّث الإعدادات", "updated settings"], "inbox.reply": ["ردّ على رسالة", "replied"], "inbox.dismiss": ["تجاهل رسالة", "dismissed a message"],
+  "asset.delete": ["حذف ملفًا من المكتبة", "deleted a library file"],
   "facts.add": ["أضاف معلومة جديدة", "logged an update"], "facts.archive": ["أرشف معلومة", "archived an update"], "plan.generate": ["جهّز خطة الأسبوع", "drafted the weekly plan"],
 };
 

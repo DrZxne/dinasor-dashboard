@@ -1,4 +1,6 @@
 // Publishing extras: calendar notes, campaigns, the asset library and UTM links.
+import fs from "node:fs";
+import path from "node:path";
 import type { Db } from "./db";
 import { requireRole, type User } from "./users";
 import { logActivity } from "./activity";
@@ -94,6 +96,21 @@ export function updateAsset(db: Db, id: string, patch: { name?: string; tags?: s
     const clean = [...new Set(patch.tags.map((t) => t.trim().replace(/^#/, "").slice(0, 32)).filter(Boolean))].slice(0, 10);
     db.prepare("UPDATE media SET tags=? WHERE id=?").run(clean.length ? JSON.stringify(clean) : null, id);
   }
+}
+
+/** Deletes a library file. Refused while a post that hasn't fully gone out uses it; published posts only lose the preview here.
+ *  The nightly backup keeps a copy. */
+export function deleteAsset(db: Db, dataDir: string, id: string, by: User): { deleted: boolean; waiting: number } {
+  requireRole(by, "editor");
+  const m = db.prepare("SELECT path FROM media WHERE id=?").get(id) as { path: string } | undefined;
+  if (!m) return { deleted: false, waiting: 0 };
+  const waiting = (db.prepare("SELECT COUNT(DISTINCT p.id) n FROM post_media pm JOIN posts p ON p.id=pm.post_id WHERE pm.media_id=? AND p.status<>'published'").get(id) as { n: number }).n;
+  if (waiting) return { deleted: false, waiting };
+  db.prepare("DELETE FROM post_media WHERE media_id=?").run(id);
+  db.prepare("DELETE FROM media WHERE id=?").run(id);
+  try { fs.unlinkSync(path.join(dataDir, m.path)); } catch { /* already gone */ }
+  logActivity(db, by.id, "asset.delete", { type: "media", id });
+  return { deleted: true, waiting: 0 };
 }
 
 /* ---------- UTM links (Sprout's URL tracking) ---------- */

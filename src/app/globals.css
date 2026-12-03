@@ -708,11 +708,15 @@ a.row:hover { background: var(--surface-2); }
 /* ---------- Asset library ---------- */
 .lib-bar { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 18px; }
 .assets { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px; }
-.asset { margin: 0; min-width: 0; display: grid; gap: 8px; background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow-1); overflow: hidden; animation: pop .4s var(--glide) both; }
+.asset { position: relative; margin: 0; min-width: 0; display: grid; gap: 8px; background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow-1); overflow: hidden; animation: pop .4s var(--glide) both; }
 .aframe { position: relative; display: block; aspect-ratio: 4 / 5; background: var(--fill); overflow: hidden; }
 .aframe img, .aframe video { width: 100%; height: 100%; object-fit: cover; transition: transform .5s var(--glide); }
 .asset:hover .aframe img, .asset:hover .aframe video { transform: scale(1.03); }
 .abadge { position: absolute; top: 8px; inset-inline-start: 8px; display: inline-flex; gap: 4px; align-items: center; padding: 3px 9px; border-radius: 99px; background: rgba(20, 12, 9, .62); color: #fff; font-size: .72rem; font-weight: 600; backdrop-filter: blur(8px); }
+.adel { position: absolute; top: 8px; inset-inline-end: 8px; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(20, 12, 9, .62); color: #fff; cursor: pointer; backdrop-filter: blur(8px); opacity: 0; transition: opacity .2s, background .2s; }
+.asset:hover .adel, .adel:focus-visible { opacity: 1; }
+.adel:hover { background: #C0362C; }
+@media (hover: none) { .adel { opacity: 1; } }
 .asset figcaption { display: grid; gap: 4px; padding: 4px 12px 12px; min-width: 0; }
 .aname, .atags { width: 100%; border: 0; background: transparent; padding: 3px 0; outline: none; border-bottom: 1px solid transparent; transition: border-color .2s; }
 .aname { font-weight: 650; font-size: .92rem; }

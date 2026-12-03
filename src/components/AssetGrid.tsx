@@ -12,10 +12,24 @@ function Card({ a, lang, canEdit }: { a: Asset; lang: Lang; canEdit: boolean }) 
   const [name, setName] = useState(a.name ?? "");
   const [tags, setTags] = useState(a.tags.join(", "));
   const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
   const video = a.mime.startsWith("video/");
   async function save() {
     const r = await fetch(`/api/assets/${a.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, tags: tags.split(/[,،]/) }) });
     if (r.ok) { setSaved(true); setTimeout(() => setSaved(false), 1500); router.refresh(); }
+  }
+  async function remove() {
+    if (!confirm(a.uses ? L("هذا الملف مستخدم في منشورات منشورة. سيختفي من معاينتها هنا فقط. تحذفه؟", "This file is in published posts. It will only disappear from their preview here. Delete it?") : L("تحذف هذا الملف من المكتبة؟", "Delete this file from the library?"))) return;
+    setBusy(true); setErr("");
+    const r = await fetch(`/api/assets/${a.id}`, { method: "DELETE" });
+    const j = await r.json().catch(() => ({}));
+    setBusy(false);
+    if (r.ok) router.refresh();
+    else if (j.error === "in_use") setErr(j.waiting > 1
+      ? L(`هذا الملف مستخدم في ${j.waiting} منشورات لم تُنشر بعد. أزله منها أولًا.`, `${j.waiting} posts that haven't gone out yet use this file. Remove it from them first.`)
+      : L("هذا الملف مستخدم في منشور لم يُنشر بعد. أزله منه أولًا.", "A post that hasn't gone out yet uses this file. Remove it from that post first."));
+    else setErr(j.message ?? L("تعذّر الحذف", "Couldn't delete it"));
   }
   const dirty = name !== (a.name ?? "") || tags !== a.tags.join(", ");
   return (
@@ -24,6 +38,7 @@ function Card({ a, lang, canEdit }: { a: Asset; lang: Lang; canEdit: boolean }) 
         {video ? <video src={`/media/${a.id}`} muted preload="metadata" playsInline /> : <img src={`/media/${a.id}`} alt={a.name ?? ""} loading="lazy" />}
         {video && <span className="abadge"><Icon name="play" size="sm" />{L("فيديو", "Video")}</span>}
       </a>
+      {canEdit && <button className="adel" disabled={busy} onClick={remove} aria-label={L("حذف", "Delete")} title={L("حذف", "Delete")}><Icon name="trash" size="sm" /></button>}
       <figcaption>
         {canEdit ? (
           <>
@@ -37,6 +52,7 @@ function Card({ a, lang, canEdit }: { a: Asset; lang: Lang; canEdit: boolean }) 
           {saved && <span className="muted small"><Icon name="check" size="sm" /></span>}
           {canEdit && !dirty && <Link className="btn quiet sm" href={`/compose?media=${a.id}&mime=${encodeURIComponent(a.mime)}`}>{L("استخدمه", "Use")}</Link>}
         </span>
+        {err && <p className="alert bad small" role="alert">{err}</p>}
       </figcaption>
     </figure>
   );
