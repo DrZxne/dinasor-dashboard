@@ -1100,3 +1100,30 @@ details.views-note p { margin-top: 6px; }
   .rtabs .fmenu-panel a[aria-current="page"] { background: var(--fill-2); box-shadow: none; font-weight: 650; }
   .rtabs .fmenu.open .fmenu-panel { gap: 2px; padding: 8px; }
 }
+
+/* Sidebar: daily items up front, the rest folded under "More" (owner, 2026-12-04). */
+.ndot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.nav .ndot { margin-inline-start: auto; }
+.ndot.on { background: var(--ok); }
+.ndot.stopped { background: var(--bad); box-shadow: 0 0 0 3px var(--bad-bg); }
+.ndot.off { border: 1.5px dashed var(--faint); }
+.ndot.hand { border: 1.5px dotted var(--hand); }
+.nav a[aria-current="page"] .ndot.on { background: var(--accent); }
+.nav-fold { border-top: 1px solid var(--line); padding-top: 8px; }
+.nav-fold-btn { display: flex; align-items: center; gap: 12px; width: 100%; padding: 7px 12px; border: 0; border-radius: 11px; background: none; color: var(--muted); font: inherit; font-size: .93rem; font-weight: 500; cursor: pointer; text-align: start; transition: background .2s, color .2s; }
+.nav-fold-btn:hover { background: var(--fill); color: var(--fg); }
+.nav-fold-btn .ic { color: var(--muted); }
+.nav-fold-btn .count { margin-inline-start: auto; min-width: 22px; height: 22px; padding: 0 7px; display: grid; place-items: center; border-radius: 99px; background: var(--fill-2); color: var(--fg); font-size: .74rem; font-weight: 700; }
+.nav-fold-btn .nav-chev { margin-inline-start: auto; transform: rotate(90deg); transition: transform .25s var(--glide); }
+.nav-fold-btn .count + .nav-chev { margin-inline-start: 6px; }
+.nav-fold.open .nav-chev { transform: rotate(-90deg); }
+.nav-fold.open .nav-fold-btn { color: var(--fg); }
+.nav-fold-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s var(--glide); }
+.nav-fold-body > div { overflow: hidden; display: grid; gap: 1px; min-height: 0; }
+.nav-fold.open .nav-fold-body { grid-template-rows: 1fr; }
+.nav-fold-body a { font-size: .9rem; }
+@media (prefers-reduced-motion: reduce) { .nav-fold-body, .nav-fold-btn .nav-chev { transition: none; } }
+.r-end { display: inline-flex; align-items: center; gap: 10px; }
+.r-end .badge { min-width: 22px; height: 22px; padding: 0 7px; display: inline-grid; place-items: center; border-radius: 99px; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: .74rem; }
+.row.mrow { grid-template-columns: minmax(0, 1fr) auto; padding: 10px 0; }
+.row.mrow .plat { width: 34px; height: 34px; }

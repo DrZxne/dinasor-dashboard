@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { Icon } from "@/components/Icon";
-import { LineStatus } from "@/components/LineStatus";
 import { TicketActions } from "@/components/TicketActions";
 import { pageCtx, PLATFORM_LABEL } from "@/lib/page";
 import { runtime } from "@/lib/runtime";
@@ -61,20 +60,9 @@ export default async function Today() {
   const L = (ar: string, en: string) => (lang === "ar" ? ar : en);
   const h = home(db, ctx.user.id, now);
   const handle = (p: string) => ctx.lines.find((l) => l.platform === p)?.handle;
-  const reached = h.accounts.find((a) => a.platform === "instagram")?.reach ?? null;
   const changeText = (c: number | null, since: string | null) =>
     c === null ? L("نبدأ التتبع من اليوم", "Tracking starts today")
       : since ? `${signed(c)} ${L("منذ", "since")} ${fmt(lang, `${since}T12:00:00Z`, { day: "numeric", month: "short" })}` : `${signed(c)} ${L("هذا الأسبوع", "this week")}`;
-  const weekTiles: { key: "views" | "likes" | "comments" | "shares"; label: string }[] = [
-    { key: "views", label: L("مشاهدات المنشورات", "Post views") }, { key: "likes", label: t("likes") }, { key: "comments", label: t("comments") }, { key: "shares", label: t("shares") },
-  ];
-  const pct = (k: "views" | "likes" | "comments" | "shares") => {
-    const prev = h.week.previous?.[k];
-    if (!prev) return null;
-    const p = Math.round(((h.week.total[k] - prev) / prev) * 100);
-    const amount = p >= 300 ? `×${(h.week.total[k] / prev).toFixed(1)}` : `${Math.abs(p)}%`;
-    return { text: `${p >= 0 ? "▲" : "▼"} ${amount}`, up: p >= 0 };
-  };
 
   return (
     <Shell ctx={ctx}>
@@ -83,7 +71,7 @@ export default async function Today() {
           <h1>{fmt(lang, now, { weekday: "long", day: "numeric", month: "long" })}</h1>
           <p>{items.length ? `${t("needs_you")}: ${items.length}` : t("all_clear")}</p>
         </div>
-        {canEdit && <Link href="/compose" className="btn primary"><Icon name="plus" />{t("nav_compose")}</Link>}
+        {canEdit && <Link href="/compose" className="btn primary hide-phone"><Icon name="plus" />{t("nav_compose")}</Link>}
       </div>
 
       {h.accounts.length > 0 ? (
@@ -110,32 +98,6 @@ export default async function Today() {
         </section>
       ) : (
         <Link href="/settings" className="acct-empty"><Icon name="link" />{L("اربط حساباتك لتظهر أرقامها هنا", "Connect your accounts to see their numbers here")}</Link>
-      )}
-
-      {h.accounts.length > 0 && (
-        <section className="week" aria-labelledby="week">
-          <div className="section-title"><h2 id="week">{L("هذا الأسبوع", "This week")}</h2><small className="muted">{L("مقارنة بالأسبوع الماضي", "vs last week")}</small>
-            <Link href="/overview" className="btn quiet sm">{L("كل التقارير", "All reports")}<Icon name="chevron" size="sm" className="flip" /></Link></div>
-          <div className="metrics m6">
-            {weekTiles.map((w) => {
-              const c = pct(w.key);
-              return (
-                <Link key={w.key} href={`/overview?p=7&m=${w.key}`} className="metric">
-                  <span>{w.label}</span><b className="num">{n(h.week.total[w.key])}</b>
-                  <em className={c ? (c.up ? "up" : "down") : undefined}>{c?.text ?? " "}</em>
-                </Link>
-              );
-            })}
-            <Link href="/platforms/instagram" className="metric">
-              <span>{L("الوصول", "People reached")}</span><b className="num">{reached === null ? "—" : n(reached)}</b>
-              <em className="muted">{L("إنستغرام", "Instagram")}</em>
-            </Link>
-            <Link href="/reports?r=posts&p=7" className="metric">
-              <span>{L("منشورات", "Posts")}</span><b className="num">{h.week.total.posts}</b>
-              <em className="muted">{h.upcoming.length ? L(`${h.upcoming.length} قادمة`, `${h.upcoming.length} coming`) : " "}</em>
-            </Link>
-          </div>
-        </section>
       )}
 
       <div className="today">
@@ -178,38 +140,6 @@ export default async function Today() {
               {items.length > VISIBLE && <p className="muted">+{items.length - VISIBLE} · <Link href="/calendar">{t("more")}</Link></p>}
             </div>
           )}
-
-          {h.tasks.length > 0 && (
-            <div className="home-block">
-              <div className="section-title"><h2>{L("مهامك", "Your tasks")}</h2><Link href="/tasks" className="btn quiet sm">{t("more")}<Icon name="chevron" size="sm" className="flip" /></Link></div>
-              <div className="panel rows">
-                {h.tasks.map((k) => (
-                  <Link key={k.id} href="/tasks" className="row" style={{ textDecoration: "none", color: "inherit" }}>
-                    <span className="r-main"><span className="plat"><Icon name="tasks" size="sm" /></span><span style={{ minWidth: 0 }} dir="auto">{k.title}</span></span>
-                    {k.due && <small className={`num ${k.due < day ? "due-late" : "muted"}`}>{fmt(lang, `${k.due}T12:00:00Z`, { day: "numeric", month: "short" })}</small>}
-                  </Link>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {h.week.top.length > 0 && (
-            <div className="home-block">
-              <div className="section-title"><h2>{L("الأفضل هذا الأسبوع", "Top this week")}</h2><Link href="/reports?r=posts&p=7&s=views" className="btn quiet sm">{t("more")}<Icon name="chevron" size="sm" className="flip" /></Link></div>
-              <div className="thumbs top3">
-                {h.week.top.slice(0, 3).map((p) => (
-                  <a key={p.id} className="thumb" href={p.permalink ?? "#"} target="_blank" rel="noreferrer">
-                    <span className="tframe">
-                      {p.thumbnail ? <img src={p.thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span className="tph"><img src="/brand/mascot.png" alt="" /></span>}
-                      <span className="tplat"><Icon name={p.platform} size="sm" /></span>
-                      <span className="tstat num"><span>▶ {n(p.views)}</span><span>♥ {n(p.likes)}</span></span>
-                    </span>
-                    <span className="tcap" dir="auto">{p.caption || (p.publishedAt ? fmt(lang, p.publishedAt, { day: "numeric", month: "short" }) : "")}</span>
-                  </a>
-                ))}
-              </div>
-            </div>
-          )}
         </section>
 
         <section aria-labelledby="todayposts" className="stack">
@@ -234,23 +164,6 @@ export default async function Today() {
                 ))}
               </div>
             )}
-            {h.best.length > 0 && canEdit && (
-              <div className="best-chips" style={{ marginTop: 12 }}><small className="muted"><Icon name="sparkle" size="sm" />{L("أفضل أوقاتك القادمة:", "Your next best times:")}</small>
-                {h.best.map((b) => <Link key={b.iso} href={`/compose?d=${b.day}&t=${b.time}`} className="chip ghost">{fmt(lang, `${b.day}T12:00:00Z`, { weekday: "short" })} · {b.time}</Link>)}
-              </div>
-            )}
-          </div>
-          {h.facts.length > 0 && (
-            <div className="panel">
-              <div className="section-title" style={{ marginBottom: 6 }}><h2>{L("الجديد", "What's new")}</h2><Link href="/facts" className="btn quiet sm">{t("more")}<Icon name="chevron" size="sm" className="flip" /></Link></div>
-              <div className="rows">
-                {h.facts.map((f) => <div key={f.id} className="row"><span className="r-main"><span className="plat"><Icon name="note" size="sm" /></span><span dir="auto">{f.summary ?? f.line}</span></span></div>)}
-              </div>
-            </div>
-          )}
-          <div className="panel">
-            <div className="section-title" style={{ marginBottom: 14 }}><h2>{t("line_status")}</h2></div>
-            <LineStatus lines={ctx.lines} t={t} />
           </div>
         </section>
       </div>
