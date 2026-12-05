@@ -11,7 +11,8 @@ const LABEL = { instagram: "Instagram", x: "X", tiktok: "TikTok", snapchat: "Sna
 const STATE_KEY = { on: "st_on_time", stopped: "st_stopped", off: "st_off", hand: "st_hand" } as const;
 const CHIP = { on: "published", stopped: "failed", off: "", hand: "manual" } as const;
 
-export function Connections({ lang, isAdmin, lines, keys, redirects, bundleSet = false }: { lang: Lang; isAdmin: boolean; lines: Line[]; keys: Keys; redirects: { instagram: string | null; x: string | null }; bundleSet?: boolean }) {
+export function Connections({ lang, isAdmin, lines, keys, redirects, bundleSet = false, igLikes = true }: { lang: Lang; isAdmin: boolean; lines: Line[]; keys: Keys; redirects: { instagram: string | null; x: string | null }; bundleSet?: boolean;
+  /** false: Instagram is linked with Instagram login (no comment likes); offer the Facebook link. */ igLikes?: boolean }) {
   const t = translator(lang);
   const L = (ar: string, en: string) => (lang === "ar" ? ar : en);
   const router = useRouter();
@@ -41,7 +42,11 @@ export function Connections({ lang, isAdmin, lines, keys, redirects, bundleSet =
     // Instagram goes through Zernio unless a Meta app is set up (Advanced); X needs its own app.
     if (l.platform === "x" || (l.platform === "instagram" && keys.ig_app_id))
       return <a className={`btn sm${l.state === "on" ? "" : " primary"}`} href={`/api/connect/${l.platform}`}><Icon name="link" size="sm" />{l.state === "off" ? t("connect") : t("reconnect")}</a>;
-    return <button className={`btn sm${l.state === "on" ? "" : " primary"}`} disabled={busy} onClick={() => send("/api/connect/zernio", "POST", {}, t("saved"))}><Icon name="refresh" size="sm" />{l.state === "on" ? t("reconnect") : t("connect")}</button>;
+    const zernio = <button className={`btn sm${l.state === "on" ? "" : " primary"}`} disabled={busy} onClick={() => send("/api/connect/zernio", "POST", {}, t("saved"))}><Icon name="refresh" size="sm" />{l.state === "on" ? t("reconnect") : t("connect")}</button>;
+    // Instagram linked with Instagram login can't like comments; the Facebook-Page link can (owner, 2026-12-05).
+    if (l.platform === "instagram" && l.state === "on" && keys.zernio_api_key && !igLikes)
+      return <>{zernio}<a className="btn sm primary" href="/api/connect/instagram-facebook" title={L("يفعّل الإعجاب بالتعليقات", "Turns on liking comments")}><Icon name="heart" size="sm" />{L("اربط عبر فيسبوك", "Link through Facebook")}</a></>;
+    return zernio;
   };
 
   return (

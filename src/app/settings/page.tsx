@@ -8,7 +8,7 @@ import { getSetting } from "@/lib/repo";
 import { backupDir } from "@/lib/backup";
 import { pageCtx } from "@/lib/page";
 import { runtime } from "@/lib/runtime";
-import { getCred, CRED_KEYS } from "@/lib/connect";
+import { getCred, CRED_KEYS, igLikesOk } from "@/lib/connect";
 import { callbackUri } from "@/lib/oauth-routes";
 
 export const dynamic = "force-dynamic";
@@ -37,7 +37,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <div className="stack">
           {banner && <p className={`alert ${banner.kind}`} role="status">{banner.text}</p>}
           <Connections lang={lang} isAdmin={ctx.can("admin")} lines={ctx.lines} keys={keys}
-            redirects={{ instagram: callbackUri("instagram"), x: callbackUri("x") }} bundleSet={!!getSetting(db, "bundle_api_key")} />
+            redirects={{ instagram: callbackUri("instagram"), x: callbackUri("x") }} bundleSet={!!getSetting(db, "bundle_api_key")} igLikes={igLikesOk(db)} />
           <WhatsAppCard lang={lang} isAdmin={ctx.can("admin")} account={getWaAccount(db)} settings={waSettings(db)} zernio={keys.zernio_api_key}
             waiting={(db.prepare("SELECT COUNT(DISTINCT CASE WHEN kind='dm' AND conversation_id IS NOT NULL THEN 'c:'||conversation_id ELSE id END) n FROM inbox WHERE platform='whatsapp' AND status IN ('new','drafted','needs_owner','failed')").get() as { n: number }).n} />
         </div>

@@ -5,7 +5,7 @@ import { getItem } from "@/lib/inbox";
 import { chatThread } from "@/lib/engage";
 import { commentAction, draftOnRequest, actionError } from "@/lib/comment-actions";
 import { saveAccount } from "@/lib/repo";
-import { connectZernio, igLikesOk } from "@/lib/connect";
+import { connectZernio, igLikesOk, instagramViaFacebookUrl } from "@/lib/connect";
 import type { Ai } from "@/lib/ai";
 import type { ZernioApi } from "@/lib/zernio-api";
 
@@ -72,6 +72,24 @@ describe("comment actions", () => {
     expect(igLikesOk(db)).toBe(true);
     await commentAction(db, z(), "ig1", "like", admin);
     expect(calls).toEqual(["likeComment:P1,FB,c-ig1"]);
+  });
+
+  it("Link through Facebook: Zernio's sign-in with the Facebook option; the Facebook-linked Instagram wins when both exist", async () => {
+    const asked: string[] = [];
+    const fetchFn = (async (u: RequestInfo | URL) => {
+      const url = String(u); asked.push(url);
+      if (url.includes("/connect/instagram")) return new Response(JSON.stringify({ authUrl: "https://www.facebook.com/dialog/oauth?x=1" }), { status: 200 });
+      return new Response(JSON.stringify({ accounts: [
+        { _id: "IGL", platform: "instagram", isActive: true, profileId: { _id: "PROF" }, permissions: ["instagram_business_basic"] },
+        { _id: "FBL", platform: "instagram", isActive: true, profileId: { _id: "PROF" }, permissions: ["instagram_basic", "instagram_manage_comments"] },
+      ] }), { status: 200 });
+    }) as typeof fetch;
+    expect(await instagramViaFacebookUrl(db, "sk", "https://pc.ts.net:7443/api/connect/instagram-facebook/callback", admin, fetchFn)).toBe("https://www.facebook.com/dialog/oauth?x=1");
+    const q = new URL(asked[1]).searchParams;
+    expect([q.get("profileId"), q.get("loginMethod"), q.get("scopes")]).toEqual(["PROF", "facebook_login", "posting,analytics,comments,messaging"]);
+    await connectZernio(db, "sk", admin, fetchFn);
+    expect(igLikesOk(db)).toBe(true);
+    expect(getItem(db, "ig1")!.accountId).toBe("FBL");
   });
 
   it("platform refusals come back in plain words", async () => {

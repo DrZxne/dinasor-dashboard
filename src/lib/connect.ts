@@ -149,7 +149,9 @@ export async function connectZernio(db: Db, apiKey: string, by: User, fetchFn: t
   setSetting(db, "zernio_api_key", apiKey);
   const connected: Platform[] = [], missing: Platform[] = [];
   for (const p of ZERNIO_PLATFORMS) {
-    const a = accounts.find((x) => x.platform === p && x.isActive !== false);
+    // Instagram may be connected twice while switching to the Facebook link: that one wins (it can like comments).
+    const a = accounts.filter((x) => x.platform === p && x.isActive !== false)
+      .sort((x, y) => (p === "instagram" ? Number(igLoginOf(y.permissions) === "facebook") - Number(igLoginOf(x.permissions) === "facebook") : 0))[0];
     if (!a) { missing.push(p); continue; }
     const existing = getAccount(db, p);
     if (existing && (existing.token as { accessToken?: string }).accessToken && existing.status === "connected") continue; // keep a working direct login
@@ -165,6 +167,20 @@ export async function connectZernio(db: Db, apiKey: string, by: User, fetchFn: t
   setWaAccount(db, wa);
   logActivity(db, by.id, "connect.zernio", null, { connected, missing, whatsapp: !!wa });
   return { connected, missing };
+}
+
+/** Zernio's own sign-in for Instagram through a Facebook Page (loginMethod=facebook_login, docs.zernio.com/platforms/instagram).
+ *  No ads permissions are asked for. Meta then asks which Page/Instagram to use, and Zernio sends the person back to `redirectUrl`. */
+export async function instagramViaFacebookUrl(db: Db, apiKey: string, redirectUrl: string, by: User, fetchFn: typeof fetch = fetch): Promise<string> {
+  requireRole(by, "admin");
+  const accs = await json(await fetchFn(`${ZERNIO_API}/accounts`, { headers: { authorization: `Bearer ${apiKey}` } }), "Zernio");
+  const pid = ((accs.accounts ?? []) as { profileId?: string | { _id?: string } }[]).map((a) => (typeof a.profileId === "string" ? a.profileId : a.profileId?._id)).find(Boolean);
+  if (!pid) throw new ConnectError("Zernio: no profile found to add Instagram to");
+  const q = new URLSearchParams({ profileId: pid, loginMethod: "facebook_login", redirect_url: redirectUrl, scopes: "posting,analytics,comments,messaging" });
+  const j = await json(await fetchFn(`${ZERNIO_API}/connect/instagram?${q}`, { headers: { authorization: `Bearer ${apiKey}` } }), "Zernio");
+  const url = (j.authUrl ?? j.url ?? (j.data as { authUrl?: string } | undefined)?.authUrl) as string | undefined;
+  if (!url) throw new ConnectError("Zernio returned no sign-in link");
+  return url;
 }
 
 export function disconnect(db: Db, platform: Platform, by: User): void {
