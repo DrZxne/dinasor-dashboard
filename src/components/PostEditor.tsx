@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "./Icon";
+import { FileDrop } from "./FileDrop";
 import { useConfirm } from "./Confirm";
 import { DatePicker, TimePicker } from "./DatePicker";
 import { postAction, shareMedia } from "./TicketActions";
@@ -74,9 +75,9 @@ export function PostEditor({ post, lang, canEdit }: { post: P; lang: Lang; canEd
         </div>
       )}
       {editable && (
-        <label className="field"><span>{t("choose_file")}</span>
-          <input className="input" type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime" disabled={busy} onChange={(e) => e.target.files?.[0] && attach(e.target.files[0])} />
-        </label>
+        <div className="field"><span>{t("choose_file")}</span>
+          <FileDrop accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime" onFile={attach} title={t("drop_title")} hint={t("drop_any")} disabled={busy} />
+        </div>
       )}
       {post.status === "draft" && post.hasTikTok && <label className="check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />{t("tiktok_consent")}</label>}
       {msg && <p className={`alert ${msg.kind}`} role="alert">{msg.text}</p>}

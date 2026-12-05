@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "./Icon";
+import { FileDrop } from "./FileDrop";
 import { Pick } from "./Pick";
 import { DatePicker, TimePicker } from "./DatePicker";
 import { translator, riyadhToIso, type Lang } from "@/lib/i18n";
@@ -280,18 +281,18 @@ export function Composer({ lang, templates, defaultDay, defaultTime, usable, cam
                   </label>
                 ))}
                 {tpl.ground === "photo" && (
-                  <label className="field" style={{ gridColumn: "1 / -1" }}><span>{t("choose_file")}</span>
-                    <input className="input" type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], true)} />
-                  </label>
+                  <div className="field" style={{ gridColumn: "1 / -1" }}><span>{t("choose_file")}</span>
+                    <FileDrop accept="image/png,image/jpeg,image/webp" onFile={(f) => upload(f, true)} title={t("drop_title")} hint={t("drop_photo")} busy={busy === "upload"} busyText={t("uploading")} />
+                  </div>
                 )}
               </div>
               <div className="actions-bar"><button type="button" className="btn dark" onClick={render} disabled={!!busy}><Icon name="image" size="sm" />{busy === "render" ? t("rendering") : t("render")}</button></div>
             </>
           ) : (
-            <label className="field"><span>{t("choose_file")}</span>
-              <input className="input" type="file" accept={isVideoKind ? "video/mp4,video/quicktime" : "image/png,image/jpeg,image/webp,video/mp4,video/quicktime"} onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
-              {busy === "upload" && <small>{t("uploading")}</small>}
-            </label>
+            <div className="field"><span>{t("choose_file")}</span>
+              <FileDrop key={kind} accept={isVideoKind ? "video/mp4,video/quicktime" : "image/png,image/jpeg,image/webp,video/mp4,video/quicktime"} onFile={(f) => upload(f)}
+                title={t("drop_title")} hint={t(isVideoKind ? "drop_video" : "drop_any")} busy={busy === "upload"} busyText={t("uploading")} />
+            </div>
           )}
         </section>}
 

@@ -886,6 +886,17 @@ details.views-note p { margin-top: 6px; }
 .drop:hover, .drop:focus-within { box-shadow: inset 0 0 0 1.5px var(--accent); }
 .drop.over { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); transform: scale(1.01); }
 .drop.done { padding: 14px 18px; }
+.drop.sm { padding: 14px 16px; gap: 14px; border-radius: 16px; background: var(--fill); box-shadow: inset 0 0 0 1.5px transparent; background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none' rx='16' ry='16' stroke='%23CDA06A' stroke-opacity='.45' stroke-width='2' stroke-dasharray='7 7'/%3e%3c/svg%3e"); }
+.drop.sm:hover, .drop.sm:focus-within { box-shadow: inset 0 0 0 1.5px var(--accent); background-image: none; }
+.drop.sm.over { background-image: none; }
+.drop.sm .drop-icon { width: 42px; height: 42px; border-radius: 13px; }
+.drop.sm .drop-icon .ic { transition: transform .25s var(--glide); }
+.drop.sm:hover .drop-icon .ic, .drop.sm.over .drop-icon .ic { transform: translateY(-2px); }
+.drop.sm .drop-text b { font-size: .95rem; overflow-wrap: anywhere; }
+.drop.sm .drop-text small { font-size: .8rem; }
+.drop.sm.has .drop-icon { background: var(--ok-bg); color: var(--ok); }
+.drop.sm.off { opacity: .6; cursor: default; }
+.drop.sm .spin { width: 18px; height: 18px; }
 .drop-icon { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: var(--primary); color: var(--on-primary); }
 .drop.done .drop-icon { width: 38px; height: 38px; border-radius: 12px; }
 .drop-text { display: grid; gap: 3px; }
