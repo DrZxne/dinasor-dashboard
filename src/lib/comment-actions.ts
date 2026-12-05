@@ -9,6 +9,7 @@ import { logActivity } from "./activity";
 import { factsForAi } from "./facts";
 import { findEvergreenIssues } from "./evergreen";
 import { chatThread } from "./engage";
+import { igLikesOk } from "./connect";
 
 export type CommentAction = "like" | "unlike" | "hide" | "unhide" | "delete" | "pin" | "unpin" | "private_reply";
 export const COMMENT_ACTIONS: CommentAction[] = ["like", "unlike", "hide", "unhide", "delete", "pin", "unpin", "private_reply"];
@@ -40,6 +41,8 @@ export async function commentAction(db: Db, z: ZernioApi, id: string, action: Co
   if (!it) throw new Error("not found");
   if (it.kind !== "comment" || !it.postId || !it.commentId) throw new Error("This works on comments only");
   if (!CAN[it.platform]?.[action]) throw new Error(`${it.platform} doesn't allow this on comments`);
+  if (it.platform === "instagram" && (action === "like" || action === "unlike") && !igLikesOk(db))
+    throw new Error(actionError("instagram_likes_require_facebook_login"));
   const args = [it.postId, it.accountId, it.commentId] as const;
   try {
     switch (action) {

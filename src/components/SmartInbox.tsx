@@ -111,8 +111,9 @@ function fromCard(it: Row): ChatMsg[] {
   return out;
 }
 
-function Chat({ it, lang, canEdit, users, saved, replyingName, me, mode, waBot, onBack, onSent, onDone }: {
+function Chat({ it, lang, canEdit, users, saved, replyingName, me, mode, waBot, igLikes = false, onBack, onSent, onDone }: {
   it: Row; lang: Lang; canEdit: boolean; users: Person[]; saved: SavedReply[]; replyingName?: string; me: string; mode?: ChatMode; waBot?: boolean;
+  /** Instagram linked through Facebook in Zernio: only then can its comments be liked. */ igLikes?: boolean;
   onBack: () => void; onSent: (item: Row) => void; onDone: () => void;
 }) {
   const t = translator(lang);
@@ -294,7 +295,7 @@ function Chat({ it, lang, canEdit, users, saved, replyingName, me, mode, waBot, 
                 {m.pinned && <span className="cm-flag"><Icon name="pin" size="sm" />{L("مثبّت", "Pinned")}</span>}
                 {canEdit && m.item && CAN_ON[it.platform] && (
                   <span className="cm-acts">
-                    {CAN_ON[it.platform].like && <button type="button" className={`cm-act like${m.liked ? " on" : ""}`} disabled={busy} aria-pressed={!!m.liked} title={m.liked ? L("إلغاء الإعجاب", "Unlike") : L("إعجاب", "Like")} onClick={() => onComment(m, m.liked ? "unlike" : "like")}><Icon name="heart" size="sm" /></button>}
+                    {CAN_ON[it.platform].like && (it.platform !== "instagram" || igLikes) && <button type="button" className={`cm-act like${m.liked ? " on" : ""}`} disabled={busy} aria-pressed={!!m.liked} title={m.liked ? L("إلغاء الإعجاب", "Unlike") : L("إعجاب", "Like")} onClick={() => onComment(m, m.liked ? "unlike" : "like")}><Icon name="heart" size="sm" /></button>}
                     {CAN_ON[it.platform].hide && <button type="button" className={`cm-act${m.hidden ? " on" : ""}`} disabled={busy} aria-pressed={!!m.hidden} title={m.hidden ? L("إظهار", "Unhide") : L("إخفاء", "Hide")} onClick={() => onComment(m, m.hidden ? "unhide" : "hide")}><Icon name={m.hidden ? "eye" : "eyeoff"} size="sm" /></button>}
                     {CAN_ON[it.platform].pin && <button type="button" className={`cm-act${m.pinned ? " on" : ""}`} disabled={busy} aria-pressed={!!m.pinned} title={m.pinned ? L("إلغاء التثبيت", "Unpin") : L("تثبيت", "Pin")} onClick={() => onComment(m, m.pinned ? "unpin" : "pin")}><Icon name="pin" size="sm" /></button>}
                     {canDm && <button type="button" className="cm-act" disabled={busy} title={L("رد في الخاص", "Reply in DM")} onClick={() => { setPickedId(m.id); setReplyMode("dm"); }}><Icon name="send" size="sm" className="flip" /></button>}
@@ -375,9 +376,9 @@ function Chat({ it, lang, canEdit, users, saved, replyingName, me, mode, waBot, 
   );
 }
 
-export function SmartInbox({ items, lang, canEdit, users, saved, replying, me, modes = {}, waBot = false, initial: first }: {
+export function SmartInbox({ items, lang, canEdit, users, saved, replying, me, modes = {}, waBot = false, igLikes = false, initial: first }: {
   items: Row[]; lang: Lang; canEdit: boolean; users: Person[]; saved: SavedReply[]; replying: Record<string, string>; me: string;
-  modes?: Record<string, ChatMode>; waBot?: boolean; initial?: string;
+  modes?: Record<string, ChatMode>; waBot?: boolean; igLikes?: boolean; initial?: string;
 }) {
   const t = translator(lang);
   const L = (ar: string, en: string) => (lang === "ar" ? ar : en);
@@ -476,7 +477,7 @@ export function SmartInbox({ items, lang, canEdit, users, saved, replying, me, m
             ))}
           </ul>
           {cur ? (
-            <Chat key={cur.id} it={cur} lang={lang} canEdit={canEdit} users={users} saved={saved} replyingName={replying[cur.id]} me={me} waBot={waBot}
+            <Chat key={cur.id} it={cur} lang={lang} canEdit={canEdit} users={users} saved={saved} replyingName={replying[cur.id]} me={me} waBot={waBot} igLikes={igLikes}
               mode={cur.conversationId ? modes[cur.conversationId] : undefined}
               onBack={() => pick(null)} onSent={(item) => setSnap(item)} onDone={() => advance(cur.id)} />
           ) : (

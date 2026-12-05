@@ -3,6 +3,7 @@ import { Shell } from "@/components/Shell";
 import { Icon } from "@/components/Icon";
 import { SmartInbox } from "@/components/SmartInbox";
 import { FilterMenu } from "@/components/FilterMenu";
+import { igLikesOk } from "@/lib/connect";
 import { pageCtx } from "@/lib/page";
 import { runtime } from "@/lib/runtime";
 import { autoSendAllowed } from "@/lib/inbox";
@@ -100,7 +101,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
           </FilterMenu>
         </aside>
         <SmartInbox lang={lang} canEdit={ctx.can("editor")} me={user.id} users={users} saved={listSaved(db)} replying={activeReplies(db)}
-          items={items.map((i) => ({ ...i }))} waBot={waSettings(db).bot} initial={f.id}
+          items={items.map((i) => ({ ...i }))} waBot={waSettings(db).bot} igLikes={igLikesOk(db)} initial={f.id}
           modes={chatModes(db, items.filter((i) => i.platform === "whatsapp" && i.conversationId).map((i) => i.conversationId!))} />
       </div>
     </Shell>

@@ -8,6 +8,7 @@ import { LineChart } from "@/components/LineChart";
 import { SmartInbox } from "@/components/SmartInbox";
 import { PostThumb } from "@/components/CalendarBoard";
 import { RangePicker } from "@/components/DatePicker";
+import { igLikesOk } from "@/lib/connect";
 import { pageCtx } from "@/lib/page";
 import { services } from "@/lib/services";
 import { periodStats, type Totals } from "@/lib/insights";
@@ -252,7 +253,7 @@ export default async function PlatformPage({ params, searchParams }: { params: P
           {net === "whatsapp" && !wa && <span className="muted small">{L("واتساب غير متصل بعد: الإعدادات ← واتساب", "WhatsApp isn't connected yet: Settings → WhatsApp")}</span>}
         </div>
         <SmartInbox lang={lang} canEdit={ctx.can("editor")} me={user.id} users={users} saved={listSaved(db)} replying={activeReplies(db)}
-          items={items.map((i) => ({ ...i }))} waBot={waSettings(db).bot} initial={sp.id}
+          items={items.map((i) => ({ ...i }))} waBot={waSettings(db).bot} igLikes={igLikesOk(db)} initial={sp.id}
           modes={chatModes(db, items.filter((i) => i.platform === "whatsapp" && i.conversationId).map((i) => i.conversationId!))} />
       </>
     );

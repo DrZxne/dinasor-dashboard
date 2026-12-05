@@ -4,6 +4,8 @@ import { createAdmin, type User } from "@/lib/users";
 import { getItem } from "@/lib/inbox";
 import { chatThread } from "@/lib/engage";
 import { commentAction, draftOnRequest, actionError } from "@/lib/comment-actions";
+import { saveAccount } from "@/lib/repo";
+import { connectZernio, igLikesOk } from "@/lib/connect";
 import type { Ai } from "@/lib/ai";
 import type { ZernioApi } from "@/lib/zernio-api";
 
@@ -23,6 +25,7 @@ beforeEach(() => {
   add("ig1", "instagram", "sara", "وين الفروع؟", "2026-12-05T08:00:00.000Z");
   add("ig2", "instagram", "sara", "وفي الدمام؟", "2026-12-05T08:05:00.000Z");
   add("tt1", "tiktok", "omar", "😍", "2026-12-05T08:00:00.000Z");
+  saveAccount(db, { platform: "instagram", handle: "dinasorapp", status: "connected", token: { accountId: "ACC", via: "zernio", igLogin: "facebook" } });
 });
 
 describe("comment actions", () => {
@@ -51,6 +54,24 @@ describe("comment actions", () => {
     await commentAction(db, z(), "ig1", "private_reply", admin, "هلا سارة، كل الفروع في التطبيق ☕");
     expect(calls).toEqual(["privateReply:P1,ACC,c-ig1:هلا سارة، كل الفروع في التطبيق ☕"]);
     expect(getItem(db, "ig1")).toMatchObject({ status: "sent", reply: "(DM) هلا سارة، كل الفروع في التطبيق ☕" });
+  });
+
+  it("Instagram likes only through the Facebook link; reconnecting moves the inbox to the new connection", async () => {
+    const fetchFn = (async () => new Response(JSON.stringify({ accounts: [
+      { _id: "NEW", platform: "instagram", username: "dinasorapp", isActive: true, permissions: ["instagram_business_basic", "instagram_business_manage_comments"] },
+    ] }), { status: 200 })) as typeof fetch;
+    await connectZernio(db, "sk_test", admin, fetchFn);
+    expect(igLikesOk(db)).toBe(false); // Instagram login: Meta has no like API there
+    await expect(commentAction(db, z(), "ig1", "like", admin)).rejects.toThrow(/Facebook login/);
+    expect(calls).toEqual([]);
+    expect(getItem(db, "ig1")!.accountId).toBe("NEW");
+    const viaFacebook = (async () => new Response(JSON.stringify({ accounts: [
+      { _id: "FB", platform: "instagram", username: "dinasorapp", isActive: true, permissions: ["instagram_basic", "instagram_manage_comments", "pages_show_list"] },
+    ] }), { status: 200 })) as typeof fetch;
+    await connectZernio(db, "sk_test", admin, viaFacebook);
+    expect(igLikesOk(db)).toBe(true);
+    await commentAction(db, z(), "ig1", "like", admin);
+    expect(calls).toEqual(["likeComment:P1,FB,c-ig1"]);
   });
 
   it("platform refusals come back in plain words", async () => {

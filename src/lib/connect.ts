@@ -133,7 +133,13 @@ export async function completeX(db: Db, app: XApp, code: string, verifier: strin
 
 /* ---------- Zernio: Instagram + TikTok (decision 2026-11-30: no Meta developer app); Snapchat once Snap approves Zernio ---------- */
 const ZERNIO_PLATFORMS: Platform[] = ["instagram", "tiktok", "snapchat"];
-type ZAccount = { _id: string; platform: string; username?: string; displayName?: string; isActive?: boolean; needsReconnection?: boolean };
+type ZAccount = { _id: string; platform: string; username?: string; displayName?: string; isActive?: boolean; needsReconnection?: boolean; permissions?: string[] };
+
+/** How Instagram is linked in Zernio. "instagram" (Instagram login, instagram_business_* permissions) has no comment-like API;
+ *  "facebook" (Instagram linked to a Facebook Page) can like comments. */
+export const igLoginOf = (perms?: string[]): "instagram" | "facebook" => (perms ?? []).some((x) => x.startsWith("instagram_business_")) ? "instagram" : "facebook";
+/** Liking Instagram comments works only through the Facebook link. Unknown (older saved connection) counts as Instagram login. */
+export const igLikesOk = (db: Db) => (getAccount(db, "instagram")?.token as { igLogin?: string } | undefined)?.igLogin === "facebook";
 
 /** Checks the key against Zernio first; saves it and the Instagram/TikTok/Snapchat account ids only if that works. */
 export async function connectZernio(db: Db, apiKey: string, by: User, fetchFn: typeof fetch = fetch): Promise<{ connected: Platform[]; missing: Platform[] }> {
@@ -148,7 +154,11 @@ export async function connectZernio(db: Db, apiKey: string, by: User, fetchFn: t
     const existing = getAccount(db, p);
     if (existing && (existing.token as { accessToken?: string }).accessToken && existing.status === "connected") continue; // keep a working direct login
     if (existing && (existing.token as { via?: string }).via === "bundle" && existing.status === "connected") continue; // Snapchat linked through bundle.social
-    saveAccount(db, { platform: p, handle: a.username ?? a.displayName ?? null, token: { accountId: a._id, via: "zernio" }, status: a.needsReconnection ? "reconnect_needed" : "connected" });
+    // Reconnected (e.g. Instagram switched to the Facebook link): the inbox keeps working on older comments and chats.
+    const oldId = (existing?.token as { accountId?: string } | undefined)?.accountId;
+    if (oldId && oldId !== a._id) db.prepare("UPDATE inbox SET account_id=? WHERE platform=? AND account_id=?").run(a._id, p, oldId);
+    saveAccount(db, { platform: p, handle: a.username ?? a.displayName ?? null, status: a.needsReconnection ? "reconnect_needed" : "connected",
+      token: { accountId: a._id, via: "zernio", ...(p === "instagram" ? { igLogin: igLoginOf(a.permissions) } : {}) } });
     connected.push(p);
   }
   const wa = pickWhatsApp(accounts);
