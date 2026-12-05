@@ -70,6 +70,10 @@ const MIGRATIONS = [
      PRIMARY KEY(day, platform));
    CREATE TABLE reach_cache(platform TEXT NOT NULL, from_day TEXT NOT NULL, to_day TEXT NOT NULL, reach INTEGER NOT NULL, fetched_at TEXT NOT NULL,
      PRIMARY KEY(platform, from_day, to_day));`,
+  // 9: comment actions from the inbox (like, hide, pin) and on-demand AI drafts
+  `ALTER TABLE inbox ADD COLUMN liked INTEGER;
+   ALTER TABLE inbox ADD COLUMN hidden INTEGER;
+   ALTER TABLE inbox ADD COLUMN pinned INTEGER;`,
 ];
 
 export function openDb(file: string): Db {

@@ -117,6 +117,9 @@ export async function syncInbox(db: Db, z: ZernioApi, ai: Ai | null, now = new D
           if (c.from?.isOwner || !c.message || c.createdTime < since) continue;
           if (insert(db, { id: `${acc.platform}:c:${c.id}`, kind: "comment", platform: acc.platform, accountId: acc.accountId, postId: post.id, commentId: c.id, conversationId: null,
             author: c.from?.username ?? null, authorName: c.from?.name ?? null, text: c.message, postCaption: post.content ?? null, postPicture: post.picture ?? null, permalink: post.permalink ?? null, createdAt: c.createdTime })) rep.added++;
+          // State changed in the app shows here too. Likes: only TikTok reports them (elsewhere "false" means unknown).
+          db.prepare("UPDATE inbox SET hidden=COALESCE(?,hidden), liked=CASE WHEN ? IS NULL THEN liked ELSE ? END WHERE id=?")
+            .run(typeof c.isHidden === "boolean" ? Number(c.isHidden) : null, ...(acc.platform === "tiktok" && typeof c.isLiked === "boolean" ? [Number(c.isLiked), Number(c.isLiked)] : [null, null]), `${acc.platform}:c:${c.id}`);
         }
       }
       if (acc.platform === "instagram") await pullDms(db, z, "instagram", acc.accountId, since, now, rep);
@@ -136,8 +139,12 @@ export async function syncInbox(db: Db, z: ZernioApi, ai: Ai | null, now = new D
   return rep;
 }
 
+/** Drafts on sync only when something acts on them right away: the WhatsApp bot, or auto-send once switched on.
+ *  Otherwise a person asks for a draft (the AI button), so no credits go on replies nobody uses (owner, 2026-12-05). */
 async function draftPending(db: Db, z: ZernioApi, ai: Ai, rep: SyncReport, now: Date) {
-  const pending = (db.prepare("SELECT * FROM inbox WHERE status='new' ORDER BY created_at LIMIT 10").all() as Row[]).map(toItem);
+  const auto = autoSendAllowed(db, now), bot = waSettings(db).bot;
+  if (!auto && !bot) return;
+  const pending = (db.prepare(`SELECT * FROM inbox WHERE status='new' ${auto ? "" : "AND platform='whatsapp'"} ORDER BY created_at LIMIT 10`).all() as Row[]).map(toItem);
   if (!pending.length) return;
   const facts = factsForAi(db, now.toISOString().slice(0, 10));
   const examples = (db.prepare("SELECT text, reply FROM inbox WHERE status='sent' AND reply IS NOT NULL AND reply<>COALESCE(draft,'') ORDER BY replied_at DESC LIMIT 10").all() as { text: string; reply: string }[]);

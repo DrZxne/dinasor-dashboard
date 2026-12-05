@@ -157,8 +157,10 @@ export function contactHistory(db: Db, id: string, limit = 6): Row[] {
 }
 
 /** One line of the open chat: what they wrote ("in") or what we sent ("out"). */
-export type ChatMsg = { id: string; dir: "in" | "out"; text: string; at: string; picture?: string | null };
-type ChatRow = { id: string; text: string; reply: string | null; created_at: string; replied_at: string | null; post_picture: string | null };
+export type ChatMsg = { id: string; dir: "in" | "out"; text: string; at: string; picture?: string | null;
+  /** Comments only: the inbox item behind this line (actions and replies go to it) and its state on the platform. */
+  item?: string; liked?: boolean; hidden?: boolean; pinned?: boolean };
+type ChatRow = { id: string; text: string; reply: string | null; created_at: string; replied_at: string | null; post_picture: string | null; liked: number | null; hidden: number | null; pinned: number | null };
 
 /** The whole conversation behind a card, oldest first. DMs come live from Zernio (both sides, replies sent from the phone too);
  *  what we saved is the fallback. Comments: this person's comments on the same post, with our replies. */
@@ -186,12 +188,13 @@ export async function chatThread(db: Db, z: ZernioApi | null, id: string, limit 
       return { msgs, live: true, window: win(msgs) };
     } catch { /* Zernio unreachable: show what we saved */ }
   }
-  const cols = "id, text, reply, created_at, replied_at, post_picture";
+  const cols = "id, text, reply, created_at, replied_at, post_picture, liked, hidden, pinned";
   const rows = (dm ? db.prepare(`SELECT ${cols} FROM inbox WHERE conversation_id=? AND kind='dm' ORDER BY created_at`).all(it.conversationId)
     : it.author ? db.prepare(`SELECT ${cols} FROM inbox WHERE kind='comment' AND post_id IS ? AND author=? ORDER BY created_at`).all(it.postId, it.author)
     : db.prepare(`SELECT ${cols} FROM inbox WHERE id=?`).all(id)) as ChatRow[];
   const msgs = rows.flatMap((r): ChatMsg[] => [
-    { id: r.id, dir: "in", text: dm && r.post_picture && r.text === "📷" ? "" : r.text, at: r.created_at, picture: dm ? r.post_picture : null },
+    { id: r.id, dir: "in", text: dm && r.post_picture && r.text === "📷" ? "" : r.text, at: r.created_at, picture: dm ? r.post_picture : null,
+      ...(dm ? {} : { item: r.id, liked: !!r.liked, hidden: !!r.hidden, pinned: !!r.pinned }) },
     ...(r.reply ? [{ id: `${r.id}:reply`, dir: "out" as const, text: r.reply, at: r.replied_at ?? r.created_at }] : []),
   ]);
   msgs.sort((a, b) => a.at.localeCompare(b.at));

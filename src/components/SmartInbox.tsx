@@ -3,10 +3,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "./Icon";
 import { Pick } from "./Pick";
+import { useConfirm } from "./Confirm";
 import { translator, fmt, locale, riyadhDay, type Lang } from "@/lib/i18n";
 import type { Row, SavedReply, ChatMsg, ReplyWindow } from "@/lib/engage";
 import type { ChatMode } from "@/lib/whatsapp";
 
+/** Comment actions each platform allows (mirrors CAN in lib/comment-actions). */
+const CAN_ON: Record<string, { like?: true; hide?: true; delete?: true; pin?: true }> = {
+  instagram: { like: true, hide: true, delete: true }, tiktok: { like: true, hide: true, pin: true }, x: { like: true, hide: true },
+};
 const PL: Record<string, string> = { instagram: "Instagram", tiktok: "TikTok", x: "X", snapchat: "Snapchat", whatsapp: "WhatsApp" };
 type Person = { id: string; name: string };
 /** Stable colour slot (0-3) for a person's initial. */
@@ -122,6 +127,14 @@ function Chat({ it, lang, canEdit, users, saved, replyingName, me, mode, waBot, 
   const beat = useRef<ReturnType<typeof setInterval> | null>(null);
   const body = useRef<HTMLDivElement>(null);
   const open = OPEN.has(it.status);
+  // "Replying to": the message the reply (and the AI) is about. Default: their latest message.
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const [replyMode, setReplyMode] = useState<"reply" | "dm">("reply");
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiNote, setAiNote] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiWarn, setAiWarn] = useState("");
+  const [ask, dialog] = useConfirm();
   const state = stateOf(it, lang);
 
   async function run(fn: () => Promise<unknown>, refresh = true) {
@@ -142,6 +155,11 @@ function Chat({ it, lang, canEdit, users, saved, replyingName, me, mode, waBot, 
     return () => clearInterval(iv);
   }, [load, it.createdAt, it.status]);
   const shown = msgs ?? fromCard(it);
+  const lastIn = [...shown].reverse().find((m) => m.dir === "in") ?? null;
+  const target = shown.find((m) => m.id === pickedId) ?? lastIn;
+  // Comments: replies and actions go to the picked comment's own item. Instagram also allows one DM per comment.
+  const targetItem = it.kind === "comment" ? (target?.item ?? it.id) : it.id;
+  const canDm = it.kind === "comment" && it.platform === "instagram";
   useEffect(() => { const el = body.current; if (el) el.scrollTop = el.scrollHeight; }, [shown.length]);
   // Phones: the chat replaces the list, so bring it into view.
   useEffect(() => { if (!window.matchMedia(WIDE).matches) body.current?.closest(".chat-pane")?.scrollIntoView({ block: "start" }); }, []);
@@ -161,12 +179,29 @@ function Chat({ it, lang, canEdit, users, saved, replyingName, me, mode, waBot, 
   }
   const addTag = () => { const v = tagText.trim(); if (!v) { setTagging(false); return; } setTagText(""); setTagging(false); run(() => act("tags", { tags: [...it.tags, v] })); };
   const send = () => run(async () => {
-    const j = await act("send", { text });
+    const j = await post(`/api/inbox/${encodeURIComponent(targetItem)}`, { action: canDm && replyMode === "dm" ? "private_reply" : "send", text });
     if (beat.current) { clearInterval(beat.current); beat.current = null; }
     onSent({ ...it, ...(j.item ?? {}), status: j.item?.status ?? "sent", reply: j.item?.reply ?? text.trim() });
     setText("");
     await load();
   });
+  /** Like, hide, delete, pin on one comment of the thread. Delete asks first. */
+  async function onComment(m: ChatMsg, action: string) {
+    if (!m.item) return;
+    if (action === "delete" && !(await ask({ title: L("تحذف هذا التعليق من المنصة؟", "Delete this comment from the platform?"), body: L("يُحذف من حسابنا ولا يمكن التراجع.", "It's removed from our account. This can't be undone."), ok: L("حذف", "Delete"), cancel: L("إلغاء", "Cancel"), danger: true }))) return;
+    await run(async () => { await post(`/api/inbox/${encodeURIComponent(m.item!)}`, { action }); await load(); });
+  }
+  /** The AI button: a draft for the picked message, with the person's note. Fills the box; nothing is sent. */
+  async function aiDraft() {
+    setAiBusy(true); setErr(""); setAiWarn("");
+    try {
+      const j = await post(`/api/inbox/${encodeURIComponent(targetItem)}/draft`, { focus: target?.text ?? it.text, note: aiNote });
+      setText(j.reply ?? "");
+      setAiWarn(j.prices ? L("المسودة فيها رقم أو سعر: عدّلها قبل الإرسال.", "The draft mentions a number or price: edit it before sending.")
+        : j.wait ? L(`انتبه: ${CAT[j.category]?.[0] ?? "حالة حساسة"}، راجع الرد جيدًا.`, `Careful: ${j.reason}`) : "");
+      setAiOpen(false);
+    } catch (e) { setErr((e as Error).message); } finally { setAiBusy(false); }
+  }
   const assignee = users.find((u) => u.id === it.assignee);
   // TikTok DMs: 10 replies within 48 h of their last message; after that TikTok refuses until they write again.
   const hoursLeft = win ? Math.ceil((Date.parse(win.closesAt) - Date.now()) / 3600_000) : 0;
@@ -243,10 +278,25 @@ function Chat({ it, lang, canEdit, users, saved, replyingName, me, mode, waBot, 
         {shown.map((m, i) => (
           <div key={m.id} className="chat-line">
             {(i === 0 || riyadhDay(shown[i - 1].at) !== riyadhDay(m.at)) && <span className="chat-day" suppressHydrationWarning>{dayLabel(m.at)}</span>}
-            <div className={`cmsg ${m.dir}`}>
+            <div className={`cmsg ${m.dir}${m.dir === "in" && target?.id === m.id && canEdit && open ? " picked" : ""}${m.hidden ? " hid" : ""}`}>
               {m.picture && <img className="cmsg-pic" src={m.picture} alt={L("صورة مرسلة", "Sent picture")} loading="lazy" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.hidden = true; }} />}
-              {m.text && <p className={`bubble${m.dir === "out" ? " me" : ""}`} dir="auto">{m.text}</p>}
-              <time className="num" dateTime={m.at}>{fmt(lang, m.at, { hour: "2-digit", minute: "2-digit", hour12: false })}</time>
+              {m.text && (m.dir === "in" && canEdit
+                ? <button type="button" className="bubble pickable" dir="auto" aria-pressed={target?.id === m.id} title={L("اختر هذه الرسالة للرد عليها", "Reply to this message")} onClick={() => setPickedId(m.id)}>{m.text}</button>
+                : <p className={`bubble${m.dir === "out" ? " me" : ""}`} dir="auto">{m.text}</p>)}
+              <span className="cmsg-meta">
+                <time className="num" dateTime={m.at}>{fmt(lang, m.at, { hour: "2-digit", minute: "2-digit", hour12: false })}</time>
+                {m.hidden && <span className="cm-flag"><Icon name="eyeoff" size="sm" />{L("مخفي", "Hidden")}</span>}
+                {m.pinned && <span className="cm-flag"><Icon name="pin" size="sm" />{L("مثبّت", "Pinned")}</span>}
+                {canEdit && m.item && CAN_ON[it.platform] && (
+                  <span className="cm-acts">
+                    {CAN_ON[it.platform].like && <button type="button" className={`cm-act like${m.liked ? " on" : ""}`} disabled={busy} aria-pressed={!!m.liked} title={m.liked ? L("إلغاء الإعجاب", "Unlike") : L("إعجاب", "Like")} onClick={() => onComment(m, m.liked ? "unlike" : "like")}><Icon name="heart" size="sm" /></button>}
+                    {CAN_ON[it.platform].hide && <button type="button" className={`cm-act${m.hidden ? " on" : ""}`} disabled={busy} aria-pressed={!!m.hidden} title={m.hidden ? L("إظهار", "Unhide") : L("إخفاء", "Hide")} onClick={() => onComment(m, m.hidden ? "unhide" : "hide")}><Icon name={m.hidden ? "eye" : "eyeoff"} size="sm" /></button>}
+                    {CAN_ON[it.platform].pin && <button type="button" className={`cm-act${m.pinned ? " on" : ""}`} disabled={busy} aria-pressed={!!m.pinned} title={m.pinned ? L("إلغاء التثبيت", "Unpin") : L("تثبيت", "Pin")} onClick={() => onComment(m, m.pinned ? "unpin" : "pin")}><Icon name="pin" size="sm" /></button>}
+                    {canDm && <button type="button" className="cm-act" disabled={busy} title={L("رد في الخاص", "Reply in DM")} onClick={() => { setPickedId(m.id); setReplyMode("dm"); }}><Icon name="send" size="sm" className="flip" /></button>}
+                    {CAN_ON[it.platform].delete && <button type="button" className="cm-act danger" disabled={busy} title={L("حذف", "Delete")} onClick={() => onComment(m, "delete")}><Icon name="trash" size="sm" /></button>}
+                  </span>
+                )}
+              </span>
             </div>
           </div>
         ))}
@@ -273,6 +323,30 @@ function Chat({ it, lang, canEdit, users, saved, replyingName, me, mode, waBot, 
         {note && <p className="alert ok" role="status">{note}</p>}
         {canEdit && open && (
           <div className="reply-box">
+            {target && target.text && (
+              <div className="replying-to">
+                <span className="muted small">{replyMode === "dm" && canDm ? L("رد في الخاص على:", "DM reply to:") : L("الرد على:", "Replying to:")}</span>
+                <bdi className="rt-text" dir="auto">{target.text}</bdi>
+                {pickedId && <button type="button" className="icon-btn" aria-label={L("الرجوع لآخر رسالة", "Back to their latest message")} onClick={() => setPickedId(null)}><Icon name="close" size="sm" /></button>}
+              </div>
+            )}
+            {canDm && (
+              <div className="rb-tabs" role="tablist">
+                <button type="button" role="tab" aria-selected={replyMode === "reply"} onClick={() => setReplyMode("reply")}>{L("رد", "Reply")}</button>
+                <button type="button" role="tab" aria-selected={replyMode === "dm"} onClick={() => setReplyMode("dm")}>{L("رد في الخاص", "Reply in DM")}</button>
+              </div>
+            )}
+            {aiOpen && (
+              <div className="ai-panel">
+                <textarea value={aiNote} onChange={(e) => setAiNote(e.target.value)} dir="auto" rows={2} autoFocus
+                  placeholder={L("وضّح الرسالة أو كيف تبغى الرد (اختياري)… مثل: يقصد الفرع في الخبر، رد بلطف", "Explain the message or how to answer (optional)… e.g. they mean the Khobar café, keep it warm")} />
+                <div className="actions-bar">
+                  <button type="button" className="btn quiet sm" onClick={() => setAiOpen(false)}>{L("إلغاء", "Cancel")}</button>
+                  <button type="button" className="btn primary sm" disabled={aiBusy} onClick={aiDraft}><Icon name="sparkle" size="sm" />{aiBusy ? L("يكتب…", "Writing…") : L("اكتب الرد", "Write the reply")}</button>
+                </div>
+              </div>
+            )}
+            {aiWarn && <p className="alert wait small" role="status">{aiWarn}</p>}
             <textarea value={text} onChange={(e) => setText(e.target.value)} onFocus={startTyping} dir="auto" placeholder={L("اكتب ردك…", "Write a reply…")}
               onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && text.trim() && !busy && !blocked) send(); }} />
             <div className="actions-bar">
@@ -281,6 +355,8 @@ function Chat({ it, lang, canEdit, users, saved, replyingName, me, mode, waBot, 
                   onChange={(id) => { const s = saved.find((x) => String(x.id) === id); if (s) setText((v) => (v.trim() ? `${v.trim()}\n${s.body}` : s.body)); }}
                   options={saved.map((s) => ({ value: String(s.id), label: s.title }))} />
               )}
+              <button type="button" className={`btn quiet sm ai-btn${aiOpen ? " on" : ""}`} disabled={busy || aiBusy} aria-expanded={aiOpen} onClick={() => setAiOpen((v) => !v)}
+                title={L("يكتب الذكاء الاصطناعي ردًا على الرسالة المختارة", "AI writes a reply to the picked message")}><Icon name="sparkle" size="sm" />AI</button>
               <span className="spacer" />
               <button className="btn quiet sm" disabled={busy} onClick={() => run(async () => { await act("complete"); onDone(); })}><Icon name="check" size="sm" />{L("اكتمل", "Complete")}</button>
               <button className="btn primary sm" disabled={busy || !text.trim() || blocked} onClick={send}><Icon name="send" size="sm" className="flip" />{t("send")}</button>
@@ -289,6 +365,7 @@ function Chat({ it, lang, canEdit, users, saved, replyingName, me, mode, waBot, 
         )}
         {canEdit && it.status === "dismissed" && <div className="actions-bar"><button className="btn quiet sm" disabled={busy} onClick={() => run(() => act("reopen"))}>{L("أعد فتحها", "Reopen")}</button></div>}
       </footer>
+      {dialog}
     </section>
   );
 }

@@ -2,7 +2,9 @@
 // Shapes confirmed against docs.zernio.com and live responses on 2026-11-30.
 import { ZERNIO_API } from "../publish/zernio";
 
-export type ZComment = { id: string; message: string; createdTime: string; from?: { id?: string; name?: string; username?: string; isOwner?: boolean }; replies?: ZComment[]; parentId?: string; canReply?: boolean };
+export type ZComment = { id: string; message: string; createdTime: string; from?: { id?: string; name?: string; username?: string; isOwner?: boolean }; replies?: ZComment[]; parentId?: string; canReply?: boolean;
+  /** isLiked is only reported by TikTok (and Facebook); elsewhere false means "unknown". */
+  isHidden?: boolean; isLiked?: boolean };
 export type ZCommentedPost = { id: string; platform: string; accountId: string; content?: string; permalink?: string; picture?: string; createdTime: string; commentCount?: number };
 export type ZConversation = { id: string; platform: string; accountId: string; participantName?: string; participantUsername?: string; participantId?: string; whatsappUsername?: string; lastMessage?: string; updatedTime?: string; url?: string };
 export type ZAccount = { _id: string; platform: string; username?: string; displayName?: string; isActive?: boolean; needsReconnection?: boolean; selectedPhoneNumber?: unknown; phoneNumber?: unknown; verifiedName?: string };
@@ -43,6 +45,22 @@ export function zernioApi(apiKey: string, fetchFn: typeof fetch = fetch, sleep: 
       call<{ data?: { commentId?: string } }>(`/inbox/comments/${encodeURIComponent(postId)}`, { method: "POST", json: { accountId, commentId, message }, idempotencyKey }),
     hideComment: (postId: string, accountId: string, commentId: string) =>
       call(`/inbox/comments/${encodeURIComponent(postId)}/${encodeURIComponent(commentId)}/hide`, { method: "POST", json: { accountId } }),
+    unhideComment: (postId: string, accountId: string, commentId: string) =>
+      call(`/inbox/comments/${encodeURIComponent(postId)}/${encodeURIComponent(commentId)}/hide?${q({ accountId })}`, { method: "DELETE" }),
+    likeComment: (postId: string, accountId: string, commentId: string) =>
+      call(`/inbox/comments/${encodeURIComponent(postId)}/${encodeURIComponent(commentId)}/like`, { method: "POST", json: { accountId } }),
+    unlikeComment: (postId: string, accountId: string, commentId: string) =>
+      call(`/inbox/comments/${encodeURIComponent(postId)}/${encodeURIComponent(commentId)}/like?${q({ accountId })}`, { method: "DELETE" }),
+    deleteComment: (postId: string, accountId: string, commentId: string) =>
+      call(`/inbox/comments/${encodeURIComponent(postId)}?${q({ accountId, commentId })}`, { method: "DELETE" }),
+    /** TikTok only (Business connection), top-level comments. */
+    pinComment: (postId: string, accountId: string, commentId: string) =>
+      call(`/inbox/comments/${encodeURIComponent(postId)}/${encodeURIComponent(commentId)}/pin`, { method: "POST", json: { accountId } }),
+    unpinComment: (postId: string, accountId: string, commentId: string) =>
+      call(`/inbox/comments/${encodeURIComponent(postId)}/${encodeURIComponent(commentId)}/pin?${q({ accountId })}`, { method: "DELETE" }),
+    /** Instagram/Facebook: one DM to the commenter per comment, within 7 days. */
+    privateReply: (postId: string, accountId: string, commentId: string, message: string, idempotencyKey?: string) =>
+      call<{ messageId?: string }>(`/inbox/comments/${encodeURIComponent(postId)}/${encodeURIComponent(commentId)}/private-reply`, { method: "POST", json: { accountId, message }, idempotencyKey }),
     conversations: (accountId: string, updatedSince?: string) =>
       call<{ data: ZConversation[] }>(`/inbox/conversations?${q({ accountId, updatedSince, limit: 50 })}`).then((r) => r.data ?? []),
     messages: (conversationId: string, accountId: string, limit = 20) =>

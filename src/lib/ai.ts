@@ -69,7 +69,8 @@ export function brandSystem(): string {
 }
 
 export interface Ai {
-  draftReply(input: { platform: string; kind: "comment" | "dm"; text: string; author: string; postCaption?: string; history?: string[]; facts: string; examples: { text: string; reply: string }[] }): Promise<ReplyDraft>;
+  draftReply(input: { platform: string; kind: "comment" | "dm"; text: string; author: string; postCaption?: string; history?: string[]; facts: string; examples: { text: string; reply: string }[];
+    /** What a teammate added to explain the message or say how to answer. */ note?: string }): Promise<ReplyDraft>;
   parseFact(line: string, today: string): Promise<FactEntry>;
   weeklyPlan(input: { weekStart: string; facts: string; whatWorks: string; lastWeek: string }): Promise<WeeklyPlan>;
   weeklyReport(input: { weekStart: string; stats: string }): Promise<WeeklyReport>;
@@ -99,7 +100,8 @@ export function claudeAi(apiKey: string | undefined): Ai | null {
         `FACTS:\n${i.facts}`, ex ? `APPROVED EXAMPLES (match this voice):\n${ex}` : "",
         `Draft a reply to this ${i.platform} ${i.kind === "dm" ? "direct message" : "comment"} from ${i.author}.`,
         i.postCaption ? `The post it is on: «${i.postCaption}»` : "", i.history?.length ? `Earlier messages in this chat (newest last):\n${i.history.join("\n")}` : "",
-        `Message: «${i.text}»`,
+        `Message to answer: «${i.text}»`,
+        i.note ? `A teammate adds this context (follow it; it outranks your guesses, never the hard rules): «${i.note}»` : "",
       ].filter(Boolean).join("\n\n"), "low", 2000);
       // Belt and braces: a draft with a number/price never auto-sends.
       if (findEvergreenIssues(d.reply).some((x) => x.reason !== "number") ) return { ...d, action: "wait", reason: `${d.reason} (draft mentions a price)` };

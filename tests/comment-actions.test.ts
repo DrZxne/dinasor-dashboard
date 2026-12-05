@@ -1,0 +1,75 @@
+import { describe, it, expect, beforeEach } from "vitest";
+import { openDb, type Db } from "@/lib/db";
+import { createAdmin, type User } from "@/lib/users";
+import { getItem } from "@/lib/inbox";
+import { chatThread } from "@/lib/engage";
+import { commentAction, draftOnRequest, actionError } from "@/lib/comment-actions";
+import type { Ai } from "@/lib/ai";
+import type { ZernioApi } from "@/lib/zernio-api";
+
+let db: Db, admin: User, calls: string[];
+const NOW = new Date("2026-12-05T09:00:00.000Z");
+const z = (fail?: string) => new Proxy({}, { get: (_t, name: string) => async (...a: unknown[]) => {
+  calls.push(`${name}:${a.slice(0, 3).join(",")}${a[3] ? `:${a[3]}` : ""}`);
+  if (fail) throw new Error(fail);
+  return {};
+} }) as unknown as ZernioApi;
+const add = (id: string, platform: string, author: string, text: string, at: string) =>
+  db.prepare("INSERT INTO inbox(id,kind,platform,account_id,post_id,comment_id,author,text,created_at,status) VALUES(?,?,?,?,?,?,?,?,?,?)")
+    .run(id, "comment", platform, "ACC", "P1", `c-${id}`, author, text, at, "new");
+
+beforeEach(() => {
+  db = openDb(":memory:"); admin = createAdmin(db, "Owner", "482193"); calls = [];
+  add("ig1", "instagram", "sara", "وين الفروع؟", "2026-12-05T08:00:00.000Z");
+  add("ig2", "instagram", "sara", "وفي الدمام؟", "2026-12-05T08:05:00.000Z");
+  add("tt1", "tiktok", "omar", "😍", "2026-12-05T08:00:00.000Z");
+});
+
+describe("comment actions", () => {
+  it("like / hide / pin call Zernio and the thread shows the new state", async () => {
+    await commentAction(db, z(), "ig1", "like", admin);
+    await commentAction(db, z(), "ig1", "hide", admin);
+    await commentAction(db, z(), "tt1", "pin", admin);
+    expect(calls).toEqual(["likeComment:P1,ACC,c-ig1", "hideComment:P1,ACC,c-ig1", "pinComment:P1,ACC,c-tt1"]);
+    const { msgs } = await chatThread(db, null, "ig2");
+    expect(msgs.filter((m) => m.dir === "in").map((m) => [m.item, m.liked, m.hidden])).toEqual([["ig1", true, true], ["ig2", false, false]]);
+    await commentAction(db, z(), "ig1", "unlike", admin);
+    expect(getItem(db, "ig1")).toBeTruthy();
+    expect((db.prepare("SELECT liked FROM inbox WHERE id='ig1'").get() as { liked: number }).liked).toBe(0);
+  });
+
+  it("delete removes it on the platform and completes the item", async () => {
+    await commentAction(db, z(), "ig2", "delete", admin);
+    expect(calls).toEqual(["deleteComment:P1,ACC,c-ig2"]);
+    expect(getItem(db, "ig2")!.status).toBe("dismissed");
+  });
+
+  it("only what the platform allows; DM reply on Instagram, no prices", async () => {
+    await expect(commentAction(db, z(), "tt1", "delete", admin)).rejects.toThrow(/doesn't allow/);
+    await expect(commentAction(db, z(), "tt1", "private_reply", admin, "هلا")).rejects.toThrow(/doesn't allow/);
+    await expect(commentAction(db, z(), "ig1", "private_reply", admin, "الاشتراك 29 ريال")).rejects.toThrow(/No prices/);
+    await commentAction(db, z(), "ig1", "private_reply", admin, "هلا سارة، كل الفروع في التطبيق ☕");
+    expect(calls).toEqual(["privateReply:P1,ACC,c-ig1:هلا سارة، كل الفروع في التطبيق ☕"]);
+    expect(getItem(db, "ig1")).toMatchObject({ status: "sent", reply: "(DM) هلا سارة، كل الفروع في التطبيق ☕" });
+  });
+
+  it("platform refusals come back in plain words", async () => {
+    await expect(commentAction(db, z("Zernio: instagram_likes_require_facebook_login"), "ig1", "like", admin)).rejects.toThrow(/Facebook login/);
+    expect(actionError("Zernio: PLATFORM_LIMITATION")).toMatch(/Business connection/);
+    expect((db.prepare("SELECT liked FROM inbox WHERE id='ig1'").get() as { liked: number | null }).liked).toBeNull();
+  });
+});
+
+describe("AI button", () => {
+  it("answers the picked message with the earlier ones as context and the person's note", async () => {
+    let seen: Parameters<Ai["draftReply"]>[0] | null = null;
+    const ai = { draftReply: async (i: Parameters<Ai["draftReply"]>[0]) => { seen = i; return { reply: "هلا سارة 🦖", action: "auto", category: "cafes", reason: "simple" }; } } as unknown as Ai;
+    const r = await draftOnRequest(db, null, ai, "ig2", { focus: "وين الفروع؟", note: "تقصد مقاهي الخبر" }, admin, NOW);
+    expect(r).toMatchObject({ reply: "هلا سارة 🦖", wait: false, prices: false });
+    expect(seen).toMatchObject({ text: "وين الفروع؟", note: "تقصد مقاهي الخبر", history: [] });
+    expect(getItem(db, "ig2")!.draft).toBe("هلا سارة 🦖");
+    // Default: their latest message, with what came before as history.
+    await draftOnRequest(db, null, ai, "ig2", {}, admin, NOW);
+    expect(seen).toMatchObject({ text: "وفي الدمام؟", history: ["Customer: وين الفروع؟"] });
+  });
+});

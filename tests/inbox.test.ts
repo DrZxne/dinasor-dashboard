@@ -51,13 +51,14 @@ describe("inbox", () => {
     expect(listInbox(db, "needs").map((i) => i.kind).sort()).toEqual(["comment", "comment", "dm"]);
   });
 
-  it("drafts replies; complaints wait for a person; nothing auto-sends in learning mode", async () => {
+  it("no AI drafts on sync unless something acts on them (the AI button makes them on request)", async () => {
     const sent: unknown[] = [];
-    setSetting(db, "auto_send", "on");
-    await syncInbox(db, fakeZ(sent), fakeAi((t) => (t.includes("😡") ? complaint() : praise())), NOW);
+    let asked = 0;
+    setSetting(db, "auto_send", "on"); // still in learning mode, so auto-send isn't active yet
+    await syncInbox(db, fakeZ(sent), fakeAi((t) => { asked++; return t.includes("😡") ? complaint() : praise(); }), NOW);
     const items = listInbox(db, "all");
-    expect(items.find((i) => i.kind === "dm")).toMatchObject({ status: "needs_owner", draft: "حقك علينا 🙏" });
-    expect(items.filter((i) => i.kind === "comment").every((i) => i.status === "drafted")).toBe(true);
+    expect(asked).toBe(0);
+    expect(items.every((i) => i.status === "new" && i.draft === null)).toBe(true);
     expect(sent).toHaveLength(0);
     expect(autoSendAllowed(db, NOW)).toBe(false);
   });

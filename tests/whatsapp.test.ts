@@ -28,11 +28,11 @@ beforeEach(() => {
 });
 
 describe("whatsapp bot", () => {
-  it("bot off: drafts only", async () => {
+  it("bot off: the chat waits for a person, no AI draft spent", async () => {
     msgs = [m("1", "كيف أستخدم الكود؟")];
     const r = await syncWhatsApp(db, fakeZ(), simple, NOW);
     expect(r.added).toBe(1);
-    expect(getItem(db, "whatsapp:m:1")!.status).toBe("drafted");
+    expect(getItem(db, "whatsapp:m:1")).toMatchObject({ status: "new", draft: null });
     expect(sent).toEqual([]);
   });
 
