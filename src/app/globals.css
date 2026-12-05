@@ -584,7 +584,10 @@ details.views-note p { margin-top: 6px; }
 .crow:hover { background: var(--fill); }
 .crow.on { background: var(--fill-2); }
 .crow.sel { box-shadow: inset 0 0 0 2px var(--accent); }
-.crow .pick-box { margin-inline: 10px -4px; }
+.crow-pick { flex: none; align-self: stretch; width: 46px; margin-inline-end: -8px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; }
+.crow-pick:hover .selbox { border-color: var(--primary); }
+.crow-pick:active .selbox { transform: scale(.88); }
+.crow-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .cbtn { flex: 1; min-width: 0; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border: 0; border-radius: 14px; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 .cbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .cav { position: relative; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 1.05rem; font-weight: 700; flex: none; }
@@ -1143,6 +1146,13 @@ details.views-note p { margin-top: 6px; }
 .nav-fold-body > div { overflow: hidden; display: grid; gap: 1px; min-height: 0; }
 .nav-fold.open .nav-fold-body { grid-template-rows: 1fr; }
 .nav-fold-body a { font-size: .9rem; }
+/* Long-press to reorder the sidebar (Nav.tsx) */
+.nav a { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: pan-y; }
+.nav a.lifted { position: relative; z-index: 6; background: var(--elev); color: var(--fg); box-shadow: var(--shadow-2), 0 0 0 1px var(--line); cursor: grabbing; transition: box-shadow .2s, background .2s; }
+.nav a.lifted .ic { color: var(--accent-text); }
+.nav.sorting { cursor: grabbing; }
+.nav.sorting a:not(.lifted):hover { background: none; }
+.nav.sorting .nav-fold-body > div { overflow: visible; }
 @media (prefers-reduced-motion: reduce) { .nav-fold-body, .nav-fold-btn .nav-chev { transition: none; } }
 .r-end { display: inline-flex; align-items: center; gap: 10px; }
 .r-end .badge { min-width: 22px; height: 22px; padding: 0 7px; display: inline-grid; place-items: center; border-radius: 99px; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: .74rem; }

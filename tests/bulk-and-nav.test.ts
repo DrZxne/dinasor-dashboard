@@ -3,7 +3,7 @@ import { openDb, type Db } from "@/lib/db";
 import { createAdmin, type User } from "@/lib/users";
 import { createPost, getPost, setPostStatus, bulkPosts } from "@/lib/repo";
 import { createTask, getTask, bulkTasks } from "@/lib/tasks";
-import { getPins, setPins, DEFAULT_PINS } from "@/lib/navprefs";
+import { getPins, setPins, getMore, DEFAULT_PINS } from "@/lib/navprefs";
 
 let db: Db, admin: User;
 beforeEach(() => { db = openDb(":memory:"); admin = createAdmin(db, "Owner", "482193"); });
@@ -47,9 +47,18 @@ describe("bulk tasks", () => {
 });
 
 describe("sidebar pins", () => {
-  it("starts with the daily pages and keeps Home first", () => {
+  it("starts with the daily pages; Home can move but never leaves the front", () => {
     expect(getPins(db, admin.id)).toEqual(DEFAULT_PINS);
-    expect(setPins(db, admin.id, ["/tasks", "/inbox", "/tasks", "/nope", "/"])).toEqual(["/", "/tasks", "/inbox"]);
-    expect(getPins(db, admin.id)).toEqual(["/", "/tasks", "/inbox"]);
+    expect(setPins(db, admin.id, ["/tasks", "/inbox", "/tasks", "/nope", "/"])).toEqual(["/tasks", "/inbox", "/"]);
+    expect(getPins(db, admin.id)).toEqual(["/tasks", "/inbox", "/"]);
+    expect(setPins(db, admin.id, ["/inbox"])).toEqual(["/", "/inbox"]);
+  });
+
+  it("keeps the order under More; new pages go at the end", () => {
+    const pins = setPins(db, admin.id, ["/inbox", "/"], ["/settings", "/tasks", "/inbox", "/nope"]);
+    const more = getMore(db, admin.id, pins);
+    expect(more.slice(0, 2)).toEqual(["/settings", "/tasks"]);
+    expect(more).not.toContain("/inbox");
+    expect(more).toContain("/calendar");
   });
 });

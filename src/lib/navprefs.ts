@@ -21,11 +21,22 @@ export const NAV_PAGES: NavPage[] = [
 export const DEFAULT_PINS = ["/", "/inbox", "/calendar", "/overview"];
 const KNOWN = new Set(NAV_PAGES.map((p) => p.href));
 const key = (userId: string) => `nav_pins:${userId}`;
+const moreKey = (userId: string) => `nav_more:${userId}`;
 
-/** Known pages only, no repeats, Home always first. */
+const known = (list: unknown) => [...new Set(Array.isArray(list) ? list.filter((h): h is string => typeof h === "string" && KNOWN.has(h)) : [])];
+
+/** Known pages only, no repeats, in the person's order. Home is always up front somewhere (it can move, not leave). */
 export function cleanPins(pins: unknown): string[] {
-  const list = Array.isArray(pins) ? pins.filter((h): h is string => typeof h === "string" && KNOWN.has(h)) : [];
-  return ["/", ...new Set(list.filter((h) => h !== "/"))];
+  const list = known(pins);
+  return list.includes("/") ? list : ["/", ...list];
+}
+
+/** The pages under "More", in the person's order; pages added later go at the end. */
+export function getMore(db: Db, userId: string, pins = getPins(db, userId)): string[] {
+  let saved: string[] = [];
+  try { saved = known(JSON.parse(getSetting(db, moreKey(userId)) ?? "[]")); } catch { /* keep default */ }
+  const rest = NAV_PAGES.map((p) => p.href).filter((h) => !pins.includes(h));
+  return [...saved.filter((h) => rest.includes(h)), ...rest.filter((h) => !saved.includes(h))];
 }
 
 export function getPins(db: Db, userId: string): string[] {
@@ -34,8 +45,10 @@ export function getPins(db: Db, userId: string): string[] {
   try { return cleanPins(JSON.parse(raw)); } catch { return DEFAULT_PINS; }
 }
 
-export function setPins(db: Db, userId: string, pins: unknown): string[] {
+/** Saves the front list and, when given, the order under "More". */
+export function setPins(db: Db, userId: string, pins: unknown, more?: unknown): string[] {
   const clean = cleanPins(pins);
   setSetting(db, key(userId), JSON.stringify(clean));
+  if (more !== undefined) setSetting(db, moreKey(userId), JSON.stringify(known(more).filter((h) => !clean.includes(h))));
   return clean;
 }

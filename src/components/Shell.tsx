@@ -5,7 +5,7 @@ import { PrefsSwitch } from "./PrefsSwitch";
 import type { PageCtx } from "@/lib/page";
 import { runtime } from "@/lib/runtime";
 import { shownNets, NET_LABEL } from "@/lib/platform";
-import { NAV_PAGES, DEFAULT_PINS, getPins, type NavPage } from "@/lib/navprefs";
+import { NAV_PAGES, DEFAULT_PINS, getPins, getMore, type NavPage } from "@/lib/navprefs";
 
 export function Shell({ ctx, children }: { ctx: PageCtx; children: React.ReactNode }) {
   const { t, user } = ctx;
@@ -19,12 +19,12 @@ export function Shell({ ctx, children }: { ctx: PageCtx; children: React.ReactNo
   const counts: Record<string, number> = { "/": ctx.needsCount, "/inbox": ctx.inboxCount, "/tasks": ctx.tasksCount };
   const item = (p: NavPage): Item => ({ href: p.href, icon: p.icon, label: t(p.key as "nav_today"), count: counts[p.href], also: p.also });
   const groups: NavGroup[] = [
-    { items: pins.flatMap((h) => NAV_PAGES.filter((p) => p.href === h)).map(item) },
+    { sort: "top", items: pins.flatMap((h) => NAV_PAGES.filter((p) => p.href === h)).map(item) },
     { label: L("المنصات", "Platforms"), items: nets.map((n) => {
       const l = line(n);
       return { href: `/platforms/${n}`, icon: n, label: NET_LABEL[n], state: l?.state, hint: l ? t(STATE[l.state]) : undefined };
     }) },
-    { label: t("nav_more"), fold: true, items: NAV_PAGES.filter((p) => !pins.includes(p.href)).map(item) },
+    { label: t("nav_more"), fold: true, sort: "more", items: getMore(db, user.id, pins).flatMap((h) => NAV_PAGES.filter((p) => p.href === h)).map(item) },
   ];
   const custom: NavCustom = { pages: NAV_PAGES.map((p) => ({ href: p.href, icon: p.icon, label: t(p.key as "nav_today") })), pins, defaults: DEFAULT_PINS, lang: ctx.lang };
   const all = groups.flatMap((g) => g.items);

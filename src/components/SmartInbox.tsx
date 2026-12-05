@@ -72,7 +72,12 @@ function ChatRow({ it, lang, on, onOpen, pickable, picked, onPick }: {
   const flag = it.status === "needs_owner" || it.status === "failed" || it.status === "drafted" ? stateOf(it, lang) : null;
   return (
     <li className={`crow${on ? " on" : ""}${picked ? " sel" : ""}${open ? " unread" : ""}`}>
-      {pickable && <input type="checkbox" className="pick-box" checked={picked} onChange={(e) => onPick(e.target.checked)} aria-label={L("تحديد", "Select")} />}
+      {/* The whole left strip of the row is the click area, not only the little box (owner: hard to hit). */}
+      {pickable && (
+        <button type="button" role="checkbox" aria-checked={picked} aria-label={L("تحديد", "Select")} className="crow-pick" onClick={() => onPick(!picked)}>
+          <span className={`selbox${picked ? " on" : ""}`}><Icon name="check" size="sm" /></span>
+        </button>
+      )}
       <button type="button" className="cbtn" onClick={onOpen} aria-current={on ? "true" : undefined}>
         <Avatar it={it} />
         <span className="cmain">
