@@ -5,7 +5,7 @@ import { PrefsSwitch } from "./PrefsSwitch";
 import type { PageCtx } from "@/lib/page";
 import { runtime } from "@/lib/runtime";
 import { shownNets, NET_LABEL } from "@/lib/platform";
-import { NAV_PAGES, DEFAULT_PINS, getPins, getMore, type NavPage } from "@/lib/navprefs";
+import { NAV_PAGES, DEFAULT_PINS, getPins, getMore, unusedPages, type NavPage } from "@/lib/navprefs";
 
 export function Shell({ ctx, children }: { ctx: PageCtx; children: React.ReactNode }) {
   const { t, user } = ctx;
@@ -16,6 +16,7 @@ export function Shell({ ctx, children }: { ctx: PageCtx; children: React.ReactNo
   const line = (n: string) => ctx.lines.find((l) => l.platform === n);
   // Your pinned pages up front (Home, messages, calendar, overview unless you changed them), each platform, the rest folded under "More".
   const pins = getPins(db, user.id);
+  const unused = unusedPages(db);
   const counts: Record<string, number> = { "/": ctx.needsCount, "/inbox": ctx.inboxCount, "/tasks": ctx.tasksCount };
   const item = (p: NavPage): Item => ({ href: p.href, icon: p.icon, label: t(p.key as "nav_today"), count: counts[p.href], also: p.also });
   const groups: NavGroup[] = [
@@ -24,7 +25,7 @@ export function Shell({ ctx, children }: { ctx: PageCtx; children: React.ReactNo
       const l = line(n);
       return { href: `/platforms/${n}`, icon: n, label: NET_LABEL[n], state: l?.state, hint: l ? t(STATE[l.state]) : undefined };
     }) },
-    { label: t("nav_more"), fold: true, sort: "more", items: getMore(db, user.id, pins).flatMap((h) => NAV_PAGES.filter((p) => p.href === h)).map(item) },
+    { label: t("nav_more"), fold: true, sort: "more", items: getMore(db, user.id, pins).filter((h) => !unused.includes(h)).flatMap((h) => NAV_PAGES.filter((p) => p.href === h)).map(item) },
   ];
   const custom: NavCustom = { pages: NAV_PAGES.map((p) => ({ href: p.href, icon: p.icon, label: t(p.key as "nav_today") })), pins, defaults: DEFAULT_PINS, lang: ctx.lang };
   const all = groups.flatMap((g) => g.items);

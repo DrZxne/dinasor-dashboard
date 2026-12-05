@@ -11,6 +11,7 @@ import { syncAccountDaily, warmReach } from "./account-daily";
 import { generatePlan, nextWeekStart } from "./plan";
 import { backupNow } from "./backup";
 import { notifyAll, postSlack } from "./notify";
+import { alertInbox } from "./alerts";
 import { lines } from "./lines";
 import { needsYou } from "./repo";
 
@@ -40,10 +41,9 @@ export async function runJobs(db: Db, cfg: Config, now = new Date()): Promise<vo
 
   if (z) {
     await every(db, "inbox", 2 * 60_000, now, async () => {
-      const r = await syncInbox(db, z, ai, now);
-      const urgent = (db.prepare("SELECT COUNT(DISTINCT CASE WHEN kind='dm' AND conversation_id IS NOT NULL THEN 'c:'||conversation_id ELSE id END) n FROM inbox WHERE status='needs_owner'").get() as { n: number }).n;
-      // Alert for anything new that wasn't answered automatically (a new message in an open chat counts too).
-      if (r.added > r.autoSent) await notifyAll(db, { title: "ديناصور · Inbox", body: urgent ? `${urgent} تحتاجك` : `${r.added} جديد`, url: "/inbox", tag: "inbox" });
+      await syncInbox(db, z, ai, now);
+      // Only what needs a person (complaints, money, partners, press, handed-over chats). Praise stays quiet.
+      await alertInbox(db);
     });
     await every(db, "metrics", 60 * 60_000, now, async () => {
       await snapshotMetrics(db, z, now);

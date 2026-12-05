@@ -47,3 +47,17 @@ export function saveSlots(db: Db, slots: unknown): Slot[] {
   db.prepare("INSERT INTO settings(key,value) VALUES('post_slots',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify(clean));
   return clean;
 }
+
+/** The next saved times that no post is booked at yet, soonest first. `taken`: scheduled times (UTC ISO) of posts already planned. */
+export function freeTimes(slots: Slot[], taken: string[], count: number, now = new Date()): { day: string; time: string }[] {
+  if (!slots.length || count <= 0) return [];
+  const busy = new Set(taken.map((t) => new Date(t).toISOString()));
+  const out: { day: string; time: string; at: string }[] = [];
+  for (let week = 0; week < 26 && out.length < count + slots.length; week++) {
+    for (const s of slots) {
+      const day = addDays(nextDate(s, now), 7 * week), at = riyadhToIso(day, s.time);
+      if (!busy.has(at)) out.push({ day, time: s.time, at });
+    }
+  }
+  return out.sort((a, b) => a.at.localeCompare(b.at)).slice(0, count).map(({ day, time }) => ({ day, time }));
+}

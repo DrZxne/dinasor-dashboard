@@ -39,6 +39,12 @@ export function getMore(db: Db, userId: string, pins = getPins(db, userId)): str
   return [...saved.filter((h) => rest.includes(h)), ...rest.filter((h) => !saved.includes(h))];
 }
 
+/** Pages nobody has used yet stay out of "More" until the first task or campaign exists (pinning one still shows it). */
+export function unusedPages(db: Db): string[] {
+  const none = (table: string) => { try { return !(db.prepare(`SELECT 1 FROM ${table} LIMIT 1`).get()); } catch { return false; } };
+  return [...(none("tasks") ? ["/tasks"] : []), ...(none("campaigns") ? ["/campaigns"] : [])];
+}
+
 export function getPins(db: Db, userId: string): string[] {
   const raw = getSetting(db, key(userId));
   if (!raw) return DEFAULT_PINS;

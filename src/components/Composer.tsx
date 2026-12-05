@@ -3,10 +3,12 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "./Icon";
 import { FileDrop } from "./FileDrop";
-import { nextDate, slotLabel, weekdayOf, type Slot } from "@/lib/slots";
+import { nextDate, slotLabel, weekdayOf, freeTimes, type Slot } from "@/lib/slots";
+import { BatchComposer } from "./BatchComposer";
+import { readFile } from "@/lib/read-file";
 import { Pick } from "./Pick";
 import { DatePicker, TimePicker } from "./DatePicker";
-import { translator, riyadhToIso, type Lang } from "@/lib/i18n";
+import { translator, riyadhToIso, fmt, type Lang } from "@/lib/i18n";
 import { findEvergreenIssues } from "@/lib/evergreen";
 import { targetsFor, type Platform, type PostKind } from "@/lib/kinds";
 import { addTags, hasTag, tagsIn, toggleSet, parseTags, type HashtagSet, type TopTag } from "@/lib/hashtags";
@@ -46,35 +48,10 @@ export type BestSlot = { day: string; time: string; label: string };
 export type CampaignOpt = { id: number; name: string; color: string };
 
 /** Reads size and a few frames (base64 JPEG) from a picked file, in the browser. Never throws. */
-async function readFile(file: File): Promise<{ w: number; h: number; frames: string[] }> {
-  const url = URL.createObjectURL(file);
-  const shot = (el: CanvasImageSource, w: number, h: number) => {
-    const k = Math.min(1, 640 / Math.max(w, h)); const c = document.createElement("canvas");
-    c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext("2d")!.drawImage(el, 0, 0, c.width, c.height);
-    return c.toDataURL("image/jpeg", 0.72).split(",")[1];
-  };
-  const until = <T,>(p: Promise<T>, ms = 8000) => Promise.race([p, new Promise<never>((_, bad) => setTimeout(() => bad(new Error("timeout")), ms))]);
-  try {
-    if (file.type.startsWith("image/")) {
-      const img = new Image(); img.src = url; await until(img.decode());
-      return { w: img.naturalWidth, h: img.naturalHeight, frames: [shot(img, img.naturalWidth, img.naturalHeight)] };
-    }
-    const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = url;
-    await until(new Promise((ok, bad) => { v.onloadeddata = ok; v.onerror = bad; }));
-    const w = v.videoWidth, h = v.videoHeight, frames: string[] = [];
-    for (const f of [0.12, 0.45, 0.8]) {
-      v.currentTime = Math.max(0, (Number.isFinite(v.duration) ? v.duration : 1) * f);
-      await until(new Promise((ok) => { v.onseeked = ok; }), 5000);
-      frames.push(shot(v, w, h));
-    }
-    return { w, h, frames };
-  } catch { return { w: 0, h: 0, frames: [] }; } finally { URL.revokeObjectURL(url); }
-}
-
 type Step = { key: string; label: string; state: "done" | "busy" | "skip" };
 const STEP_ORDER = ["up", "kind", "net", "time", "cap"];
 
-export function Composer({ lang, templates, defaultDay, defaultTime, usable, campaigns = [], best = [], initialMedia = null, hasAi = false, hashtagSets = [], topTags = [], manual = [], slots: initialSlots = [] }: { slots?: Slot[]; lang: Lang; templates: TemplateMeta[]; defaultDay: string; defaultTime: string; usable: Platform[]; campaigns?: CampaignOpt[]; best?: BestSlot[]; initialMedia?: Media | null; hasAi?: boolean; hashtagSets?: HashtagSet[]; topTags?: TopTag[]; manual?: Platform[] }) {
+export function Composer({ lang, templates, defaultDay, defaultTime, usable, campaigns = [], best = [], initialMedia = null, hasAi = false, hashtagSets = [], topTags = [], manual = [], slots: initialSlots = [], taken = [] }: { slots?: Slot[]; taken?: string[]; lang: Lang; templates: TemplateMeta[]; defaultDay: string; defaultTime: string; usable: Platform[]; campaigns?: CampaignOpt[]; best?: BestSlot[]; initialMedia?: Media | null; hasAi?: boolean; hashtagSets?: HashtagSet[]; topTags?: TopTag[]; manual?: Platform[] }) {
   const t = translator(lang);
   const L = (pair: [string, string]) => (lang === "ar" ? pair[0] : pair[1]);
   const router = useRouter();
@@ -107,6 +84,12 @@ export function Composer({ lang, templates, defaultDay, defaultTime, usable, cam
   const [draftSets, setDraftSets] = useState<{ name: string; tags: string; auto: boolean }[]>([]);
   const [steps, setSteps] = useState<Step[]>([]);
   const [dragging, setDragging] = useState(false);
+  const [batch, setBatch] = useState<File[] | null>(null);
+  /** One file: autopilot fills this post. Several: the batch view schedules them over the saved times. */
+  const takeFiles = (list: FileList | null | undefined) => {
+    const fs = [...(list ?? [])];
+    if (fs.length > 1) { setMsg(null); setBatch(fs); } else if (fs[0]) void autopilot(fs[0]);
+  };
   const autoTags = sets.filter((s) => s.auto).flatMap((s) => s.tags);
 
   const tpl = templates.find((x) => x.id === tplId)!;
@@ -174,7 +157,9 @@ export function Composer({ lang, templates, defaultDay, defaultTime, usable, cam
     const first = TPL_FOR[k][0]; setTplId(first); setFields(DEFAULTS[first] ?? {});
     step("kind", `${L(["النوع:", "Format:"])} ${t(`k_${k}` as "k_post")}`, "done");
     step("net", nets.length ? nets.map((p) => PLABEL[p]).join(" · ") : L(["لا توجد حسابات متصلة", "No connected accounts"]), nets.length ? "done" : "skip");
-    if (best[0]) { setDay(best[0].day); setTime(best[0].time); step("time", `${L(["أفضل وقت:", "Best time:"])} ${best[0].label}`, "done"); }
+    const free = freeTimes(slots, taken, 1)[0];
+    if (free) { setDay(free.day); setTime(free.time); step("time", `${L(["وقتك المحفوظ:", "Saved time:"])} ${slotLabel({ wd: weekdayOf(free.day), time: free.time }, lang)} · ${fmt(lang, `${free.day}T12:00:00Z`, { day: "numeric", month: "short" })}`, "done"); }
+    else if (best[0]) { setDay(best[0].day); setTime(best[0].time); step("time", `${L(["أفضل وقت:", "Best time:"])} ${best[0].label}`, "done"); }
     else step("time", L(["الساعة القادمة (لا توجد بيانات أوقات بعد)", "Next hour (no best-time data yet)"]), "done");
     const uploading = upload(file).then(() => step("up", L(["تم الرفع", "Uploaded"]), "done"));
     if (k === "story") { setCaption(""); await uploading; return; }
@@ -197,7 +182,7 @@ export function Composer({ lang, templates, defaultDay, defaultTime, usable, cam
   }
   function onDrop(e: React.DragEvent) {
     e.preventDefault(); setDragging(false);
-    const f = e.dataTransfer.files?.[0]; if (f) void autopilot(f);
+    takeFiles(e.dataTransfer.files);
   }
   async function saveSetsNow() {
     const next = draftSets.map((d) => ({ name: d.name.trim(), tags: parseTags(d.tags), auto: d.auto })).filter((d) => d.name && d.tags.length);
@@ -234,15 +219,22 @@ export function Composer({ lang, templates, defaultDay, defaultTime, usable, cam
     } catch { setMsg({ kind: "bad", text: L(["الرابط غير صحيح", "That link doesn't look right"]) }); }
   }
 
+  if (batch) return (
+    <div className="compose batch-wrap">
+      <BatchComposer files={batch} lang={lang} usable={usable} slots={slots} taken={taken} best={best} defaultDay={defaultDay} defaultTime={defaultTime}
+        hasAi={hasAi} autoTags={autoTags} onExit={() => setBatch(null)} />
+    </div>
+  );
   const frame = kind === "post" ? (tplId === "x-card" && mode === "template" ? "wide" : "feed") : "";
   return (
     <div className="compose" onDragOver={(e) => { e.preventDefault(); if (!dragging) setDragging(true); }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false); }} onDrop={onDrop}>
       <div className="stack">
         <label className={`drop${dragging ? " over" : ""}${steps.length ? " done" : ""}`}>
-          <input type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime" onChange={(e) => { const f = e.target.files?.[0]; if (f) void autopilot(f); e.target.value = ""; }} />
+          <input type="file" multiple accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime" onChange={(e) => { takeFiles(e.target.files); e.target.value = ""; }} />
           <span className="drop-icon"><Icon name="upload" /></span>
           <span className="drop-text">
             <b>{steps.length ? L(["أسقط ملفًا آخر للبدء من جديد", "Drop another file to start over"]) : L(["اسحب فيديو أو صورة هنا", "Drop a video or photo here"])}</b>
+            {!steps.length && <small className="drop-multi">{L(["أو عدة ملفات مرة وحدة لجدولة أسبوع كامل", "Or several at once to schedule a whole week"])}</small>}
             <small>{L(["نختار النوع والحسابات وأفضل وقت، ونكتب النص والوسوم. أنت تراجع وتضغط جدولة.", "We pick the format, accounts and best time, and write the caption and hashtags. You check and press Schedule."])}</small>
           </span>
         </label>

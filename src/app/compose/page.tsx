@@ -34,6 +34,8 @@ export default async function ComposePage({ searchParams }: { searchParams: Prom
     return { day, time, label: `${fmt(lang, `${day}T12:00:00Z`, { weekday: "short", day: "numeric", month: "short" })} · ${time}` };
   });
   const sets = getSets(db);
+  // Times already booked by planned posts, so saved times hand out free ones.
+  const taken = (db.prepare("SELECT scheduled_at s FROM posts WHERE status IN ('draft','approved','scheduled') AND scheduled_at > ?").all(now.toISOString()) as { s: string }[]).map((r) => r.s);
   const inSets = new Set(sets.flatMap((s) => s.tags.map((x) => x.toLowerCase())));
   // A file picked from the library ("use in post"). Copied into a plain object: database rows can't be passed to the (client) composer as they are.
   const row = sp.media && /^[\w-]+$/.test(sp.media) ? (db.prepare("SELECT id, mime FROM media WHERE id=?").get(sp.media) as { id: string; mime: string } | undefined) : undefined;
@@ -43,7 +45,7 @@ export default async function ComposePage({ searchParams }: { searchParams: Prom
       <div className="page-head"><div><h1>{t("compose_title")}</h1></div></div>
       <Composer lang={lang} templates={templates} defaultDay={/^\d{4}-\d{2}-\d{2}$/.test(sp.d ?? "") ? sp.d! : riyadhDay(next)} defaultTime={/^\d{2}:\d{2}$/.test(sp.t ?? "") ? sp.t! : `${hh}:00`}
         usable={ctx.lines.filter((l) => l.state === "on" || l.state === "hand").map((l) => l.platform)}
-        campaigns={listCampaigns(db).map((c) => ({ id: c.id, name: c.name, color: c.color }))} best={best} initialMedia={media} hasAi={!!getCred(db, cfg, "anthropic_api_key")} hashtagSets={sets} slots={getSlots(db)} manual={ctx.lines.filter((l) => l.state === "hand").map((l) => l.platform)} topTags={topTags(db, 20).filter((x) => !inSets.has(x.tag.toLowerCase())).slice(0, 8)} />
+        campaigns={listCampaigns(db).map((c) => ({ id: c.id, name: c.name, color: c.color }))} best={best} initialMedia={media} hasAi={!!getCred(db, cfg, "anthropic_api_key")} hashtagSets={sets} slots={getSlots(db)} taken={taken} manual={ctx.lines.filter((l) => l.state === "hand").map((l) => l.platform)} topTags={topTags(db, 20).filter((x) => !inSets.has(x.tag.toLowerCase())).slice(0, 8)} />
     </Shell>
   );
 }

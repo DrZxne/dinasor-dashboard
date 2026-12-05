@@ -71,7 +71,7 @@ function ChatRow({ it, lang, on, onOpen, pickable, picked, onPick }: {
   const open = OPEN.has(it.status);
   const flag = it.status === "needs_owner" || it.status === "failed" || it.status === "drafted" ? stateOf(it, lang) : null;
   return (
-    <li className={`crow${on ? " on" : ""}${picked ? " sel" : ""}${open ? " unread" : ""}`}>
+    <li data-row={it.id} className={`crow${on ? " on" : ""}${picked ? " sel" : ""}${open ? " unread" : ""}`}>
       {/* The whole left strip of the row is the click area, not only the little box (owner: hard to hit). */}
       {pickable && (
         <button type="button" role="checkbox" aria-checked={picked} aria-label={L("تحديد", "Select")} className="crow-pick" onClick={() => onPick(!picked)}>
@@ -132,6 +132,7 @@ function Chat({ it, lang, canEdit, users, saved, replyingName, me, mode, waBot, 
   const [win, setWin] = useState<ReplyWindow | null>(null);
   const beat = useRef<ReturnType<typeof setInterval> | null>(null);
   const body = useRef<HTMLDivElement>(null);
+  const replyBox = useRef<HTMLTextAreaElement>(null);
   const open = OPEN.has(it.status);
   // "Replying to": the message the reply (and the AI) is about. Default: their latest message.
   const [pickedId, setPickedId] = useState<string | null>(null);
@@ -191,6 +192,20 @@ function Chat({ it, lang, canEdit, users, saved, replyingName, me, mode, waBot, 
     setText("");
     await load();
   });
+  // Keys (desktop): R = write a reply, E = complete, Esc = leave the reply box. J/K live in the list.
+  useEffect(() => {
+    if (!canEdit) return;
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable)) { if (e.key === "Escape") el.blur(); return; }
+      if (e.ctrlKey || e.metaKey || e.altKey || busy || document.querySelector("[role=dialog]")) return;
+      const k = e.key.toLowerCase();
+      if ((k === "r" || k === "ق") && replyBox.current) { e.preventDefault(); replyBox.current.focus(); }
+      else if ((k === "e" || k === "ث") && OPEN.has(it.status)) { e.preventDefault(); run(async () => { await act("complete"); onDone(); }); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }); // eslint-disable-line react-hooks/exhaustive-deps
   /** Like, hide, delete, pin on one comment of the thread. Delete asks first. */
   async function onComment(m: ChatMsg, action: string) {
     if (!m.item) return;
@@ -353,7 +368,7 @@ function Chat({ it, lang, canEdit, users, saved, replyingName, me, mode, waBot, 
               </div>
             )}
             {aiWarn && <p className="alert wait small" role="status">{aiWarn}</p>}
-            <textarea value={text} onChange={(e) => setText(e.target.value)} onFocus={startTyping} dir="auto" placeholder={L("اكتب ردك…", "Write a reply…")}
+            <textarea ref={replyBox} value={text} onChange={(e) => setText(e.target.value)} onFocus={startTyping} dir="auto" placeholder={L("اكتب ردك…", "Write a reply…")}
               onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && text.trim() && !busy && !blocked) send(); }} />
             <div className="actions-bar">
               {saved.length > 0 && (
@@ -364,7 +379,8 @@ function Chat({ it, lang, canEdit, users, saved, replyingName, me, mode, waBot, 
               <button type="button" className={`btn quiet sm ai-btn${aiOpen ? " on" : ""}`} disabled={busy || aiBusy} aria-expanded={aiOpen} onClick={() => setAiOpen((v) => !v)}
                 title={L("يكتب الذكاء الاصطناعي ردًا على الرسالة المختارة", "AI writes a reply to the picked message")}><Icon name="sparkle" size="sm" />AI</button>
               <span className="spacer" />
-              <button className="btn quiet sm" disabled={busy} onClick={() => run(async () => { await act("complete"); onDone(); })}><Icon name="check" size="sm" />{L("اكتمل", "Complete")}</button>
+              <small className="kbd-hint" aria-hidden="true"><kbd>R</kbd> {L("رد", "reply")} · <kbd>E</kbd> {L("اكتمل", "done")} · <kbd>J</kbd><kbd>K</kbd> {L("التالي", "next")} · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> {L("إرسال", "send")}</small>
+              <button className="btn quiet sm" disabled={busy} title={L("اكتمل (E)", "Complete (E)")} onClick={() => run(async () => { await act("complete"); onDone(); })}><Icon name="check" size="sm" />{L("اكتمل", "Complete")}</button>
               <button className="btn primary sm" disabled={busy || !text.trim() || blocked} onClick={send}><Icon name="send" size="sm" className="flip" />{t("send")}</button>
             </div>
           </div>
@@ -400,12 +416,30 @@ export function SmartInbox({ items, lang, canEdit, users, saved, replying, me, m
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pick = (id: string | null) => { setOpenId(id); setSnap(null); };
-  /** After Complete: on to the next chat (phones go back to the list). */
+  /** After Complete or a reply: on to the next open chat (phones go back to the list). */
   function advance(id: string) {
+    if (!window.matchMedia(WIDE).matches) { pick(null); return; }
     const i = items.findIndex((x) => x.id === id);
-    const next = window.matchMedia(WIDE).matches ? (items[i + 1] ?? items[i - 1] ?? null) : null;
-    pick(next && next.id !== id ? next.id : null);
+    const open = (x: Row) => OPEN.has(x.status) && x.id !== id;
+    const next = items.slice(i + 1).find(open) ?? items.slice(0, Math.max(0, i)).reverse().find(open) ?? null;
+    pick(next?.id ?? null);
   }
+  // J / K: next / previous chat in the list (desktop).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector("[role=dialog]") || !window.matchMedia(WIDE).matches) return;
+      const k = e.key.toLowerCase(), step = k === "j" || k === "ت" ? 1 : k === "k" || k === "ن" ? -1 : 0;
+      if (!step || !items.length) return;
+      e.preventDefault();
+      const i = items.findIndex((x) => x.id === openId);
+      const next = items[Math.min(items.length - 1, Math.max(0, i + step))];
+      if (next) { pick(next.id); document.querySelector(`[data-row="${CSS.escape(next.id)}"]`)?.scrollIntoView({ block: "nearest" }); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   async function refresh() {
     setBusy(true); setMsg("");
@@ -479,7 +513,7 @@ export function SmartInbox({ items, lang, canEdit, users, saved, replying, me, m
           {cur ? (
             <Chat key={cur.id} it={cur} lang={lang} canEdit={canEdit} users={users} saved={saved} replyingName={replying[cur.id]} me={me} waBot={waBot} igLikes={igLikes}
               mode={cur.conversationId ? modes[cur.conversationId] : undefined}
-              onBack={() => pick(null)} onSent={(item) => setSnap(item)} onDone={() => advance(cur.id)} />
+              onBack={() => pick(null)} onSent={(item) => { setSnap(item); const id = item.id; setTimeout(() => { if (window.matchMedia(WIDE).matches) advance(id); }, 900); }} onDone={() => advance(cur.id)} />
           ) : (
             <div className="chat-pane chat-empty"><img src="/brand/04-sleepy.png" alt="" /><p className="muted">{L("اختر محادثة لتظهر كاملة هنا", "Pick a chat to see all of it here")}</p></div>
           )}
