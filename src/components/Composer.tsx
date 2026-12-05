@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "./Icon";
 import { FileDrop } from "./FileDrop";
+import { nextDate, slotLabel, weekdayOf, type Slot } from "@/lib/slots";
 import { Pick } from "./Pick";
 import { DatePicker, TimePicker } from "./DatePicker";
 import { translator, riyadhToIso, type Lang } from "@/lib/i18n";
@@ -73,7 +74,7 @@ async function readFile(file: File): Promise<{ w: number; h: number; frames: str
 type Step = { key: string; label: string; state: "done" | "busy" | "skip" };
 const STEP_ORDER = ["up", "kind", "net", "time", "cap"];
 
-export function Composer({ lang, templates, defaultDay, defaultTime, usable, campaigns = [], best = [], initialMedia = null, hasAi = false, hashtagSets = [], topTags = [], manual = [] }: { lang: Lang; templates: TemplateMeta[]; defaultDay: string; defaultTime: string; usable: Platform[]; campaigns?: CampaignOpt[]; best?: BestSlot[]; initialMedia?: Media | null; hasAi?: boolean; hashtagSets?: HashtagSet[]; topTags?: TopTag[]; manual?: Platform[] }) {
+export function Composer({ lang, templates, defaultDay, defaultTime, usable, campaigns = [], best = [], initialMedia = null, hasAi = false, hashtagSets = [], topTags = [], manual = [], slots: initialSlots = [] }: { slots?: Slot[]; lang: Lang; templates: TemplateMeta[]; defaultDay: string; defaultTime: string; usable: Platform[]; campaigns?: CampaignOpt[]; best?: BestSlot[]; initialMedia?: Media | null; hasAi?: boolean; hashtagSets?: HashtagSet[]; topTags?: TopTag[]; manual?: Platform[] }) {
   const t = translator(lang);
   const L = (pair: [string, string]) => (lang === "ar" ? pair[0] : pair[1]);
   const router = useRouter();
@@ -97,6 +98,7 @@ export function Composer({ lang, templates, defaultDay, defaultTime, usable, cam
   const [caption, setCaption] = useState("");
   const [day, setDay] = useState(defaultDay);
   const [time, setTime] = useState(defaultTime);
+  const [slots, setSlots] = useState<Slot[]>(initialSlots);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState<"" | "render" | "upload" | "save">("");
   const [msg, setMsg] = useState<{ kind: "bad" | "ok"; text: string } | null>(null);
@@ -203,6 +205,13 @@ export function Composer({ lang, templates, defaultDay, defaultTime, usable, cam
     const j = await r.json();
     if (!r.ok) { setMsg({ kind: "bad", text: j.message ?? t("err_generic") }); return; }
     setSets(j.sets); setEditSets(false);
+  }
+  // Saved posting times: same weekday + hour, the date moves to the next one coming up.
+  async function saveSlotList(next: Slot[]) {
+    const r = await fetch("/api/slots", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ slots: next }) });
+    const j = await r.json();
+    if (!r.ok) { setMsg({ kind: "bad", text: j.message ?? t("err_generic") }); return; }
+    setSlots(j.slots);
   }
   const ordered = steps.slice().sort((a, b) => STEP_ORDER.indexOf(a.key) - STEP_ORDER.indexOf(b.key));
 
@@ -364,6 +373,21 @@ export function Composer({ lang, templates, defaultDay, defaultTime, usable, cam
             <div className="field"><span>{t("date")}</span><DatePicker lang={lang} value={day} onChange={setDay} min={new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10)} /></div>
             <div className="field"><span>{t("time")}</span><TimePicker lang={lang} value={time} onChange={setTime} /></div>
           </div>
+          {(() => {
+            const cur: Slot = { wd: weekdayOf(day), time };
+            const saved = slots.some((s) => s.wd === cur.wd && s.time === cur.time);
+            return (
+              <div className="best-chips slot-chips"><small className="muted"><Icon name="clock" size="sm" />{L(["أوقاتك المحفوظة:", "Saved times:"])}</small>
+                {slots.map((s) => (
+                  <span key={`${s.wd}${s.time}`} className="slot-chip">
+                    <button type="button" className="chip ghost" aria-pressed={s.wd === cur.wd && s.time === time} title={nextDate(s)} onClick={() => { setDay(nextDate(s)); setTime(s.time); }}>{slotLabel(s, lang)}</button>
+                    <button type="button" className="slot-x" aria-label={L(["حذف الوقت", "Remove this time"])} title={L(["حذف", "Remove"])} onClick={() => saveSlotList(slots.filter((x) => x !== s))}><Icon name="close" size="sm" /></button>
+                  </span>
+                ))}
+                {!saved && <button type="button" className="chip ghost slot-add" onClick={() => saveSlotList([...slots, cur])}><Icon name="plus" size="sm" />{L(["احفظ", "Save"])} {slotLabel(cur, lang)}</button>}
+              </div>
+            );
+          })()}
           {best.length > 0 && (
             <div className="best-chips"><small className="muted"><Icon name="sparkle" size="sm" />{L(["أفضل أوقاتك:", "Your best times:"])}</small>
               {best.map((b) => <button type="button" key={b.label} className="chip ghost" aria-pressed={day === b.day && time === b.time} onClick={() => { setDay(b.day); setTime(b.time); }}>{b.label}</button>)}

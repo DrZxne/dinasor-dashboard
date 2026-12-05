@@ -930,6 +930,15 @@ details.views-note p { margin-top: 6px; }
 @media (max-width: 640px) { .set-row { grid-template-columns: 1fr auto auto; } .set-row > .input:nth-child(2) { grid-column: 1 / -1; grid-row: 2; } .drop { padding: 16px; } }
 .best-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .best-chips small { display: inline-flex; gap: 5px; align-items: center; }
+.slot-chip { position: relative; display: inline-flex; }
+.slot-chip .chip { padding-inline-end: 26px; }
+.slot-x { position: absolute; inset-inline-end: 3px; top: 50%; translate: 0 -50%; width: 20px; height: 20px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; opacity: .55; transition: opacity .15s, background .15s, color .15s; }
+.slot-x .ic { width: 12px; height: 12px; }
+.slot-chip:hover .slot-x, .slot-x:focus-visible { opacity: 1; }
+.slot-x:hover { background: var(--bad-bg); color: var(--bad); }
+.chip.slot-add { border: 1.5px dashed var(--line); box-shadow: none; background: none; color: var(--muted); }
+.slot-chip .chip[aria-pressed="true"] + .slot-x { color: var(--on-primary); }
+.chip.slot-add:hover { color: var(--fg); border-color: var(--accent); }
 
 /* ---------- Calendar notes and list ---------- */
 .cal-notes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: -10px 0 16px; }
