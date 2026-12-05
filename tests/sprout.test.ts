@@ -19,7 +19,7 @@ const lib = (id: string, platform: string, at: string, views: number, likes: num
 beforeEach(() => {
   db = openDb(":memory:"); admin = createAdmin(db, "Owner", "482193");
   const { user, inviteCode } = createUser(db, { name: "Sara", role: "editor" }, admin);
-  sara = acceptInvite(db, inviteCode, "1357", NOW) ?? user;
+  sara = acceptInvite(db, inviteCode, "135791", NOW) ?? user;
 });
 
 describe("smart inbox", () => {

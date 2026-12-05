@@ -58,7 +58,8 @@ export async function runJobs(db: Db, cfg: Config, now = new Date()): Promise<vo
       if (ai) await tagLibrary(db, ai);
     });
   }
-  if (t.hour === 3) await once(db, "backup", t.day, async () => backupNow(db, cfg.dataDir, now));
+  // Once a day from 3 AM, or as soon as the PC is on after that (it was skipped whenever the PC slept at 3).
+  if (t.hour >= 3) await once(db, "backup", t.day, async () => { const b = backupNow(db, cfg.dataDir, now); console.log(`[backup] ${b.file}`); });
   if (t.hour === 9) await once(db, "brief", t.day, async () => {
     const n = needsYou(db).length + inboxWaiting(db);
     if (n) await notifyAll(db, { title: "ديناصور · صباح الخير ☕", body: `${n} أشياء تحتاجك اليوم`, url: "/", tag: "brief" });

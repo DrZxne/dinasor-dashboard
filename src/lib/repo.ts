@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { seal, open, SECRET_SETTINGS } from "./secret-box";
 import type { Db } from "./db";
 import { requireRole, getUser, type User } from "./users";
 import { logActivity } from "./activity";
@@ -84,22 +85,28 @@ export function recordAttempt(db: Db, postId: string, platform: Platform, result
 
 export function getAccount(db: Db, platform: Platform): Account | null {
   const r = db.prepare("SELECT * FROM accounts WHERE platform=?").get(platform) as { platform: Platform; handle: string | null; token_json: string; status: Account["status"] } | undefined;
-  return r ? { platform: r.platform, handle: r.handle, token: JSON.parse(r.token_json), status: r.status } : null;
+  return r ? { platform: r.platform, handle: r.handle, token: tokenOf(r.token_json), status: r.status } : null;
 }
 
 export function saveAccount(db: Db, a: Account): void {
   db.prepare(`INSERT INTO accounts(platform,handle,token_json,status,updated_at) VALUES(?,?,?,?,?)
     ON CONFLICT(platform) DO UPDATE SET handle=excluded.handle, token_json=excluded.token_json, status=excluded.status, updated_at=excluded.updated_at`)
-    .run(a.platform, a.handle, JSON.stringify(a.token), a.status, now());
+    .run(a.platform, a.handle, seal(JSON.stringify(a.token)), a.status, now());
+}
+
+/** An account's token (decrypted). Unreadable → empty, and the account shows as needing a reconnect. */
+export function tokenOf(tokenJson: string): Record<string, unknown> {
+  try { return JSON.parse(open(tokenJson) ?? "{}"); } catch { return {}; }
 }
 
 export function getSetting(db: Db, key: string): string | null {
-  return (db.prepare("SELECT value FROM settings WHERE key=?").get(key) as { value: string } | undefined)?.value ?? null;
+  const v = (db.prepare("SELECT value FROM settings WHERE key=?").get(key) as { value: string } | undefined)?.value ?? null;
+  return v !== null && SECRET_SETTINGS.has(key) ? open(v) : v;
 }
 
 export function setSetting(db: Db, key: string, value: string | null): void {
   if (value === null) db.prepare("DELETE FROM settings WHERE key=?").run(key);
-  else db.prepare("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(key, value);
+  else db.prepare("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(key, SECRET_SETTINGS.has(key) ? seal(value) : value);
 }
 
 export function setAccountStatus(db: Db, platform: Platform, status: Account["status"]): void {

@@ -19,7 +19,7 @@ const MESSAGES: Record<TeamErrorCode, string> = {
   invalid_name: "Name must be 1–40 characters",
   invalid_role: "Unknown role",
   invalid_invite: "This invite link is invalid, used or expired; ask an admin for a new one",
-  invalid_pin: "PIN must be 4–8 digits",
+  invalid_pin: "PIN must be 6–8 digits",
   not_found: "Person not found",
 };
 export class TeamError extends Error {
@@ -34,7 +34,7 @@ const cleanName = (n: string) => {
   if (!name || [...name].length > 40) throw new TeamError("invalid_name");
   return name;
 };
-const checkPin = (pin: string) => { if (!/^\d{4,8}$/.test(String(pin))) throw new TeamError("invalid_pin"); };
+const checkPin = (pin: string) => { if (!/^\d{6,8}$/.test(String(pin))) throw new TeamError("invalid_pin"); };
 
 export const can = (u: Pick<User, "role" | "status"> | null | undefined, min: Role) => !!u && u.status === "active" && RANK[u.role] >= RANK[min];
 export function requireRole(u: Pick<User, "role" | "status"> | null | undefined, min: Role): void { if (!can(u, min)) throw new TeamError("forbidden"); }

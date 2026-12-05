@@ -2,7 +2,7 @@
 import type { Db } from "./db";
 import type { Ai } from "./ai";
 import type { ZernioApi, ZMessage } from "./zernio-api";
-import { getSetting, setSetting, type Platform } from "./repo";
+import { getSetting, setSetting, tokenOf, type Platform } from "./repo";
 import { requireRole, type User } from "./users";
 import { logActivity } from "./activity";
 import { factsForAi } from "./facts";
@@ -34,7 +34,7 @@ export const AUTO_CATEGORIES = new Set(["praise", "quiz_answer", "how_it_works",
 /** Instagram and TikTok accounts connected through Zernio. */
 export function zernioAccounts(db: Db): { platform: Platform; accountId: string }[] {
   return (db.prepare("SELECT platform, token_json FROM accounts WHERE status='connected'").all() as { platform: Platform; token_json: string }[])
-    .map((a) => ({ platform: a.platform, accountId: (JSON.parse(a.token_json) as { accountId?: string }).accountId ?? "" }))
+    .map((a) => ({ platform: a.platform, accountId: String(tokenOf(a.token_json).accountId ?? "") }))
     .filter((a) => a.accountId && (a.platform === "instagram" || a.platform === "tiktok"));
 }
 
