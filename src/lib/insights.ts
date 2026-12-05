@@ -144,12 +144,15 @@ export function periodStats(db: Db, days: Period, now = new Date()): PeriodStats
   const order: Platform[] = ["instagram", "tiktok", "x", "snapchat"];
   // Account figures come per day: the period is whole Riyadh days, today included (it has no figures until tomorrow).
   const dayAfter = (iso: string) => riyadhDay(new Date(Date.parse(iso) + 1)); // a custom range starts 1 ms before its first day
-  const fromDay = dayAfter(from), toDay = riyadhDay(now), prevFromDay = dayAfter(prevFrom);
+  const fromDay = dayAfter(from), toDay = riyadhDay(now);
   let upTo: string | null = null;
+  // Days of the period the platform has reported so far (it runs a day or two behind): the comparison uses as many days before it.
+  const coveredBy = new Map<string, number>();
   const platforms = plats.sort((a, b) => order.indexOf(a) - order.indexOf(b)).map((p) => {
     const s = sumQ.get(p, from, now.toISOString()) as Totals & { posts: number };
     const acct = accountViews(db, p, fromDay, toDay);
     if (acct && (!upTo || acct.upTo < upTo)) upTo = acct.upTo;
+    if (acct) coveredBy.set(p, Math.round((Date.parse(`${acct.upTo}T12:00:00Z`) - Date.parse(`${fromDay}T12:00:00Z`)) / 864e5) + 1);
     const nowF = fol(p, latest) ?? 0;
     const thenDay = from.slice(0, 10);
     const thenF = firstDay && firstDay <= thenDay ? fol(p, thenDay) : null;
@@ -163,7 +166,9 @@ export function periodStats(db: Db, days: Period, now = new Date()): PeriodStats
   const prevRows = platforms.map((r) => {
     const s = sumQ.get(r.platform, prevFrom, from) as Totals & { posts: number };
     if (r.viewsFrom === "posts") return s;
-    const a = accountViews(db, r.platform, prevFromDay, dayAdd(fromDay, -1));
+    // Same number of days as the current period has figures for, right before it: a late report must not read as a drop.
+    const n = coveredBy.get(r.platform)!; // set for every platform whose views come from account figures
+    const a = accountViews(db, r.platform, dayAdd(fromDay, -n), dayAdd(fromDay, -1));
     if (!a) comparable = false;
     return { ...s, views: a?.views ?? 0 };
   });

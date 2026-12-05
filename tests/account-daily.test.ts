@@ -115,6 +115,15 @@ describe("period numbers", () => {
     db.prepare("DELETE FROM account_daily WHERE day<'2026-11-24'").run();
     expect(periodStats(db, 7, NOW).previous?.views).toBe(0); // no comparison shown
   });
+
+  it("a platform reporting 2 days late doesn't read as a drop: same number of days on both sides", () => {
+    for (const d of days("2026-11-10", "2026-12-02")) day(d, "tiktok", 100); // flat, but nothing yet for 3 Dec
+    for (const [i, at] of ["2026-11-21", "2026-11-22", "2026-11-23"].entries()) lib(`p${i}`, "tiktok", `${at}T10:00:00.000Z`, 1);
+    const s = periodStats(db, 7, NOW);
+    expect(s.viewsUpTo).toBe("2026-12-02");
+    expect(s.total.views).toBe(600); // 27 Nov – 2 Dec
+    expect(s.previous?.views).toBe(600); // 21 – 26 Nov, not 20 – 26 Nov (700, a fake ▼14%)
+  });
 });
 
 describe("people reached (Instagram)", () => {
