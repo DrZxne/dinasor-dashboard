@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import type { Db } from "./db";
 import type { Ai, FactEntry } from "./ai";
-import { getSetting } from "./repo";
+import { getAbout } from "./about";
+import { cafesForAi } from "./cafes";
 import { requireRole, type User } from "./users";
 import { logActivity } from "./activity";
 
@@ -23,8 +24,9 @@ export function factsForAi(db: Db, today: string, file = "content/whats-new.md")
   try { base = fs.readFileSync(file, "utf8").split("\n").filter((l) => !/price|سعر|ريال|SAR/i.test(l)).join("\n"); } catch { /* optional */ }
   const logged = activeFacts(db, today).filter((f) => f.type !== "price_change")
     .map((f) => `- ${f.summary ?? f.line}${f.cafe ? ` (café: ${f.cafe}${f.city ? `, ${f.city}` : ""})` : ""}${f.startDate || f.endDate ? ` [${f.startDate ?? "…"} → ${f.endDate ?? "…"}]` : ""}`).join("\n");
-  const sheet = (getSetting(db, "info_sheet") ?? "").split("\n").filter((l) => !/price|سعر|ريال|SAR/i.test(l)).join("\n");
-  return [base, logged && `Logged updates:\n${logged}`, sheet && `Info sheet:\n${sheet}`].filter(Boolean).join("\n\n");
+  const about = getAbout(db).text.split("\n").filter((l) => !/price|سعر|ريال|SAR/i.test(l)).join("\n");
+  const cafes = cafesForAi(db);
+  return [about && `About Dinasor:\n${about}`, base, cafes, logged && `Logged updates:\n${logged}`].filter(Boolean).join("\n\n");
 }
 
 /** Owner logs one line; Claude structures it (or it is kept as-is without a key). */

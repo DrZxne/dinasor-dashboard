@@ -4,15 +4,15 @@ import { useRouter } from "next/navigation";
 import { Icon } from "./Icon";
 import { translator, type Lang } from "@/lib/i18n";
 
-type Props = { lang: Lang; isAdmin: boolean; aiSet: boolean; slackSet: boolean; infoSheet: string; autoSend: boolean; backupDir: string };
+type Props = { lang: Lang; isAdmin: boolean; aiSet: boolean; slackSet: boolean; autoSend: boolean; backupDir: string };
 
 const b64ToU8 = (s: string) => { const b = atob((s + "=".repeat((4 - (s.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, (c) => c.charCodeAt(0)); };
 
-/** Notifications for this device (everyone), plus AI key, Slack, info sheet, auto-send and backups (admins). */
+/** Notifications for this device (everyone), plus AI key, Slack, auto-send and backups (admins). */
 export function SettingsExtras(p: Props) {
   const t = translator(p.lang);
   const router = useRouter();
-  const [ai, setAi] = useState(""); const [slack, setSlack] = useState(""); const [sheet, setSheet] = useState(p.infoSheet);
+  const [ai, setAi] = useState(""); const [slack, setSlack] = useState("");
   const [msg, setMsg] = useState<{ kind: "ok" | "bad"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [push, setPush] = useState<"unknown" | "on" | "off" | "unsupported">("unknown");
@@ -68,12 +68,6 @@ export function SettingsExtras(p: Props) {
               <input className="input" style={{ flex: 1, minWidth: 200 }} dir="ltr" placeholder={t("slack_ph")} value={slack} onChange={(e) => setSlack(e.target.value)} autoComplete="off" />
               <button className="btn dark" disabled={busy || !slack.trim()} onClick={async () => { if (await post("/api/settings/extra", { slack_webhook: slack })) setSlack(""); }}>{t("save")}</button>
             </div>
-          </section>
-          <section className="panel stack">
-            <h2>{t("info_sheet")}</h2>
-            <p className="muted" style={{ fontSize: ".85rem" }}>{t("info_sheet_note")}</p>
-            <textarea className="textarea" value={sheet} onChange={(e) => setSheet(e.target.value)} dir="auto" />
-            <div className="actions-bar"><button className="btn dark" disabled={busy || sheet === p.infoSheet} onClick={() => post("/api/settings/extra", { info_sheet: sheet })}>{t("save")}</button></div>
           </section>
           <section className="panel stack">
             <h2>{t("auto_send")}</h2>

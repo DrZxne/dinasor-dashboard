@@ -3,6 +3,8 @@ import { FactsLog } from "@/components/FactsLog";
 import { pageCtx } from "@/lib/page";
 import { runtime } from "@/lib/runtime";
 import { allFacts } from "@/lib/facts";
+import { getAbout } from "@/lib/about";
+import { AboutCard } from "@/components/AboutCard";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +16,10 @@ export default async function FactsPage() {
   return (
     <Shell ctx={ctx}>
       <div className="page-head"><div><h1>{t("facts_title")}</h1><p>{t("facts_sub")}</p></div></div>
-      <FactsLog lang={lang} canEdit={ctx.can("editor")} facts={facts} />
+      <div className="stack">
+        <AboutCard lang={lang} canEdit={ctx.can("editor")} {...getAbout(runtime().db)} />
+        <FactsLog lang={lang} canEdit={ctx.can("editor")} facts={facts} />
+      </div>
     </Shell>
   );
 }

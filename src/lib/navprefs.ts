@@ -14,6 +14,7 @@ export const NAV_PAGES: NavPage[] = [
   { href: "/library", icon: "folder", key: "nav_library" },
   { href: "/plan", icon: "edit", key: "nav_plan" },
   { href: "/facts", icon: "note", key: "nav_facts" },
+  { href: "/cafes", icon: "cup", key: "nav_cafes" },
   { href: "/team", icon: "team", key: "nav_team" },
   { href: "/activity", icon: "history", key: "nav_activity" },
   { href: "/settings", icon: "settings", key: "nav_settings" },

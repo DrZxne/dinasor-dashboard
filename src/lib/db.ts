@@ -74,6 +74,9 @@ const MIGRATIONS = [
   `ALTER TABLE inbox ADD COLUMN liked INTEGER;
    ALTER TABLE inbox ADD COLUMN hidden INTEGER;
    ALTER TABLE inbox ADD COLUMN pinned INTEGER;`,
+  // 10: partner cafés, synced from the team's Google Sheet; logo, city and Instagram handle can be filled in here
+  `CREATE TABLE cafes(id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL UNIQUE, name TEXT NOT NULL, city TEXT, instagram TEXT, logo_media_id TEXT,
+     active INTEGER NOT NULL DEFAULT 1, first_seen TEXT NOT NULL, last_seen TEXT NOT NULL, sheet_order INTEGER);`,
 ];
 
 export function openDb(file: string): Db {

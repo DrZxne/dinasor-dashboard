@@ -52,7 +52,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </div>
           </section>
           <SettingsExtras lang={lang} isAdmin={ctx.can("admin")} aiSet={keys.anthropic_api_key} slackSet={!!getSetting(db, "slack_webhook")}
-            infoSheet={getSetting(db, "info_sheet") ?? ""} autoSend={getSetting(db, "auto_send") === "on"} backupDir={backupDir(db, cfg.dataDir)} />
+            autoSend={getSetting(db, "auto_send") === "on"} backupDir={backupDir(db, cfg.dataDir)} />
         </aside>
       </div>
     </Shell>

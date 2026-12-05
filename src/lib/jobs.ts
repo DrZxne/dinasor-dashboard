@@ -13,6 +13,7 @@ import { backupNow } from "./backup";
 import { notifyAll, postSlack } from "./notify";
 import { alertInbox } from "./alerts";
 import { lines } from "./lines";
+import { syncCafes } from "./cafes";
 import { needsYou } from "./repo";
 
 const riyadh = (now: Date) => { const r = new Date(now.getTime() + 3 * 3600_000); return { day: r.toISOString().slice(0, 10), hour: r.getUTCHours(), minute: r.getUTCMinutes(), dow: r.getUTCDay() }; };
@@ -58,6 +59,10 @@ export async function runJobs(db: Db, cfg: Config, now = new Date()): Promise<vo
       if (ai) await tagLibrary(db, ai);
     });
   }
+  // Partner cafés from the team's Google Sheet, every hour.
+  await every(db, "cafes", 60 * 60_000, now, async () => {
+    try { await syncCafes(db); } catch (e) { setSetting(db, "cafes_sync_error", (e as Error).message); throw e; }
+  });
   // Once a day from 3 AM, or as soon as the PC is on after that (it was skipped whenever the PC slept at 3).
   if (t.hour >= 3) await once(db, "backup", t.day, async () => { const b = backupNow(db, cfg.dataDir, now); console.log(`[backup] ${b.file}`); });
   if (t.hour === 9) await once(db, "brief", t.day, async () => {
